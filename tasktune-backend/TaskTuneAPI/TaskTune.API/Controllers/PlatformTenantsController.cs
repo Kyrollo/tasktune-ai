@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -7,8 +8,8 @@ using TaskTune.Infrastructure.Models;
 namespace TaskTune.API.Controllers;
 
 /// <summary>
-/// Cross-tenant tenant inventory and lifecycle operations. Access is granted exclusively
-/// to the server-configured PlatformAdmin JWT claim; tenant roles cannot reach this controller.
+/// Cross-tenant tenant inventory, provisioning, AI kill switch, and lifecycle operations.
+/// Access is granted exclusively to the server-configured PlatformAdmin JWT claim.
 /// </summary>
 [ApiController]
 [Route("api/platform/tenants")]
@@ -39,7 +40,8 @@ public sealed class PlatformTenantsController : BaseApiController
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
-        var query = _db.Companies.IgnoreQueryFilters().AsNoTracking();
+        var query = _db.Companies.IgnoreQueryFilters().AsNoTracking()
+            .Where(company => !company.IsPlatformHost);
 
         if (!string.IsNullOrWhiteSpace(status))
         {
@@ -65,10 +67,16 @@ public sealed class PlatformTenantsController : BaseApiController
                 company.CompanyId,
                 company.CompanyName,
                 company.Status,
+                company.AiSuspended,
+                company.AiSuspensionReason,
                 company.CreatedAt,
                 company.SuspendedAt,
                 ActiveUserCount = _db.Users.IgnoreQueryFilters()
-                    .Count(user => user.CompanyId == company.CompanyId && user.IsActive)
+                    .Count(user => user.CompanyId == company.CompanyId && user.IsActive),
+                PlanCode = _db.TenantSubscriptions.IgnoreQueryFilters()
+                    .Where(s => s.CompanyId == company.CompanyId)
+                    .Select(s => s.Plan.Code)
+                    .FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
 
@@ -85,6 +93,8 @@ public sealed class PlatformTenantsController : BaseApiController
                 item.CompanyId,
                 item.CompanyName,
                 item.Status,
+                item.AiSuspended,
+                item.AiSuspensionReason,
                 item.CreatedAt,
                 item.UpdatedAt,
                 item.SuspendedAt,
@@ -108,6 +118,195 @@ public sealed class PlatformTenantsController : BaseApiController
             .ToListAsync(cancellationToken);
 
         return Ok(new { company, lifecycle });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateTenant(
+        [FromBody] CreatePlatformTenantRequest request,
+        CancellationToken cancellationToken)
+    {
+        var actorId = GetCurrentUserId();
+        if (actorId == null) return Unauthorized();
+        if (request == null || string.IsNullOrWhiteSpace(request.CompanyName) || request.CompanyName.Trim().Length > 150)
+            return BadRequest(new { message = "A company name up to 150 characters is required." });
+
+        var ownerEmail = request.OwnerEmail?.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(ownerEmail) ||
+            string.IsNullOrWhiteSpace(request.OwnerFirstName) ||
+            string.IsNullOrWhiteSpace(request.OwnerLastName) ||
+            string.IsNullOrWhiteSpace(request.OwnerPassword) ||
+            request.OwnerPassword.Length < 12)
+        {
+            return BadRequest(new { message = "Valid owner email, names, and password (12+ chars) are required." });
+        }
+
+        if (await _db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email.ToLower() == ownerEmail, cancellationToken))
+            return Conflict(new { message = "Owner email already exists." });
+
+        var planCode = string.IsNullOrWhiteSpace(request.PlanCode) ? "starter" : request.PlanCode.Trim().ToLowerInvariant();
+        var plan = await _db.SubscriptionPlans.FirstOrDefaultAsync(p => p.Code == planCode && p.IsActive, cancellationToken)
+            ?? await _db.SubscriptionPlans.FirstOrDefaultAsync(p => p.IsActive, cancellationToken);
+        if (plan == null)
+            return Conflict(new { message = "No active subscription plan exists to assign to the new workspace." });
+
+        var now = DateTime.UtcNow;
+        var company = new Company
+        {
+            CompanyName = request.CompanyName.Trim(),
+            SettingsJson = "{}",
+            Status = "Active",
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        _db.Companies.Add(company);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var dept = new Department
+        {
+            CompanyId = company.CompanyId,
+            DepartmentName = "Executive & Operations",
+            Description = "Core leadership and company operations",
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        _db.Departments.Add(dept);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var pos = new Position
+        {
+            CompanyId = company.CompanyId,
+            DepartmentId = dept.DepartmentId,
+            PositionTitle = "Chief Executive Officer",
+            HierarchyLevel = 1,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        _db.Positions.Add(pos);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var owner = new User
+        {
+            CompanyId = company.CompanyId,
+            Email = ownerEmail,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.OwnerPassword),
+            FirstName = request.OwnerFirstName.Trim(),
+            LastName = request.OwnerLastName.Trim(),
+            FullName = _db.Database.IsRelational() ? null : $"{request.OwnerFirstName.Trim()} {request.OwnerLastName.Trim()}",
+            Role = 4, // CEO
+            DepartmentId = dept.DepartmentId,
+            PositionId = pos.PositionId,
+            IsActive = true,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        _db.Users.Add(owner);
+
+        _db.TenantSubscriptions.Add(new TenantSubscription
+        {
+            CompanyId = company.CompanyId,
+            PlanId = plan.PlanId,
+            Status = string.Equals(request.SubscriptionStatus, "Trial", StringComparison.OrdinalIgnoreCase) ? "Trial" : "Active",
+            StartsAt = now,
+            EndsAt = string.Equals(request.SubscriptionStatus, "Trial", StringComparison.OrdinalIgnoreCase) ? now.AddDays(14) : null,
+            BillingInterval = "monthly",
+            PriceCents = plan.MonthlyPriceCents,
+            Currency = plan.Currency,
+            CreatedAt = now,
+            UpdatedAt = now
+        });
+
+        _db.TenantSubscriptionEvents.Add(new TenantSubscriptionEvent
+        {
+            CompanyId = company.CompanyId,
+            ActorUserId = actorId.Value,
+            Action = "Assigned",
+            NewPlanId = plan.PlanId,
+            PreviousStatus = "None",
+            NewStatus = string.Equals(request.SubscriptionStatus, "Trial", StringComparison.OrdinalIgnoreCase) ? "Trial" : "Active",
+            Reason = "Initial platform provisioning",
+            CreatedAt = now
+        });
+
+        _db.TenantOnboardingStates.Add(new TenantOnboardingState
+        {
+            CompanyId = company.CompanyId,
+            CurrentStep = "team",
+            CompanyProfileCompleted = true,
+            DepartmentsSeeded = true,
+            UpdatedAt = now
+        });
+
+        _db.PlatformAuditLogs.Add(new PlatformAuditLog
+        {
+            ActorUserId = actorId.Value,
+            TargetCompanyId = company.CompanyId,
+            Action = "TENANT_CREATED",
+            TargetType = "Company",
+            TargetId = company.CompanyId.ToString(),
+            Reason = "Platform administrator workspace creation",
+            MetadataJson = JsonSerializer.Serialize(new { company.CompanyName, ownerEmail, planCode = plan.Code }),
+            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            CreatedAt = now
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return CreatedAtAction(nameof(GetTenant), new { companyId = company.CompanyId }, new
+        {
+            company.CompanyId,
+            company.CompanyName,
+            company.Status,
+            planCode = plan.Code,
+            ownerUserId = owner.UserId,
+            ownerEmail = owner.Email
+        });
+    }
+
+    [HttpPost("{companyId:int}/ai-access")]
+    public async Task<IActionResult> SetAiAccess(
+        int companyId,
+        [FromBody] PlatformAiAccessRequest request,
+        CancellationToken cancellationToken)
+    {
+        var actorId = GetCurrentUserId();
+        if (actorId == null) return Unauthorized();
+        var reason = request?.Reason?.Trim() ?? string.Empty;
+        if (reason.Length is < 10 or > 500)
+            return BadRequest(new { message = "A reason between 10 and 500 characters is required." });
+
+        var company = await _db.Companies.IgnoreQueryFilters()
+            .SingleOrDefaultAsync(c => c.CompanyId == companyId, cancellationToken);
+        if (company == null) return NotFound();
+        if (company.IsPlatformHost)
+            return Conflict(new { message = "The internal platform host record cannot be modified as a customer tenant." });
+
+        var previous = company.AiSuspended;
+        company.AiSuspended = request!.SuspendAi;
+        company.AiSuspensionReason = request.SuspendAi ? reason : null;
+        company.UpdatedAt = DateTime.UtcNow;
+
+        _db.PlatformAuditLogs.Add(new PlatformAuditLog
+        {
+            ActorUserId = actorId.Value,
+            TargetCompanyId = companyId,
+            Action = request.SuspendAi ? "AI_SUSPENDED" : "AI_RESTORED",
+            TargetType = "Company",
+            TargetId = companyId.ToString(),
+            Reason = reason,
+            MetadataJson = JsonSerializer.Serialize(new { previousAiSuspended = previous, aiSuspended = company.AiSuspended }),
+            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return Ok(new
+        {
+            companyId,
+            company.AiSuspended,
+            company.AiSuspensionReason,
+            message = company.AiSuspended ? "AI access suspended for tenant." : "AI access restored for tenant."
+        });
     }
 
     [HttpGet("{companyId:int}/usage")]
@@ -161,9 +360,33 @@ public sealed class PlatformTenantsController : BaseApiController
         if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length is < 10 or > 1000)
             return BadRequest(new { message = "A platform-operation reason between 10 and 1,000 characters is required." });
 
+        var targetCompany = await _db.Companies.IgnoreQueryFilters().AsNoTracking()
+            .Where(c => c.CompanyId == companyId)
+            .Select(c => new { c.CompanyId, c.IsPlatformHost })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (targetCompany == null) return NotFound();
+        if (targetCompany.IsPlatformHost)
+            return Conflict(new { message = "The internal platform host record cannot be suspended as a customer tenant." });
+
         var result = suspend
             ? await _lifecycle.SuspendAsync(companyId, actorId.Value, reason, cancellationToken)
             : await _lifecycle.ReactivateAsync(companyId, actorId.Value, reason, cancellationToken);
+
+        if (result == TenantLifecycleChangeResult.Success)
+        {
+            _db.PlatformAuditLogs.Add(new PlatformAuditLog
+            {
+                ActorUserId = actorId.Value,
+                TargetCompanyId = companyId,
+                Action = suspend ? "TENANT_SUSPENDED" : "TENANT_REACTIVATED",
+                TargetType = "Company",
+                TargetId = companyId.ToString(),
+                Reason = reason.Trim(),
+                IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+                CreatedAt = DateTime.UtcNow
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
 
         return result switch
         {
@@ -186,3 +409,14 @@ public sealed class TenantLifecycleReasonRequest
 {
     public string? Reason { get; set; }
 }
+
+public sealed record CreatePlatformTenantRequest(
+    string CompanyName,
+    string OwnerEmail,
+    string OwnerFirstName,
+    string OwnerLastName,
+    string OwnerPassword,
+    string? PlanCode = "starter",
+    string? SubscriptionStatus = "Active");
+
+public sealed record PlatformAiAccessRequest(bool SuspendAi, string Reason);

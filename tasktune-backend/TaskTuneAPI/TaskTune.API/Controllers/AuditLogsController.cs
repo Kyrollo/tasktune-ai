@@ -136,5 +136,11 @@ public class AuditLogsController : BaseApiController
             $"audit-logs-{DateTime.UtcNow:yyyyMMdd-HHmmss}.csv");
     }
 
-    private static string Escape(string? value) => (value ?? string.Empty).Replace("\"", "\"\"");
+    private static string Escape(string? value)
+    {
+        var raw = value ?? string.Empty;
+        if (raw.Length > 0 && raw[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
+            raw = "'" + raw;
+        return raw.Replace("\"", "\"\"");
+    }
 }

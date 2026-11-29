@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,39 +21,27 @@ public sealed class PlatformPlansController : BaseApiController
     [HttpGet]
     public async Task<IActionResult> GetPlans(CancellationToken cancellationToken)
     {
-        var plans = await _db.SubscriptionPlans.AsNoTracking().OrderBy(plan => plan.Code)
+        var plans = await _db.SubscriptionPlans.AsNoTracking().OrderBy(plan => plan.MonthlyPriceCents).ThenBy(plan => plan.Code)
             .Select(plan => new
             {
                 plan.PlanId, plan.Code, plan.Name, plan.Description, plan.IsActive,
-                plan.MaxUsers, plan.MaxStorageBytes, plan.MonthlyAiTokenLimit,
+                plan.MaxUsers, plan.MaxStorageBytes,
+                plan.MonthlyPriceCents, plan.AnnualPriceCents, plan.Currency,
                 plan.CreatedAt, plan.UpdatedAt
             }).ToListAsync(cancellationToken);
         var features = await _db.SubscriptionPlanFeatures.AsNoTracking().ToListAsync(cancellationToken);
-        return Ok(new { items = plans.Select(plan => new
+        return Ok(new
         {
-            plan.PlanId, plan.Code, plan.Name, plan.Description, plan.IsActive,
-            plan.MaxUsers, plan.MaxStorageBytes, plan.MonthlyAiTokenLimit,
-            plan.CreatedAt, plan.UpdatedAt,
-            features = features.Where(feature => feature.PlanId == plan.PlanId)
-                .Select(feature => new { feature.FeatureCode, feature.IsEnabled, feature.LimitValue })
-        }) });
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> CreatePlan([FromBody] CreateSubscriptionPlanRequest request, CancellationToken cancellationToken)
-    {
-        var actorId = GetCurrentUserId();
-        if (actorId == null) return Unauthorized();
-        var result = await _administration.CreatePlanAsync(
-            request.Code, request.Name, request.Description, request.MaxUsers,
-            request.MaxStorageBytes, request.MonthlyAiTokenLimit, cancellationToken);
-        if (result.Result != PlanAdministrationResult.Success)
-            return MapError(result.Result);
-        await AuditLogWriter.WriteAsync(_db, HttpContext, actorId,
-            action: "CREATE", resourceType: "SubscriptionPlan",
-            resourceId: result.Plan!.PlanId, after: result.Plan);
-        return CreatedAtAction(nameof(GetPlans), new { },
-            new { result.Plan.PlanId, result.Plan.Code, result.Plan.Name });
+            items = plans.Select(plan => new
+            {
+                plan.PlanId, plan.Code, plan.Name, plan.Description, plan.IsActive,
+                plan.MaxUsers, plan.MaxStorageBytes,
+                plan.MonthlyPriceCents, plan.AnnualPriceCents, plan.Currency,
+                plan.CreatedAt, plan.UpdatedAt,
+                features = features.Where(feature => feature.PlanId == plan.PlanId)
+                    .Select(feature => new { feature.FeatureCode, feature.IsEnabled, feature.LimitValue })
+            })
+        });
     }
 
     [HttpPut("{planId:int}/features/{featureCode}")]
@@ -62,14 +51,23 @@ public sealed class PlatformPlansController : BaseApiController
     {
         var actorId = GetCurrentUserId();
         if (actorId == null) return Unauthorized();
-        var before = await _db.SubscriptionPlanFeatures.AsNoTracking()
-            .SingleOrDefaultAsync(feature => feature.PlanId == planId && feature.FeatureCode == featureCode, cancellationToken);
         var result = await _administration.SetFeatureAsync(planId, featureCode, request.IsEnabled, request.LimitValue, cancellationToken);
         if (result.Result != PlanAdministrationResult.Success)
             return MapError(result.Result);
-        await AuditLogWriter.WriteAsync(_db, HttpContext, actorId,
-            action: "UPDATE", resourceType: "SubscriptionPlanFeature", resourceId: planId,
-            before: before, after: result.Feature);
+
+        _db.PlatformAuditLogs.Add(new PlatformAuditLog
+        {
+            ActorUserId = actorId.Value,
+            Action = "PLAN_FEATURE_UPDATED",
+            TargetType = "SubscriptionPlanFeature",
+            TargetId = $"{planId}:{result.Feature!.FeatureCode}",
+            Reason = "Platform feature gate updated",
+            MetadataJson = JsonSerializer.Serialize(result.Feature),
+            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            CreatedAt = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+
         return Ok(new { planId, result.Feature!.FeatureCode, result.Feature.IsEnabled, result.Feature.LimitValue });
     }
 
@@ -82,6 +80,4 @@ public sealed class PlatformPlansController : BaseApiController
     };
 }
 
-public sealed record CreateSubscriptionPlanRequest(string Code, string Name, string? Description,
-    int? MaxUsers, long? MaxStorageBytes, long? MonthlyAiTokenLimit);
 public sealed record SetPlanFeatureRequest(bool IsEnabled, int? LimitValue);

@@ -150,7 +150,7 @@ public class AttachmentsController : BaseApiController
                 UploadedBy = userId.Value,
                 FileName = safeFileName,
                 FilePath = storageKey,
-                FileSize = checked((int)actualBytes),
+                FileSize = actualBytes,
                 MimeType = "application/octet-stream",
                 UploadedAt = DateTime.UtcNow
             };
@@ -180,6 +180,46 @@ public class AttachmentsController : BaseApiController
         {
             if (System.IO.File.Exists(temporaryPath)) System.IO.File.Delete(temporaryPath);
         }
+    }
+
+    [HttpDelete("{attachmentId:int}")]
+    public async Task<IActionResult> DeleteAttachment(int taskId, int attachmentId)
+    {
+        var userId = GetCurrentUserId();
+        var companyId = GetCurrentCompanyId();
+        if (userId == null || companyId == null) return Unauthorized();
+        if (!await _taskService.CanAccessTaskAsync(taskId, userId.Value)) return NotFound();
+
+        var attachment = await _db.TaskAttachments
+            .FirstOrDefaultAsync(a => a.AttachmentId == attachmentId && a.TaskId == taskId);
+        if (attachment == null) return NotFound();
+
+        var role = GetCurrentRole();
+        var isPrivileged = role is "Supervisor" or "Manager" or "CEO" or "Admin";
+        if (attachment.UploadedBy != userId.Value && !isPrivileged)
+            return Forbid();
+
+        var storageRoot = GetPrivateUploadRoot();
+        var relativePath = (attachment.FilePath ?? string.Empty).Replace('\\', '/').TrimStart('/');
+        var before = new { attachment.AttachmentId, attachment.TaskId, attachment.FileName, attachment.FileSize };
+
+        _db.TaskAttachments.Remove(attachment);
+        await _db.SaveChangesAsync();
+
+        if (!string.IsNullOrWhiteSpace(relativePath) && !Path.IsPathRooted(relativePath) &&
+            !relativePath.Split('/').Any(segment => segment is "" or "." or ".."))
+        {
+            var fullPath = Path.GetFullPath(Path.Combine(storageRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+            var rootPrefix = Path.GetFullPath(storageRoot) + Path.DirectorySeparatorChar;
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            if (fullPath.StartsWith(rootPrefix, comparison) && System.IO.File.Exists(fullPath))
+                System.IO.File.Delete(fullPath);
+        }
+
+        await AuditLogWriter.WriteAsync(_db, HttpContext, userId, action: "DELETE",
+            resourceType: "TaskAttachment", resourceId: attachmentId, before: before);
+
+        return NoContent();
     }
 
     private string GetPrivateUploadRoot() =>

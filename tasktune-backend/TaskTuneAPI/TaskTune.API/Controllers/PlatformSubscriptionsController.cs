@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,7 @@ public sealed class PlatformSubscriptionsController : BaseApiController
             {
                 item.SubscriptionId, item.CompanyId, item.PlanId, PlanCode = item.Plan.Code,
                 PlanName = item.Plan.Name, item.Status, item.StartsAt, item.EndsAt,
+                item.CancelAtPeriodEnd, item.BillingInterval, item.PriceCents, item.Currency,
                 item.CreatedAt, item.UpdatedAt
             }).SingleOrDefaultAsync(cancellationToken);
         var events = await _db.TenantSubscriptionEvents.IgnoreQueryFilters().AsNoTracking()
@@ -50,6 +52,24 @@ public sealed class PlatformSubscriptionsController : BaseApiController
         var result = await _administration.AssignSubscriptionAsync(
             companyId, actorId.Value, request.PlanId, request.Status,
             request.StartsAt, request.EndsAt, request.Reason, cancellationToken);
+
+        if (result == PlanAdministrationResult.Success)
+        {
+            _db.PlatformAuditLogs.Add(new PlatformAuditLog
+            {
+                ActorUserId = actorId.Value,
+                TargetCompanyId = companyId,
+                Action = "SUBSCRIPTION_ASSIGNED",
+                TargetType = "TenantSubscription",
+                TargetId = companyId.ToString(),
+                Reason = request.Reason?.Trim(),
+                MetadataJson = JsonSerializer.Serialize(new { request.PlanId, request.Status, request.StartsAt, request.EndsAt }),
+                IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+                CreatedAt = DateTime.UtcNow
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
         return result switch
         {
             PlanAdministrationResult.Success => Ok(new { companyId, request.PlanId, request.Status, message = "Tenant subscription updated." }),

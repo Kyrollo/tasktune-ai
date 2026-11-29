@@ -1,3 +1,7 @@
-﻿namespace TaskTune.Application.DTOs.Auth;
+namespace TaskTune.Application.DTOs.Auth;
 
-public record LoginRequestDto(string Email, string Password);
+public record LoginRequestDto(
+    string Email,
+    string Password,
+    string? TotpCode = null,
+    string? RecoveryCode = null);

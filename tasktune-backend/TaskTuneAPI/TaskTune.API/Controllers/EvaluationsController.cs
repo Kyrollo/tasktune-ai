@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TaskTune.API.Support;
 using TaskTune.Application.DTOs.Evaluations;
 using TaskTune.Application.Interfaces;
 using TaskTune.Infrastructure.Models;
@@ -28,6 +29,18 @@ public class EvaluationsController : BaseApiController
         var evaluatorId = GetCurrentUserId();
         if (evaluatorId == null) return Unauthorized();
         if (!await _taskService.CanAccessTaskAsync(dto.TaskId, evaluatorId.Value)) return NotFound();
+
+        if (!IsValidScore(dto.OverallScore) ||
+            (dto.QualityScore.HasValue && !IsValidScore(dto.QualityScore.Value)) ||
+            (dto.TimelinessScore.HasValue && !IsValidScore(dto.TimelinessScore.Value)) ||
+            (dto.CollaborationScore.HasValue && !IsValidScore(dto.CollaborationScore.Value)))
+        {
+            return BadRequest(new { message = "Evaluation scores must be between 0 and 100." });
+        }
+
+        if (dto.RiskLevel > 5)
+            return BadRequest(new { message = "RiskLevel must be between 0 and 5." });
+
         var task = await _db.Tasks.FirstOrDefaultAsync(t => t.TaskId == dto.TaskId);
         if (task == null || task.AssignedTo != dto.EvaluatedUserId)
             return BadRequest(new { message = "The evaluated employee must be the assignee of the selected task." });
@@ -38,24 +51,55 @@ public class EvaluationsController : BaseApiController
             EvaluatedUserId = dto.EvaluatedUserId,
             EvaluatorId = evaluatorId.Value,
             OverallScore = dto.OverallScore,
-            QualityScore = dto.QualityScore,
-            TimelinessScore = dto.TimelinessScore,
-            CollaborationScore = dto.CollaborationScore,
+            QualityScore = dto.QualityScore ?? dto.OverallScore,
+            TimelinessScore = dto.TimelinessScore ?? dto.OverallScore,
+            CollaborationScore = dto.CollaborationScore ?? dto.OverallScore,
             RiskLevel = dto.RiskLevel,
-            ManualFeedback = dto.ManualFeedback,
+            ManualFeedback = dto.ManualFeedback?.Trim(),
+            AiGeneratedFeedback = dto.AiGeneratedFeedback?.Trim(),
             Status = 1,
             SubmittedAt = DateTime.UtcNow,
             CreatedAt = DateTime.UtcNow
         };
         _db.Evaluations.Add(eval);
+
+        if (!string.IsNullOrWhiteSpace(dto.Decision))
+        {
+            var decision = dto.Decision.Trim();
+            if (string.Equals(decision, "Approved", StringComparison.OrdinalIgnoreCase))
+            {
+                task.Status = 2;
+                task.CompletionPercentage = 100;
+                task.UpdatedAt = DateTime.UtcNow;
+            }
+            else if (string.Equals(decision, "ReworkRequested", StringComparison.OrdinalIgnoreCase))
+            {
+                task.Status = 1;
+                if (task.CompletionPercentage >= 100) task.CompletionPercentage = 80;
+                task.UpdatedAt = DateTime.UtcNow;
+            }
+            else
+            {
+                return BadRequest(new { message = "Decision must be Approved or ReworkRequested." });
+            }
+        }
+
         await _db.SaveChangesAsync();
+        await AuditLogWriter.WriteAsync(_db, HttpContext, evaluatorId, action: "CREATE",
+            resourceType: "Evaluation", resourceId: eval.EvaluationId,
+            after: new { eval.EvaluationId, eval.TaskId, eval.EvaluatedUserId, eval.OverallScore, dto.Decision });
+
         return CreatedAtAction(nameof(GetEvaluation), new { id = eval.EvaluationId }, new
         {
             eval.EvaluationId,
             eval.TaskId,
             eval.EvaluatedUserId,
             eval.EvaluatorId,
-            eval.OverallScore
+            eval.OverallScore,
+            eval.QualityScore,
+            eval.TimelinessScore,
+            eval.CollaborationScore,
+            taskStatus = task.Status
         });
     }
 
@@ -97,6 +141,42 @@ public class EvaluationsController : BaseApiController
         });
     }
 
+    [HttpGet("task/{taskId:int}")]
+    public async Task<IActionResult> GetTaskEvaluations(int taskId)
+    {
+        var currentUserId = GetCurrentUserId();
+        if (currentUserId == null) return Unauthorized();
+        if (!await _taskService.CanAccessTaskAsync(taskId, currentUserId.Value)) return NotFound();
+
+        var items = await _db.Evaluations
+            .AsNoTracking()
+            .Include(e => e.EvaluatedUser)
+            .Include(e => e.Evaluator)
+            .Where(e => e.TaskId == taskId)
+            .OrderByDescending(e => e.CreatedAt)
+            .Select(e => new
+            {
+                e.EvaluationId,
+                e.TaskId,
+                e.EvaluatedUserId,
+                EvaluatedUserName = e.EvaluatedUser != null ? (e.EvaluatedUser.FullName ?? (e.EvaluatedUser.FirstName + " " + e.EvaluatedUser.LastName)) : "",
+                e.EvaluatorId,
+                EvaluatorName = e.Evaluator != null ? (e.Evaluator.FullName ?? (e.Evaluator.FirstName + " " + e.Evaluator.LastName)) : "",
+                e.OverallScore,
+                e.QualityScore,
+                e.TimelinessScore,
+                e.CollaborationScore,
+                e.RiskLevel,
+                e.ManualFeedback,
+                e.AiGeneratedFeedback,
+                e.Status,
+                e.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(new { items });
+    }
+
     [HttpGet("user/{userId:int}")]
     public async Task<IActionResult> GetUserEvaluations(int userId)
     {
@@ -120,7 +200,7 @@ public class EvaluationsController : BaseApiController
             {
                 e.EvaluationId,
                 e.TaskId,
-                TaskName = e.Task.TaskName,
+                TaskName = e.Task != null ? e.Task.TaskName : "",
                 e.EvaluatorId,
                 e.OverallScore,
                 e.QualityScore,
@@ -157,7 +237,7 @@ public class EvaluationsController : BaseApiController
                 type = "employee",
                 e.EvaluationId,
                 e.TaskId,
-                TaskName = e.Task.TaskName,
+                TaskName = e.Task != null ? e.Task.TaskName : "",
                 e.EvaluatorId,
                 e.OverallScore,
                 e.QualityScore,
@@ -204,10 +284,10 @@ public class EvaluationsController : BaseApiController
                 t.TaskId,
                 t.TaskName,
                 t.ProjectId,
-                ProjectName = t.Project.ProjectName,
+                ProjectName = t.Project != null ? t.Project.ProjectName : "",
                 t.AssignedTo,
-                EmployeeName = t.AssignedToNavigation.FullName ?? (t.AssignedToNavigation.FirstName + " " + t.AssignedToNavigation.LastName),
-                DepartmentName = t.AssignedToNavigation.Department != null ? t.AssignedToNavigation.Department.DepartmentName : "Unassigned",
+                EmployeeName = t.AssignedToNavigation != null ? (t.AssignedToNavigation.FullName ?? (t.AssignedToNavigation.FirstName + " " + t.AssignedToNavigation.LastName)) : "",
+                DepartmentName = t.AssignedToNavigation != null && t.AssignedToNavigation.Department != null ? t.AssignedToNavigation.Department.DepartmentName : "Unassigned",
                 t.CompletionPercentage,
                 t.UpdatedAt
             })
@@ -216,14 +296,15 @@ public class EvaluationsController : BaseApiController
         var taskIds = candidateTasks.Select(t => t.TaskId).ToList();
         var existingEvaluations = await _db.Evaluations
             .Where(e => e.EvaluatorId == reviewerId && taskIds.Contains(e.TaskId))
+            .OrderByDescending(e => e.CreatedAt)
             .Select(e => new
             {
                 e.EvaluationId,
                 e.TaskId,
-                e.Task.TaskName,
+                TaskName = e.Task != null ? e.Task.TaskName : "",
                 e.EvaluatedUserId,
-                EmployeeName = e.EvaluatedUser.FullName ?? (e.EvaluatedUser.FirstName + " " + e.EvaluatedUser.LastName),
-                DepartmentName = e.EvaluatedUser.Department != null ? e.EvaluatedUser.Department.DepartmentName : "Unassigned",
+                EmployeeName = e.EvaluatedUser != null ? (e.EvaluatedUser.FullName ?? (e.EvaluatedUser.FirstName + " " + e.EvaluatedUser.LastName)) : "",
+                DepartmentName = e.EvaluatedUser != null && e.EvaluatedUser.Department != null ? e.EvaluatedUser.Department.DepartmentName : "Unassigned",
                 e.OverallScore,
                 e.QualityScore,
                 e.TimelinessScore,
@@ -235,7 +316,10 @@ public class EvaluationsController : BaseApiController
             })
             .ToListAsync();
 
-        var reviewedByTaskId = existingEvaluations.ToDictionary(e => e.TaskId, e => e);
+        var reviewedByTaskId = new Dictionary<int, dynamic>();
+        foreach (var e in existingEvaluations)
+            reviewedByTaskId.TryAdd(e.TaskId, e);
+
         var pending = candidateTasks
             .Where(t => !reviewedByTaskId.ContainsKey(t.TaskId))
             .Select(t => new
@@ -292,4 +376,6 @@ public class EvaluationsController : BaseApiController
             .Select(entry => entry.item)
             .ToList();
     }
+
+    private static bool IsValidScore(decimal score) => score >= 0m && score <= 100m;
 }

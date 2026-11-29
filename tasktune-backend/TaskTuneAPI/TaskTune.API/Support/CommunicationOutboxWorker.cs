@@ -113,6 +113,11 @@ public sealed class CommunicationOutboxWorker(
                             (Status = N'Processing' AND LeaseExpiresAt <= SYSUTCDATETIME())
                         )
                         AND Attempts < {maxAttempts}
+                        AND EXISTS (
+                            SELECT 1 FROM dbo.Companies c
+                            WHERE c.CompanyId = dbo.CommunicationOutbox.CompanyId
+                              AND c.Status = N'Active'
+                        )
                     ORDER BY
                         CASE WHEN Status = N'Pending' THEN NextAttemptAt ELSE LeaseExpiresAt END,
                         OutboxId

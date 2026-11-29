@@ -76,6 +76,24 @@ public partial class TaskTuneDbContext : DbContext
 
     public virtual DbSet<AccountSecurityToken> AccountSecurityTokens { get; set; }
 
+    public virtual DbSet<PlatformAuditLog> PlatformAuditLogs { get; set; }
+
+    public virtual DbSet<TenantAiUsageReservation> TenantAiUsageReservations { get; set; }
+
+    public virtual DbSet<AiProviderCostLedger> AiProviderCostLedgers { get; set; }
+
+    public virtual DbSet<BillingCustomer> BillingCustomers { get; set; }
+
+    public virtual DbSet<BillingCheckoutSession> BillingCheckoutSessions { get; set; }
+
+    public virtual DbSet<BillingWebhookEvent> BillingWebhookEvents { get; set; }
+
+    public virtual DbSet<BillingInvoice> BillingInvoices { get; set; }
+
+    public virtual DbSet<TenantOnboardingState> TenantOnboardingStates { get; set; }
+
+    public virtual DbSet<TenantDataExportRequest> TenantDataExportRequests { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AIActionsLog>(entity =>
@@ -278,6 +296,12 @@ public partial class TaskTuneDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(20)
                 .HasDefaultValue("Active");
+            entity.Property(e => e.AiSuspended)
+                .HasDefaultValue(false);
+            entity.Property(e => e.IsPlatformHost)
+                .HasDefaultValue(false);
+            entity.Property(e => e.AiSuspensionReason)
+                .HasMaxLength(500);
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("(getutcdate())")
                 .HasAnnotation("Relational:DefaultConstraintName", "DF_Companies_CreatedAt");
@@ -304,6 +328,7 @@ public partial class TaskTuneDbContext : DbContext
             entity.Property(e => e.Code).IsRequired().HasMaxLength(64);
             entity.Property(e => e.Name).IsRequired().HasMaxLength(120);
             entity.Property(e => e.Description).HasMaxLength(500);
+            entity.Property(e => e.Currency).IsRequired().HasMaxLength(10).HasDefaultValue("USD");
             entity.HasIndex(e => e.Code).IsUnique();
         });
         modelBuilder.Entity<SubscriptionPlanFeature>(entity =>
@@ -315,7 +340,11 @@ public partial class TaskTuneDbContext : DbContext
         modelBuilder.Entity<TenantSubscription>(entity =>
         {
             entity.ToTable("TenantSubscriptions"); entity.HasKey(e => e.SubscriptionId);
-            entity.Property(e => e.Status).IsRequired().HasMaxLength(20); entity.Property(e => e.RowVersion).IsRowVersion();
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.BillingInterval).IsRequired().HasMaxLength(20).HasDefaultValue("monthly");
+            entity.Property(e => e.ExternalSubscriptionId).HasMaxLength(128);
+            entity.Property(e => e.Currency).IsRequired().HasMaxLength(10).HasDefaultValue("USD");
+            entity.Property(e => e.RowVersion).IsRowVersion();
             entity.HasIndex(e => e.CompanyId).IsUnique();
             entity.HasOne(e => e.Company).WithMany().HasForeignKey(e => e.CompanyId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(e => e.Plan).WithMany().HasForeignKey(e => e.PlanId).OnDelete(DeleteBehavior.NoAction);
@@ -440,6 +469,7 @@ public partial class TaskTuneDbContext : DbContext
 
             entity.HasOne(d => d.Department).WithMany(p => p.Positions)
                 .HasForeignKey(d => d.DepartmentId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Positions_Departments");
 

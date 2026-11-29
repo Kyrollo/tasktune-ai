@@ -78,6 +78,10 @@ public class TaskService : ITaskService
         var creatorExists = await _context.Users.AnyAsync(u => u.UserId == createdBy && u.CompanyId == companyId && u.IsActive);
         var projectExists = await _context.Projects.AnyAsync(p => p.ProjectId == dto.ProjectId && p.CompanyId == companyId);
         var assigneeExists = await _context.Users.AnyAsync(u => u.UserId == dto.AssignedTo && u.CompanyId == companyId && u.IsActive);
+        if (string.IsNullOrWhiteSpace(dto.TaskName))
+            throw new ArgumentException("Task name is required.");
+        if (dto.StartDate > dto.DueDate)
+            throw new ArgumentException("Task start date cannot be later than due date.");
         if (!creatorExists || !projectExists || !assigneeExists)
             throw new ArgumentException("The project, creator, and assignee must belong to the authenticated company.");
 
@@ -226,7 +230,7 @@ public class TaskService : ITaskService
         var progress = new TaskProgress
         {
             TaskId = taskId,
-            CompletionPercentage = dto.CompletionPercentage,
+            CompletionPercentage = Math.Clamp(dto.CompletionPercentage, (byte)0, (byte)100),
             Notes = dto.Notes,
             Blockers = dto.Blockers,
             SubmittedBy = userId,
@@ -234,11 +238,13 @@ public class TaskService : ITaskService
         };
 
         _context.TaskProgresses.Add(progress);
-        task.CompletionPercentage = dto.CompletionPercentage;
+        task.CompletionPercentage = progress.CompletionPercentage;
         task.UpdatedAt = DateTime.UtcNow;
 
-        if (dto.CompletionPercentage >= 100)
-            task.Status = 2; // Completed (was incorrectly 1)
+        if (progress.CompletionPercentage >= 100)
+            task.Status = 2;
+        else if (progress.CompletionPercentage > 0 && task.Status == 0)
+            task.Status = 1;
 
         await _context.SaveChangesAsync();
         return true;

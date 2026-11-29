@@ -1,8 +1,9 @@
+using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using System.Text.Json;
 using TaskTune.API.Support;
 using TaskTune.Infrastructure.Models;
 
@@ -15,11 +16,44 @@ public class ReportsController : BaseApiController
 {
     private readonly TaskTuneDbContext _db;
     private readonly IConfiguration _configuration;
+    private readonly TenantAiQuotaReservationService _quota;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private static readonly JsonSerializerOptions CamelCase = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    public ReportsController(TaskTuneDbContext db, IConfiguration configuration)
+    public ReportsController(
+        TaskTuneDbContext db,
+        IConfiguration configuration,
+        TenantAiQuotaReservationService quota,
+        IHttpClientFactory httpClientFactory)
     {
         _db = db;
         _configuration = configuration;
+        _quota = quota;
+        _httpClientFactory = httpClientFactory;
+    }
+
+    [HttpGet("ai-health")]
+    [Authorize(Roles = "Supervisor,Manager,CEO,HR,Admin")]
+    public async Task<IActionResult> GetAiHealth()
+    {
+        var baseUrl = AgentServiceSecurity.ResolveBaseUrl(_configuration, "report_generation");
+        var healthUrl = $"{baseUrl}/api/health";
+        var http = _httpClientFactory.CreateClient("AgentClient");
+        http.Timeout = TimeSpan.FromSeconds(5);
+
+        try
+        {
+            using var response = await http.GetAsync(healthUrl, HttpContext.RequestAborted);
+            return Ok(new
+            {
+                online = response.IsSuccessStatusCode,
+                statusCode = (int)response.StatusCode
+            });
+        }
+        catch
+        {
+            return Ok(new { online = false, statusCode = 503 });
+        }
     }
 
     [HttpGet]
@@ -111,6 +145,7 @@ public class ReportsController : BaseApiController
 
         var start = request.StartDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(-1));
         var end = request.EndDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        if (start > end) return BadRequest(new { message = "Start date cannot be later than end date." });
 
         List<ChartPoint> chartData;
         byte reportTypeByte;
@@ -189,14 +224,8 @@ public class ReportsController : BaseApiController
         _db.Reports.Add(report);
         await _db.SaveChangesAsync();
 
-        return StatusCode(201, new
-        {
-            report.ReportId,
-            report.ReportType,
-            report.GeneratedAt
-        });
+        return StatusCode(201, new { report.ReportId, report.ReportType, report.GeneratedAt });
     }
-    private static readonly JsonSerializerOptions CamelCase = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     private async Task<List<ChartPoint>> GetPerformanceData(int companyId, DateOnly start, DateOnly end)
     {
@@ -204,12 +233,10 @@ public class ReportsController : BaseApiController
         var endDt = end.ToDateTime(TimeOnly.MaxValue);
 
         var rows = await _db.Evaluations
-            .Where(e => e.EvaluatedUser.CompanyId == companyId
-                        && e.CreatedAt >= startDt && e.CreatedAt <= endDt)
+            .Where(e => e.EvaluatedUser.CompanyId == companyId && e.CreatedAt >= startDt && e.CreatedAt <= endDt)
             .Select(e => new
             {
-                Dept = e.EvaluatedUser.Department != null
-                    ? e.EvaluatedUser.Department.DepartmentName : "Unassigned",
+                Dept = e.EvaluatedUser.Department != null ? e.EvaluatedUser.Department.DepartmentName : "Unassigned",
                 Avg = (e.OverallScore + e.QualityScore + e.TimelinessScore) / 3m
             })
             .ToListAsync();
@@ -222,18 +249,16 @@ public class ReportsController : BaseApiController
     private async Task<List<ChartPoint>> GetDepartmentData(int companyId, DateOnly start, DateOnly end)
     {
         var rows = await _db.Tasks
-            .Where(t => t.Project.CompanyId == companyId
-                        && t.DueDate >= start && t.StartDate <= end)
+            .Where(t => t.Project.CompanyId == companyId && t.DueDate >= start && t.StartDate <= end)
             .Select(t => new
             {
-                Dept = t.AssignedToNavigation.Department != null
-                    ? t.AssignedToNavigation.Department.DepartmentName : "Unassigned",
+                Dept = t.AssignedToNavigation.Department != null ? t.AssignedToNavigation.Department.DepartmentName : "Unassigned",
                 t.Status
             })
             .ToListAsync();
 
         return rows.GroupBy(r => r.Dept)
-            .Select(g => new ChartPoint(g.Key, Math.Round(100.0 * g.Count(t => t.Status == 3) / g.Count(), 1)))
+            .Select(g => new ChartPoint(g.Key, Math.Round(100.0 * g.Count(t => t.Status == 2) / g.Count(), 1)))
             .ToList();
     }
 
@@ -257,8 +282,7 @@ public class ReportsController : BaseApiController
         var endDt = end.ToDateTime(TimeOnly.MaxValue);
 
         var rows = await _db.Evaluations
-            .Where(e => e.EvaluatedUser.CompanyId == companyId
-                        && e.CreatedAt >= startDt && e.CreatedAt <= endDt)
+            .Where(e => e.EvaluatedUser.CompanyId == companyId && e.CreatedAt >= startDt && e.CreatedAt <= endDt)
             .Select(e => new
             {
                 Name = e.EvaluatedUser.FullName ?? (e.EvaluatedUser.FirstName + " " + e.EvaluatedUser.LastName),
@@ -275,6 +299,7 @@ public class ReportsController : BaseApiController
 
     [HttpPost("ai-generate")]
     [Authorize(Roles = "Supervisor,Manager,CEO,HR,Admin")]
+    [RequiresTenantFeature("ai.reports")]
     public async Task<IActionResult> GenerateAIReport([FromBody] AIGenerateReportRequest request)
     {
         var userId = GetCurrentUserId();
@@ -287,14 +312,24 @@ public class ReportsController : BaseApiController
         var aiConfig = await AIConfigurationStore.LoadAsync(_db, companyId.Value, _configuration);
         var agentConfig = aiConfig.GetAgent("report_generation");
         if (!aiConfig.Enabled || !aiConfig.Features.ReportGeneration || !agentConfig.Enabled)
-        {
             return StatusCode(503, new { message = "Report generation is disabled in AI Control Panel." });
-        }
+
         var startDate = ParseDateOnly(request.StartDate) ?? DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(-1));
         var endDate = ParseDateOnly(request.EndDate) ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        if (startDate > endDate)
+            return BadRequest(new { message = "Start date cannot be later than end date." });
+
+        var reservation = await _quota.TryReserveAsync(
+            companyId.Value, userId.Value, "report_generation", "ai.reports",
+            reserveTokens: Math.Max(500, agentConfig.MaxTokens), cancellationToken: HttpContext.RequestAborted);
+        if (reservation.Status != AiQuotaReservationStatus.Reserved || !reservation.ReservationId.HasValue)
+        {
+            var err = AgentServiceSecurity.MapReservationDenied(reservation);
+            return StatusCode(err.StatusCode, err.Body);
+        }
+
         var selectedDepartment = string.IsNullOrWhiteSpace(request.Department) ? "All Departments" : request.Department.Trim();
 
-        // Gather task data for the agent
         var tasksQuery = _db.Tasks
             .Include(t => t.Project)
             .Include(t => t.AssignedToNavigation)
@@ -330,12 +365,12 @@ public class ReportsController : BaseApiController
                 employee_name = t.AssignedToNavigation.FullName ?? (t.AssignedToNavigation.FirstName + " " + t.AssignedToNavigation.LastName),
                 completion_percentage = t.CompletionPercentage,
                 due_date = t.DueDate.ToString("yyyy-MM-dd"),
-                status = t.CompletionPercentage >= 100 || t.Status == 2 || t.Status == 3 ? "completed" : t.Status == 1 ? "in-progress" : "not-started",
+                status = t.CompletionPercentage >= 100 || t.Status == 2 ? "completed" : t.Status == 3 ? "in-review" : t.Status == 1 ? "in-progress" : "not-started",
                 department = t.AssignedToNavigation.Department != null ? t.AssignedToNavigation.Department.DepartmentName : "Unassigned"
             })
             .ToListAsync();
 
-        var agentPayload = new
+        object BuildReportPayload(string? apiKeyOverride) => new
         {
             report_type = request.ReportType ?? "performance",
             start_date = startDate.ToString("yyyy-MM-dd"),
@@ -343,129 +378,166 @@ public class ReportsController : BaseApiController
             department = selectedDepartment,
             company_id = companyId.Value.ToString(),
             manager_id = userId.Value.ToString(),
-            manager_name = user?.FullName ?? "",
-            manager_email = user?.Email ?? "",
+            manager_name = user.FullName ?? "",
+            manager_email = user.Email ?? "",
             run_date = DateTime.UtcNow.ToString("yyyy-MM-dd"),
-            tasks = tasks,
+            tasks,
             total_tasks = tasks.Count,
             total_employees = tasks.Select(t => t.employee_id).Distinct().Count(),
             agent_config = new
             {
                 provider = agentConfig.Provider,
+                provider_base_url = agentConfig.ProviderBaseUrl,
                 model = agentConfig.Model,
-                api_key = agentConfig.ApiKey,
+                api_key = apiKeyOverride ?? agentConfig.ApiKey,
                 temperature = agentConfig.Temperature,
                 max_tokens = agentConfig.MaxTokens
             }
         };
 
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
-        if (!AgentServiceSecurity.TryConfigure(http, _configuration, agentConfig.BaseUrl))
+        var endpointUrl = AgentServiceSecurity.ResolveFullEndpointUrl(_configuration, "report_generation");
+        var http = _httpClientFactory.CreateClient("AgentClient");
+        http.Timeout = TimeSpan.FromSeconds(180);
+        if (!AgentServiceSecurity.TryConfigure(http, _configuration, endpointUrl))
+        {
+            await _quota.ReleaseAsync(reservation.ReservationId.Value, companyId.Value, userId.Value, "report_generation",
+                agentConfig.Provider, agentConfig.Model, 0, "service_key_missing");
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Private AI agent authentication is not configured." });
+        }
+
+        var sw = Stopwatch.StartNew();
         try
         {
-            var agentBaseUrl = string.IsNullOrWhiteSpace(agentConfig.BaseUrl)
-                ? (Environment.GetEnvironmentVariable("AGENT_REPORT_URL") ?? "http://localhost:8004")
-                : agentConfig.BaseUrl;
-            var endpoint = string.IsNullOrWhiteSpace(agentConfig.Endpoint) ? "/api/report/generate" : agentConfig.Endpoint;
-            var response = await http.PostAsJsonAsync($"{agentBaseUrl.TrimEnd('/')}{endpoint}", agentPayload);
-            if (!response.IsSuccessStatusCode)
+            var (response, usedKey, elapsedMs) = await AgentServiceSecurity.PostWithKeyFailoverAsync(
+                http,
+                endpointUrl,
+                agentConfig,
+                BuildReportPayload,
+                (failedKey, attemptMs, errCode) => _quota.RecordKeyFailoverAttemptAsync(
+                    companyId.Value, userId.Value, "report_generation",
+                    agentConfig.Provider, agentConfig.Model, attemptMs, errCode,
+                    failedKey.KeyId, failedKey.Label, failedKey.MaskedHint),
+                HttpContext.RequestAborted);
+            sw.Stop();
+            using (response)
             {
-                var err = await response.Content.ReadAsStringAsync();
-                return StatusCode(502, new { message = "Report agent returned an error.", detail = err });
-            }
-            var rawJson = await response.Content.ReadAsStringAsync();
-            var parsed = JsonSerializer.Deserialize<Dictionary<string, object?>>(rawJson, CamelCase) ?? new();
-
-            var reportType = MapReportType(request.ReportType);
-            _db.AIActionsLogs.Add(new AIActionsLog
-            {
-                ActionType = 3,
-                UserId = userId.Value,
-                InputData = JsonSerializer.Serialize(agentPayload, CamelCase),
-                OutputData = rawJson,
-                ModelVersion = agentConfig.Model,
-                Timestamp = DateTime.UtcNow
-            });
-            await _db.SaveChangesAsync();
-            await AuditLogWriter.WriteAsync(
-                _db,
-                HttpContext,
-                userId,
-                action: "GENERATE",
-                resourceType: "AI_Report",
-                resourceId: reportType,
-                after: new
+                if (!response.IsSuccessStatusCode)
                 {
-                    reportType = request.ReportType,
-                    startDate,
-                    endDate,
-                    department = selectedDepartment,
-                    generatedAt = DateTime.UtcNow,
-                    savedToDatabase = false
+                    var rawError = await response.Content.ReadAsStringAsync();
+                    await _quota.ReleaseAsync(reservation.ReservationId.Value, companyId.Value, userId.Value, "report_generation",
+                        agentConfig.Provider, agentConfig.Model, elapsedMs, $"http_{(int)response.StatusCode}",
+                        usedKey.KeyId, usedKey.Label, usedKey.MaskedHint);
+                    return StatusCode(502, new
+                    {
+                        message = AgentServiceSecurity.ExtractUpstreamErrorMessage(rawError, "Report agent returned an error.")
+                    });
+                }
+
+                var rawJson = await response.Content.ReadAsStringAsync();
+                var doc = JsonSerializer.Deserialize<JsonElement>(rawJson);
+                var (inTok, outTok, totalTok) = AgentServiceSecurity.ExtractTokenUsage(doc);
+                await _quota.SettleAsync(
+                    reservation.ReservationId.Value, companyId.Value, userId.Value, "report_generation",
+                    agentConfig.Provider, agentConfig.Model, inTok, outTok, totalTok, elapsedMs,
+                    usedKey.KeyId, usedKey.Label, usedKey.MaskedHint);
+
+                var parsed = JsonSerializer.Deserialize<Dictionary<string, object?>>(rawJson, CamelCase) ?? new();
+                var reportType = MapReportType(request.ReportType);
+                var savedReport = new Report
+                {
+                    CompanyId = companyId.Value,
+                    GeneratedBy = userId.Value,
+                    ReportType = reportType,
+                    ReportPeriodStart = startDate,
+                    ReportPeriodEnd = endDate,
+                    MetadataJson = rawJson,
+                    GeneratedAt = DateTime.UtcNow
+                };
+                _db.Reports.Add(savedReport);
+                _db.AIActionsLogs.Add(new AIActionsLog
+                {
+                    ActionType = 3,
+                    UserId = userId.Value,
+                    InputData = AgentServiceSecurity.RedactSensitiveFields(BuildReportPayload(usedKey.ApiKey)),
+                    OutputData = rawJson,
+                    ModelVersion = agentConfig.Model,
+                    Timestamp = DateTime.UtcNow
                 });
+                await _db.SaveChangesAsync();
 
-            var result = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["reportId"] = null,
-                ["reportType"] = reportType,
-                ["reportTypeName"] = GetReportTypeName(reportType),
-                ["reportPeriodStart"] = startDate,
-                ["reportPeriodEnd"] = endDate,
-                ["generatedAt"] = DateTime.UtcNow,
-                ["generatedBy"] = userId.Value,
-                ["generatedByName"] = user?.FullName ?? (user?.FirstName + " " + user?.LastName),
-                ["savedToDatabase"] = false,
-                ["title"] = parsed.GetValueOrDefault("title") ?? $"{GetReportTypeName(reportType)} Report",
-                ["summary"] = parsed.GetValueOrDefault("summary")
-            };
+                await AuditLogWriter.WriteAsync(
+                    _db,
+                    HttpContext,
+                    userId,
+                    action: "GENERATE",
+                    resourceType: "AI_Report",
+                    resourceId: savedReport.ReportId,
+                    after: new
+                    {
+                        reportId = savedReport.ReportId,
+                        reportType = request.ReportType,
+                        startDate,
+                        endDate,
+                        department = selectedDepartment,
+                        generatedAt = savedReport.GeneratedAt,
+                        savedToDatabase = true
+                    });
 
-            foreach (var kv in parsed)
-            {
-                result[kv.Key] = kv.Value;
+                var result = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["reportId"] = savedReport.ReportId,
+                    ["reportType"] = reportType,
+                    ["reportTypeName"] = GetReportTypeName(reportType),
+                    ["reportPeriodStart"] = startDate,
+                    ["reportPeriodEnd"] = endDate,
+                    ["generatedAt"] = savedReport.GeneratedAt,
+                    ["generatedBy"] = userId.Value,
+                    ["generatedByName"] = user.FullName ?? (user.FirstName + " " + user.LastName),
+                    ["savedToDatabase"] = true,
+                    ["modelUsed"] = agentConfig.Model,
+                    ["title"] = parsed.GetValueOrDefault("title") ?? $"{GetReportTypeName(reportType)} Report",
+                    ["summary"] = parsed.GetValueOrDefault("summary")
+                };
+
+                foreach (var kv in parsed)
+                    result[kv.Key] = kv.Value;
+
+                return Ok(result);
             }
-
-            return Ok(result);
         }
-        catch (Exception ex)
+        catch
         {
-            return StatusCode(502, new { message = "Failed to reach AI report agent.", detail = ex.Message });
+            sw.Stop();
+            var attemptedKey = agentConfig.GetOrderedCandidateKeys().FirstOrDefault();
+            await _quota.ReleaseAsync(reservation.ReservationId.Value, companyId.Value, userId.Value, "report_generation",
+                agentConfig.Provider, agentConfig.Model, (int)sw.ElapsedMilliseconds, "transport_failure",
+                attemptedKey?.KeyId, attemptedKey?.Label, attemptedKey?.MaskedHint);
+            return StatusCode(502, new { message = "Failed to reach AI report agent." });
         }
     }
 
-    private Dictionary<string, object?> BuildReportResponse(Report report)
+    private Dictionary<string, object?> BuildReportResponse(Report report) => new()
     {
-        var response = new Dictionary<string, object?>
-        {
-            ["reportId"] = report.ReportId,
-            ["reportType"] = report.ReportType,
-            ["reportTypeName"] = GetReportTypeName(report.ReportType),
-            ["reportPeriodStart"] = report.ReportPeriodStart,
-            ["reportPeriodEnd"] = report.ReportPeriodEnd,
-            ["generatedAt"] = report.GeneratedAt,
-            ["generatedBy"] = report.GeneratedBy,
-            ["generatedByName"] = report.GeneratedByNavigation != null
-                ? (report.GeneratedByNavigation.FullName ?? (report.GeneratedByNavigation.FirstName + " " + report.GeneratedByNavigation.LastName))
-                : null,
-            ["title"] = TryGetReportTitle(report.MetadataJson) ?? $"{GetReportTypeName(report.ReportType)} Report",
-            ["summary"] = TryGetReportSummary(report.MetadataJson),
-            ["metadata"] = ParseMetadata(report.MetadataJson)
-        };
-
-        return response;
-    }
+        ["reportId"] = report.ReportId,
+        ["reportType"] = report.ReportType,
+        ["reportTypeName"] = GetReportTypeName(report.ReportType),
+        ["reportPeriodStart"] = report.ReportPeriodStart,
+        ["reportPeriodEnd"] = report.ReportPeriodEnd,
+        ["generatedAt"] = report.GeneratedAt,
+        ["generatedBy"] = report.GeneratedBy,
+        ["generatedByName"] = report.GeneratedByNavigation != null
+            ? (report.GeneratedByNavigation.FullName ?? (report.GeneratedByNavigation.FirstName + " " + report.GeneratedByNavigation.LastName))
+            : null,
+        ["title"] = TryGetReportTitle(report.MetadataJson) ?? $"{GetReportTypeName(report.ReportType)} Report",
+        ["summary"] = TryGetReportSummary(report.MetadataJson),
+        ["metadata"] = ParseMetadata(report.MetadataJson)
+    };
 
     private static object? ParseMetadata(string? metadataJson)
     {
         if (string.IsNullOrWhiteSpace(metadataJson)) return null;
-        try
-        {
-            return JsonSerializer.Deserialize<object>(metadataJson, CamelCase);
-        }
-        catch
-        {
-            return metadataJson;
-        }
+        try { return JsonSerializer.Deserialize<object>(metadataJson, CamelCase); }
+        catch { return metadataJson; }
     }
 
     private static string? TryGetReportTitle(string? metadataJson)
@@ -474,13 +546,9 @@ public class ReportsController : BaseApiController
         try
         {
             using var doc = JsonDocument.Parse(metadataJson);
-            if (doc.RootElement.TryGetProperty("title", out var title))
-            {
-                return title.GetString();
-            }
+            if (doc.RootElement.TryGetProperty("title", out var title)) return title.GetString();
         }
         catch { }
-
         return null;
     }
 
@@ -493,12 +561,9 @@ public class ReportsController : BaseApiController
             if (doc.RootElement.TryGetProperty("ai_analysis", out var analysis)
                 && analysis.ValueKind == JsonValueKind.Object
                 && analysis.TryGetProperty("summary", out var summary))
-            {
                 return summary.GetString();
-            }
         }
         catch { }
-
         return null;
     }
 
@@ -520,10 +585,8 @@ public class ReportsController : BaseApiController
         _ => 1
     };
 
-    private static DateOnly? ParseDateOnly(string? value)
-    {
-        return DateOnly.TryParse(value, out var parsed) ? parsed : null;
-    }
+    private static DateOnly? ParseDateOnly(string? value) =>
+        DateOnly.TryParse(value, out var parsed) ? parsed : null;
 }
 
 public record ChartPoint(string Dept, double Score);

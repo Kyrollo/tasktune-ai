@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Mail;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +20,8 @@ public class CommunicationsController : BaseApiController
     private readonly CommunicationApprovalService _approvalService;
     private readonly CommunicationOutboxOperationsService _outboxOperations;
     private readonly CommunicationOutboxMetricsService _outboxMetrics;
-    private readonly TenantUsageMeterService _usage;
+    private readonly TenantAiQuotaReservationService _quota;
+    private readonly IHttpClientFactory _httpClientFactory;
 
     public CommunicationsController(
         TaskTuneDbContext db,
@@ -27,14 +29,16 @@ public class CommunicationsController : BaseApiController
         CommunicationApprovalService approvalService,
         CommunicationOutboxOperationsService outboxOperations,
         CommunicationOutboxMetricsService outboxMetrics,
-        TenantUsageMeterService usage)
+        TenantAiQuotaReservationService quota,
+        IHttpClientFactory httpClientFactory)
     {
         _db = db;
         _configuration = configuration;
         _approvalService = approvalService;
         _outboxOperations = outboxOperations;
         _outboxMetrics = outboxMetrics;
-        _usage = usage;
+        _quota = quota;
+        _httpClientFactory = httpClientFactory;
     }
 
     [HttpGet]
@@ -160,7 +164,7 @@ public class CommunicationsController : BaseApiController
                 mode = "smtp",
                 provider = agentConfig.Provider,
                 model = agentConfig.Model,
-                baseUrl = agentConfig.BaseUrl,
+                managedEndpoint = true,
                 endpoint = agentConfig.Endpoint
             },
             users,
@@ -177,6 +181,7 @@ public class CommunicationsController : BaseApiController
 
     [HttpPost("recommendation")]
     [Authorize(Roles = "HR,CEO,Admin")]
+    [RequiresTenantFeature("ai.email_recommendations")]
     public async Task<IActionResult> GenerateRecommendation([FromBody] CommunicationRecommendationRequest request)
     {
         var userId = GetCurrentUserId();
@@ -195,6 +200,19 @@ public class CommunicationsController : BaseApiController
             return StatusCode(503, new { message = "Email assistant is disabled in AI Control Panel." });
         }
 
+        var reservation = await _quota.TryReserveAsync(
+            companyId.Value,
+            userId.Value,
+            "email_assistant",
+            "ai.email_recommendations",
+            reserveTokens: Math.Max(500, agentConfig.MaxTokens),
+            cancellationToken: HttpContext.RequestAborted);
+        if (reservation.Status != AiQuotaReservationStatus.Reserved || !reservation.ReservationId.HasValue)
+        {
+            var err = AgentServiceSecurity.MapReservationDenied(reservation);
+            return StatusCode(err.StatusCode, err.Body);
+        }
+
         var recipients = await ResolveRecipientsAsync(companyId.Value, request.RecipientType, request.RecipientUserId, request.RecipientUserIds, request.RecipientDepartmentId);
         var recipientSummary = recipients.Select(u => new
         {
@@ -205,7 +223,7 @@ public class CommunicationsController : BaseApiController
         }).ToList();
 
         var template = GetTemplates().FirstOrDefault(t => string.Equals(t.key, request.TemplateKey, StringComparison.OrdinalIgnoreCase));
-        var payload = new
+        object BuildEmailPayload(string? apiKeyOverride) => new
         {
             communication_type = request.CommunicationType ?? request.Type ?? "Email",
             recipient_type = request.RecipientType ?? "Individual",
@@ -224,75 +242,92 @@ public class CommunicationsController : BaseApiController
             agent_config = new
             {
                 provider = agentConfig.Provider,
+                provider_base_url = agentConfig.ProviderBaseUrl,
                 model = agentConfig.Model,
-                api_key = agentConfig.ApiKey,
+                api_key = apiKeyOverride ?? agentConfig.ApiKey,
                 temperature = agentConfig.Temperature,
                 max_tokens = agentConfig.MaxTokens
             }
         };
 
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
-        if (!AgentServiceSecurity.TryConfigure(http, _configuration, agentConfig.BaseUrl))
+        var endpointUrl = AgentServiceSecurity.ResolveFullEndpointUrl(_configuration, "email_assistant");
+        var http = _httpClientFactory.CreateClient("AgentClient");
+        http.Timeout = TimeSpan.FromSeconds(90);
+        if (!AgentServiceSecurity.TryConfigure(http, _configuration, endpointUrl))
+        {
+            await _quota.ReleaseAsync(reservation.ReservationId.Value, companyId.Value, userId.Value, "email_assistant",
+                agentConfig.Provider, agentConfig.Model, 0, "service_key_missing");
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Private AI agent authentication is not configured." });
+        }
+
+        var sw = Stopwatch.StartNew();
         try
         {
-            var agentUrl = string.IsNullOrWhiteSpace(agentConfig.BaseUrl)
-                ? (Environment.GetEnvironmentVariable("AGENT_EMAIL_URL") ?? "http://localhost:8005")
-                : agentConfig.BaseUrl;
-            var endpoint = string.IsNullOrWhiteSpace(agentConfig.Endpoint) ? "/api/email/recommendation" : agentConfig.Endpoint;
-            var response = await http.PostAsJsonAsync($"{agentUrl.TrimEnd('/')}{endpoint}", payload);
-            if (!response.IsSuccessStatusCode)
+            var (response, usedKey, elapsedMs) = await AgentServiceSecurity.PostWithKeyFailoverAsync(
+                http,
+                endpointUrl,
+                agentConfig,
+                BuildEmailPayload,
+                (failedKey, attemptMs, errCode) => _quota.RecordKeyFailoverAttemptAsync(
+                    companyId.Value, userId.Value, "email_assistant",
+                    agentConfig.Provider, agentConfig.Model, attemptMs, errCode,
+                    failedKey.KeyId, failedKey.Label, failedKey.MaskedHint),
+                HttpContext.RequestAborted);
+            sw.Stop();
+            using (response)
             {
-                var err = await response.Content.ReadAsStringAsync();
-                return StatusCode(502, new { message = "Email agent returned an error." });
-            }
-
-            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
-            _db.AIActionsLogs.Add(new AIActionsLog
-            {
-                ActionType = 5,
-                UserId = userId.Value,
-                InputData = JsonSerializer.Serialize(new
+                if (!response.IsSuccessStatusCode)
                 {
-                    payload.communication_type,
-                    payload.recipient_type,
-                    payload.template,
-                    payload.current_subject,
-                    payload.current_body,
-                    payload.prompt,
-                    payload.sender,
-                    payload.recipients
-                }),
-                OutputData = JsonSerializer.Serialize(result),
-                ModelVersion = agentConfig.Model,
-                Timestamp = DateTime.UtcNow
-            });
-            AddReportedAiTokenUsage(result, "email_assistant");
-            await _db.SaveChangesAsync();
+                    var rawError = await response.Content.ReadAsStringAsync();
+                    await _quota.ReleaseAsync(reservation.ReservationId.Value, companyId.Value, userId.Value, "email_assistant",
+                        agentConfig.Provider, agentConfig.Model, elapsedMs, $"http_{(int)response.StatusCode}",
+                        usedKey.KeyId, usedKey.Label, usedKey.MaskedHint);
+                    return StatusCode(502, new
+                    {
+                        message = AgentServiceSecurity.ExtractUpstreamErrorMessage(rawError, "Email agent returned an error.")
+                    });
+                }
 
-            return Ok(result);
+                var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+                var (inTok, outTok, totalTok) = AgentServiceSecurity.ExtractTokenUsage(result);
+                await _quota.SettleAsync(
+                    reservation.ReservationId.Value,
+                    companyId.Value,
+                    userId.Value,
+                    "email_assistant",
+                    agentConfig.Provider,
+                    agentConfig.Model,
+                    inTok,
+                    outTok,
+                    totalTok,
+                    elapsedMs,
+                    usedKey.KeyId,
+                    usedKey.Label,
+                    usedKey.MaskedHint);
+
+                _db.AIActionsLogs.Add(new AIActionsLog
+                {
+                    ActionType = 5,
+                    UserId = userId.Value,
+                    InputData = AgentServiceSecurity.RedactSensitiveFields(BuildEmailPayload(usedKey.ApiKey)),
+                    OutputData = JsonSerializer.Serialize(result),
+                    ModelVersion = agentConfig.Model,
+                    Timestamp = DateTime.UtcNow
+                });
+                await _db.SaveChangesAsync();
+
+                return Ok(result);
+            }
         }
-        catch (Exception ex)
+        catch
         {
+            sw.Stop();
+            var attemptedKey = agentConfig.GetOrderedCandidateKeys().FirstOrDefault();
+            await _quota.ReleaseAsync(reservation.ReservationId.Value, companyId.Value, userId.Value, "email_assistant",
+                agentConfig.Provider, agentConfig.Model, (int)sw.ElapsedMilliseconds, "transport_failure",
+                attemptedKey?.KeyId, attemptedKey?.Label, attemptedKey?.MaskedHint);
             return StatusCode(502, new { message = "Failed to reach AI email agent." });
         }
-    }
-
-    private void AddReportedAiTokenUsage(JsonElement result, string source)
-    {
-        if (result.ValueKind != JsonValueKind.Object ||
-            !result.TryGetProperty("token_usage", out var usage) ||
-            usage.ValueKind != JsonValueKind.Object ||
-            !usage.TryGetProperty("total_tokens", out var total) ||
-            !total.TryGetInt64(out var totalTokens) ||
-            totalTokens <= 0)
-            return;
-
-        _usage.AddAiTokenUsageEvent(
-            totalTokens,
-            $"email-ai-{Guid.NewGuid():N}",
-            source,
-            DateTime.UtcNow);
     }
 
     [HttpGet("approvals")]
