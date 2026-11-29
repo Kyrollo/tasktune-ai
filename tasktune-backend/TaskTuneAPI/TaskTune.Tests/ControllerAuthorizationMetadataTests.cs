@@ -16,6 +16,9 @@ public sealed class ControllerAuthorizationMetadataTests
         "AuthController.ForgotPassword",
         "AuthController.ResetPassword",
         "AuthController.Register",
+        "BillingWebhooksController.ReceiveWebhook",
+        "OnboardingController.CreateWorkspace",
+        "OnboardingController.GetAvailablePlans",
         "HealthCheckController.Live",
         "HealthCheckController.Ready",
         "HealthCheckController.Check"
@@ -140,7 +143,7 @@ public sealed class ControllerAuthorizationMetadataTests
     [Fact]
     public void PlatformPlansAndSubscriptionsRequirePlatformAdminPolicy()
     {
-        foreach (var controller in new[] { typeof(PlatformPlansController), typeof(PlatformSubscriptionsController) })
+        foreach (var controller in new[] { typeof(PlatformPlansController), typeof(PlatformSubscriptionsController), typeof(PlatformAuditLogsController) })
         {
             var authorization = controller.GetCustomAttributes<AuthorizeAttribute>(inherit: true).SingleOrDefault();
             Assert.NotNull(authorization);

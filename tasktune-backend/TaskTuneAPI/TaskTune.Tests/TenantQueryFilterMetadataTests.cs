@@ -36,7 +36,21 @@ public sealed class TenantQueryFilterMetadataTests
         typeof(UserSession),
         typeof(AccountSecurityToken),
         typeof(TenantLifecycleEvent),
-        typeof(TenantUsageEvent)
+        typeof(TenantSubscription),
+        typeof(TenantSubscriptionEvent),
+        typeof(TenantUsageEvent),
+        typeof(TenantAiUsageReservation),
+        typeof(AiProviderCostLedger),
+        typeof(BillingCustomer),
+        typeof(BillingCheckoutSession),
+        typeof(BillingInvoice),
+        typeof(TenantOnboardingState),
+        typeof(TenantDataExportRequest),
+        typeof(KnowledgeCollection),
+        typeof(KnowledgeDocument),
+        typeof(KnowledgeChunk),
+        typeof(KnowledgeCollectionAccess),
+        typeof(UserMfaSetting)
     ];
 
     [Fact]

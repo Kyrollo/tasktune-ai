@@ -107,6 +107,22 @@ public sealed class AuthServiceTests
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task Login_GrantsPlatformAdminClaimViaEmailsCsv()
+    {
+        await using var context = CreateContext();
+        context.Users.Add(CreateUser(BCrypt.Net.BCrypt.HashPassword("Correct-Horse-Battery-42!")));
+        await context.SaveChangesAsync();
+
+        var service = new AuthService(context, CreateConfiguration(platformAdminEmails: "employee@tasktune.test"));
+        var login = await service.LoginAsync(
+            new LoginRequestDto("employee@tasktune.test", "Correct-Horse-Battery-42!"));
+
+        Assert.NotNull(login);
+        var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(login.AccessToken);
+        Assert.Contains(jwt.Claims, claim => claim.Type == "platform_admin" && claim.Value == "true");
+    }
+
+    [Fact]
     public async System.Threading.Tasks.Task Logout_RevokesOnlyTheCurrentSessionFamily()
     {
         await using var context = CreateContext();
@@ -163,7 +179,7 @@ public sealed class AuthServiceTests
         };
     }
 
-    private static IConfiguration CreateConfiguration(string? platformAdminUserIds = null)
+    private static IConfiguration CreateConfiguration(string? platformAdminUserIds = null, string? platformAdminEmails = null)
     {
         var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
         return new ConfigurationBuilder()
@@ -174,7 +190,8 @@ public sealed class AuthServiceTests
                 ["JwtSettings:Audience"] = "TaskTuneTestsClient",
                 ["JwtSettings:AccessTokenExpirationMinutes"] = "20",
                 ["JwtSettings:RefreshTokenExpirationDays"] = "7",
-                ["PlatformAdmin:UserIdsCsv"] = platformAdminUserIds ?? string.Empty
+                ["PlatformAdmin:UserIdsCsv"] = platformAdminUserIds ?? string.Empty,
+                ["PlatformAdmin:EmailsCsv"] = platformAdminEmails ?? string.Empty
             })
             .Build();
     }

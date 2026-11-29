@@ -62,6 +62,33 @@ public sealed class PlatformTenantsControllerTests
         Assert.Empty(await db.TenantLifecycleEvents.IgnoreQueryFilters().ToListAsync());
     }
 
+    [Fact]
+    public async System.Threading.Tasks.Task PlatformTenantsController_ExcludesPlatformHostFromListAndBlocksHostSuspension()
+    {
+        var options = new DbContextOptionsBuilder<TaskTuneDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options;
+        await using var db = new TaskTuneDbContext(options, new FixedTenantContext(3));
+        var hostCompany = CreateCompany(3, "TaskTune Platform Control Plane");
+        hostCompany.IsPlatformHost = true;
+        var customerCompany = CreateCompany(1, "TaskTune Demo Corp");
+        var owner = CreateUser(15, hostCompany, "owner@tasktune.ai");
+        db.Companies.AddRange(hostCompany, customerCompany);
+        db.Users.Add(owner);
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, 15, 3);
+        var listResult = Assert.IsType<OkObjectResult>(await controller.GetTenants());
+        var serialized = System.Text.Json.JsonSerializer.Serialize(listResult.Value);
+        Assert.Contains("TaskTune Demo Corp", serialized);
+        Assert.DoesNotContain("TaskTune Platform Control Plane", serialized);
+
+        var suspendHost = Assert.IsType<ConflictObjectResult>(await controller.SuspendTenant(
+            3,
+            new TenantLifecycleReasonRequest { Reason = "Should not suspend platform control plane host." },
+            CancellationToken.None));
+        Assert.NotNull(suspendHost.Value);
+    }
+
     private static PlatformTenantsController CreateController(TaskTuneDbContext db, int actorId, int homeCompanyId)
     {
         var identity = new ClaimsIdentity(
