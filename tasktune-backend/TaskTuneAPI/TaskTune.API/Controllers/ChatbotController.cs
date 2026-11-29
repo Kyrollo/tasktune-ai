@@ -1,11 +1,15 @@
+using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using TaskTune.API.Support;
+using TaskTune.API.Support.Knowledge;
+using TaskTune.API.Support.Security;
 using TaskTune.Infrastructure.Models;
 
 namespace TaskTune.API.Controllers;
@@ -17,17 +21,32 @@ public class ChatbotController : BaseApiController
 {
     private readonly TaskTuneDbContext _db;
     private readonly IConfiguration _configuration;
-    private readonly TenantUsageMeterService _usage;
+    private readonly TenantAiQuotaReservationService _quota;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly KnowledgeAccessService? _knowledgeAccess;
+    private readonly KnowledgeVectorStore? _knowledgeVectors;
+    private readonly IWebHostEnvironment? _hostEnvironment;
+    private readonly TenantAiConcurrencyGate? _concurrencyGate;
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     public ChatbotController(
         TaskTuneDbContext db,
         IConfiguration configuration,
-        TenantUsageMeterService usage)
+        TenantAiQuotaReservationService quota,
+        IHttpClientFactory httpClientFactory,
+        KnowledgeAccessService? knowledgeAccess = null,
+        KnowledgeVectorStore? knowledgeVectors = null,
+        IWebHostEnvironment? hostEnvironment = null,
+        TenantAiConcurrencyGate? concurrencyGate = null)
     {
         _db = db;
         _configuration = configuration;
-        _usage = usage;
+        _quota = quota;
+        _httpClientFactory = httpClientFactory;
+        _knowledgeAccess = knowledgeAccess;
+        _knowledgeVectors = knowledgeVectors;
+        _hostEnvironment = hostEnvironment;
+        _concurrencyGate = concurrencyGate;
     }
 
     [HttpGet("threads")]
@@ -156,6 +175,7 @@ public class ChatbotController : BaseApiController
 
     [HttpPost("threads/{threadId:int}/messages")]
     [RequiresTenantFeature("ai.chat")]
+    [EnableRateLimiting("ai")]
     public async Task<IActionResult> SendMessage(int threadId, [FromBody] SendChatMessageRequest request)
     {
         var userId = GetCurrentUserId();
@@ -187,7 +207,10 @@ public class ChatbotController : BaseApiController
             thread.Title = BuildThreadTitle(request.Content);
         }
 
-        var execution = await BuildAssistantReplyAsync(user, thread, request.Content.Trim());
+        var execution = await BuildAssistantReplyAsync(user, thread, request.Content.Trim(), request.CollectionIds);
+        if (execution.ErrorResult != null)
+            return execution.ErrorResult;
+
         var assistantMessage = new ChatMessage
         {
             ThreadId = threadId,
@@ -208,87 +231,179 @@ public class ChatbotController : BaseApiController
             InputData = JsonSerializer.Serialize(new
             {
                 message = request.Content.Trim(),
-                generatedSql = execution.GeneratedSql,
-                executedSql = execution.ExecutedSql,
-                resultCount = execution.ResultCount
+                threadId = thread.ThreadId,
+                scopeOnly = true
             }, JsonOptions),
             OutputData = execution.Reply,
             ModelVersion = execution.ModelVersion,
             Timestamp = DateTime.UtcNow
         });
 
-        if (execution.ReportedTokenUsage is > 0)
-        {
-            _usage.AddAiTokenUsageEvent(
-                execution.ReportedTokenUsage.Value,
-                $"chat-ai-{Guid.NewGuid():N}",
-                "chat_assistant",
-                assistantMessage.SentAt);
-        }
-
         await _db.SaveChangesAsync();
+
+        var citations = execution.Citations
+            .Select(c => new
+            {
+                collectionId = c.CollectionId,
+                collectionName = c.CollectionName,
+                documentId = c.DocumentId,
+                fileName = c.FileName,
+                pageLabel = c.PageLabel,
+                snippet = c.Content.Length > 200 ? c.Content[..197] + "..." : c.Content,
+                score = c.Score
+            })
+            .ToList();
 
         return Ok(new
         {
             threadId = thread.ThreadId,
             threadTitle = thread.Title,
+            citations,
             userMessage = new { id = userMessage.MessageId, role = "user", content = userMessage.Content, sentAt = userMessage.SentAt },
-            assistantMessage = new { id = assistantMessage.MessageId, role = "assistant", content = assistantMessage.Content, sentAt = assistantMessage.SentAt }
+            assistantMessage = new { id = assistantMessage.MessageId, role = "assistant", content = assistantMessage.Content, sentAt = assistantMessage.SentAt, citations }
         });
     }
 
-    private async Task<ChatExecutionResult> BuildAssistantReplyAsync(User user, ChatThread thread, string message)
+    private async Task<ChatExecutionResult> BuildAssistantReplyAsync(
+        User user,
+        ChatThread thread,
+        string message,
+        List<int>? requestedCollectionIds)
     {
-        var scope = await BuildScopeAsync(user, thread);
         var config = await AIConfigurationStore.LoadAsync(_db, user.CompanyId, _configuration);
         var agentConfig = config.GetAgent("chat_assistant");
-
-        if (config.Enabled && config.Features.ChatAssistant && agentConfig.Enabled)
+        if (!config.Enabled || !config.Features.ChatAssistant || !agentConfig.Enabled)
         {
-            // Model-generated SQL is never executed. The agent receives only structured,
-            // tenant- and role-scoped data prepared by BuildScopeAsync.
-            var directReply = await TryGetAgentResponseAsync(BuildAgentPayload(user, thread, message, scope, null, agentConfig), agentConfig);
-            if (!string.IsNullOrWhiteSpace(directReply?.Reply))
+            return new ChatExecutionResult
             {
+                ErrorResult = StatusCode(503, new { message = "AI chat assistant is disabled in AI Control Panel." })
+            };
+        }
+
+        var reservation = await _quota.TryReserveAsync(
+            user.CompanyId,
+            user.UserId,
+            "chat_assistant",
+            "ai.chat",
+            reserveTokens: Math.Max(500, agentConfig.MaxTokens),
+            cancellationToken: HttpContext.RequestAborted);
+        if (reservation.Status != AiQuotaReservationStatus.Reserved || !reservation.ReservationId.HasValue)
+        {
+            var err = AgentServiceSecurity.MapReservationDenied(reservation);
+            return new ChatExecutionResult { ErrorResult = StatusCode(err.StatusCode, err.Body) };
+        }
+
+        var scope = await BuildScopeAsync(user, thread, message, requestedCollectionIds);
+        var endpointUrl = AgentServiceSecurity.ResolveFullEndpointUrl(_configuration, "chat_assistant");
+        var http = _httpClientFactory.CreateClient("AgentClient");
+        http.Timeout = TimeSpan.FromSeconds(90);
+        if (!AgentServiceSecurity.TryConfigure(http, _configuration, endpointUrl))
+        {
+            await _quota.ReleaseAsync(reservation.ReservationId.Value, user.CompanyId, user.UserId, "chat_assistant",
+                agentConfig.Provider, agentConfig.Model, 0, "service_key_missing");
+            return new ChatExecutionResult
+            {
+                ErrorResult = StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { message = "Private AI agent authentication is not configured." })
+            };
+        }
+
+        using var gateLease = _concurrencyGate != null
+            ? await _concurrencyGate.TryAcquireAsync(user.CompanyId, TimeSpan.FromSeconds(5), HttpContext.RequestAborted)
+            : null;
+        if (_concurrencyGate != null && gateLease == null)
+        {
+            await _quota.ReleaseAsync(reservation.ReservationId.Value, user.CompanyId, user.UserId, "chat_assistant",
+                agentConfig.Provider, agentConfig.Model, 0, "tenant_concurrency_bulkhead");
+            return new ChatExecutionResult
+            {
+                ErrorResult = StatusCode(StatusCodes.Status429TooManyRequests,
+                    new { message = "Too many concurrent AI requests for your workspace. Retry shortly." })
+            };
+        }
+
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            var (response, usedKey, elapsedMs) = await AgentServiceSecurity.PostWithKeyFailoverAsync(
+                http,
+                endpointUrl,
+                agentConfig,
+                key => BuildAgentPayload(user, thread, message, scope, agentConfig, key),
+                (failedKey, attemptMs, errCode) => _quota.RecordKeyFailoverAttemptAsync(
+                    user.CompanyId, user.UserId, "chat_assistant",
+                    agentConfig.Provider, agentConfig.Model, attemptMs, errCode,
+                    failedKey.KeyId, failedKey.Label, failedKey.MaskedHint),
+                HttpContext.RequestAborted);
+            sw.Stop();
+            using (response)
+            {
+                if (!response.IsSuccessStatusCode)
+                {
+                    var rawError = await response.Content.ReadAsStringAsync();
+                    await _quota.ReleaseAsync(reservation.ReservationId.Value, user.CompanyId, user.UserId, "chat_assistant",
+                        agentConfig.Provider, agentConfig.Model, elapsedMs, $"http_{(int)response.StatusCode}",
+                        usedKey.KeyId, usedKey.Label, usedKey.MaskedHint);
+                    return new ChatExecutionResult
+                    {
+                        ErrorResult = StatusCode(502, new
+                        {
+                            message = AgentServiceSecurity.ExtractUpstreamErrorMessage(rawError, "AI chat service returned an upstream error.")
+                        })
+                    };
+                }
+
+                var directReply = await response.Content.ReadFromJsonAsync<ChatbotAgentResponse>();
+                if (string.IsNullOrWhiteSpace(directReply?.Reply))
+                {
+                    await _quota.ReleaseAsync(reservation.ReservationId.Value, user.CompanyId, user.UserId, "chat_assistant",
+                        agentConfig.Provider, agentConfig.Model, elapsedMs, "empty_reply",
+                        usedKey.KeyId, usedKey.Label, usedKey.MaskedHint);
+                    return new ChatExecutionResult
+                    {
+                        ErrorResult = StatusCode(502, new { message = "AI chat service returned an empty response." })
+                    };
+                }
+
+                await _quota.SettleAsync(
+                    reservation.ReservationId.Value,
+                    user.CompanyId,
+                    user.UserId,
+                    "chat_assistant",
+                    agentConfig.Provider,
+                    agentConfig.Model,
+                    directReply.TokenUsage?.InputTokens,
+                    directReply.TokenUsage?.OutputTokens,
+                    directReply.TokenUsage?.TotalTokens,
+                    elapsedMs,
+                    usedKey.KeyId,
+                    usedKey.Label,
+                    usedKey.MaskedHint);
+
                 return new ChatExecutionResult
                 {
                     Reply = directReply.Reply!,
                     ModelVersion = agentConfig.Model,
-                    ReportedTokenUsage = directReply.TokenUsage?.TotalTokens
+                    ReportedTokenUsage = directReply.TokenUsage?.TotalTokens,
+                    Citations = scope.CompanyDocuments
                 };
             }
         }
-
-        return new ChatExecutionResult
-        {
-            Reply = BuildFallbackReply(user, thread, message, scope),
-            ModelVersion = "tasktune_ai_assistant_fallback"
-        };
-    }
-
-    private async Task<ChatbotAgentResponse?> TryGetAgentResponseAsync(object payload, AIAgentConfig config)
-    {
-        try
-        {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
-            if (!AgentServiceSecurity.TryConfigure(http, _configuration, config.BaseUrl)) return null;
-            var baseUrl = string.IsNullOrWhiteSpace(config.BaseUrl) ? "http://localhost:8001" : config.BaseUrl.TrimEnd('/');
-            var endpoint = string.IsNullOrWhiteSpace(config.Endpoint) ? "/api/chat" : config.Endpoint;
-            var response = await http.PostAsJsonAsync($"{baseUrl}{endpoint}", payload);
-            if (!response.IsSuccessStatusCode)
-            {
-                return null;
-            }
-
-            return await response.Content.ReadFromJsonAsync<ChatbotAgentResponse>();
-        }
         catch
         {
-            return null;
+            sw.Stop();
+            var attemptedKey = agentConfig.GetOrderedCandidateKeys().FirstOrDefault();
+            await _quota.ReleaseAsync(reservation.ReservationId.Value, user.CompanyId, user.UserId, "chat_assistant",
+                agentConfig.Provider, agentConfig.Model, (int)sw.ElapsedMilliseconds, "transport_failure",
+                attemptedKey?.KeyId, attemptedKey?.Label, attemptedKey?.MaskedHint);
+            return new ChatExecutionResult
+            {
+                ErrorResult = StatusCode(502, new { message = "Failed to reach AI chat assistant service." })
+            };
         }
     }
 
-    private object BuildAgentPayload(User user, ChatThread thread, string message, ChatScope scope, object? sqlContext, AIAgentConfig agentConfig)
+    private object BuildAgentPayload(User user, ChatThread thread, string message, ChatScope scope, AIAgentConfig agentConfig, string? apiKeyOverride = null)
     {
         var history = _db.ChatMessages
             .Where(m => m.ThreadId == thread.ThreadId && !m.IsDeleted)
@@ -346,14 +461,17 @@ public class ChatbotController : BaseApiController
                 employee_count = scope.EmployeeDirectory.Count,
                 evaluation_count = scope.Evaluations.Count,
                 report_count = scope.Reports.Count,
-                notification_count = scope.Notifications.Count
+                notification_count = scope.Notifications.Count,
+                company_document_count = scope.CompanyDocuments.Count
             },
-            sql_context = sqlContext,
+            sql_context = (object?)null,
+            scope_only = true,
             agent_config = new
             {
                 provider = agentConfig.Provider,
+                provider_base_url = agentConfig.ProviderBaseUrl,
                 model = agentConfig.Model,
-                api_key = agentConfig.ApiKey,
+                api_key = apiKeyOverride ?? agentConfig.ApiKey,
                 temperature = agentConfig.Temperature,
                 max_tokens = agentConfig.MaxTokens
             }
@@ -401,7 +519,11 @@ public class ChatbotController : BaseApiController
         return $"I can answer from the data your {GetRoleName(user.Role)} role can access. Try asking about tasks, evaluations, notifications, employees, projects, or recent reports.";
     }
 
-    private async Task<ChatScope> BuildScopeAsync(User user, ChatThread thread)
+    private async Task<ChatScope> BuildScopeAsync(
+        User user,
+        ChatThread thread,
+        string message,
+        List<int>? requestedCollectionIds)
     {
         var companyId = user.CompanyId;
 
@@ -545,6 +667,29 @@ public class ChatbotController : BaseApiController
                 n.SentAt))
             .ToListAsync();
 
+        var companyDocuments = new List<KnowledgeSearchHit>();
+        if (_knowledgeAccess != null && _knowledgeVectors != null && !string.IsNullOrWhiteSpace(message))
+        {
+            var allowedCollections = await _knowledgeAccess.GetAccessibleCollectionIdsAsync(user, "Read", HttpContext.RequestAborted);
+            if (requestedCollectionIds is { Count: > 0 })
+            {
+                allowedCollections = allowedCollections.Where(id => requestedCollectionIds.Contains(id)).ToHashSet();
+            }
+            if (allowedCollections.Count > 0)
+            {
+                var hits = await _knowledgeVectors.SearchAsync(
+                    _db,
+                    user.CompanyId,
+                    user.UserId,
+                    allowedCollections,
+                    message,
+                    topK: 6,
+                    isDevelopment: _hostEnvironment?.IsDevelopment() ?? true,
+                    cancellationToken: HttpContext.RequestAborted);
+                companyDocuments.AddRange(hits);
+            }
+        }
+
         return new ChatScope(
             tasks,
             projects,
@@ -554,7 +699,8 @@ public class ChatbotController : BaseApiController
                 r.ReportId,
                 TryGetReportTitle(r.MetadataJson) ?? $"{GetReportTypeNameFromMetadata(r.MetadataJson)} Report",
                 r.GeneratedAt)).ToList(),
-            notifications);
+            notifications,
+            companyDocuments);
     }
 
     private static string BuildThreadTitle(string content)
@@ -631,6 +777,7 @@ public class CreateChatThreadRequest
 public class SendChatMessageRequest
 {
     public string Content { get; set; } = string.Empty;
+    public List<int>? CollectionIds { get; set; }
 }
 
 public sealed class AgentTokenUsage
@@ -657,11 +804,10 @@ public class ChatbotAgentResponse
 public class ChatExecutionResult
 {
     public string Reply { get; set; } = "";
-    public string? GeneratedSql { get; set; }
-    public string? ExecutedSql { get; set; }
-    public int ResultCount { get; set; }
+    public IActionResult? ErrorResult { get; set; }
     public string ModelVersion { get; set; } = "tasktune_ai_assistant";
     public long? ReportedTokenUsage { get; set; }
+    public List<KnowledgeSearchHit> Citations { get; set; } = new();
 }
 
 public record TaskScopeItem(int TaskId, string TaskName, string ProjectName, string AssignedToName, byte Status, string StatusName, int CompletionPercentage, DateOnly DueDate);
@@ -677,4 +823,5 @@ public record ChatScope(
     List<EmployeeScopeItem> EmployeeDirectory,
     List<EvaluationScopeItem> Evaluations,
     List<ChatReportItem> Reports,
-    List<NotificationScopeItem> Notifications);
+    List<NotificationScopeItem> Notifications,
+    List<KnowledgeSearchHit> CompanyDocuments);
