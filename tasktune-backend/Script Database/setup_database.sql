@@ -283,6 +283,10 @@ CREATE TABLE [dbo].[Reports](
     [Title] [nvarchar](255) NULL,
     [DataJson] [nvarchar](max) NULL,
     [FilePath] [nvarchar](500) NULL,
+    [MetadataJson] [nvarchar](max) NULL,
+    [ReportPeriodStart] [date] NOT NULL CONSTRAINT [DF_Reports_ReportPeriodStart] DEFAULT (CONVERT(date, getutcdate())),
+    [ReportPeriodEnd] [date] NOT NULL CONSTRAINT [DF_Reports_ReportPeriodEnd] DEFAULT (CONVERT(date, getutcdate())),
+    [GeneratedAt] [datetime2](7) NOT NULL CONSTRAINT [DF_Reports_GeneratedAt] DEFAULT (getutcdate()),
     [CreatedAt] [datetime2](7) NOT NULL CONSTRAINT [DF_Reports_CreatedAt] DEFAULT (getutcdate()),
  CONSTRAINT [PK_Reports] PRIMARY KEY CLUSTERED ([ReportId] ASC)
 )
