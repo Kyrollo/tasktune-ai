@@ -13,8 +13,12 @@ export const taskService = {
   updateSubtask: (taskId, id, data) => api.put(`/tasks/${taskId}/subtasks/${id}`, data),
   toggleSubtask: (taskId, id) => api.patch(`/tasks/${taskId}/subtasks/${id}/toggle`),
   deleteSubtask: (taskId, id) => api.delete(`/tasks/${taskId}/subtasks/${id}`),
+  getDependencies: (taskId) => api.get(`/tasks/${taskId}/dependencies`),
+  addDependency: (taskId, data) => api.post(`/tasks/${taskId}/dependencies`, data),
+  removeDependency: (taskId, dependencyId) => api.delete(`/tasks/${taskId}/dependencies/${dependencyId}`),
 
   getGuidance: (taskId) => api.get(`/tasks/${taskId}/guidance`),
+  saveGuidance: (taskId, data) => api.put(`/tasks/${taskId}/guidance`, data),
   generateGuidance: (taskId) => api.post(`/tasks/${taskId}/guidance/generate`),
   applyGuidanceSubtasks: (taskId, subtasks) => api.post(`/tasks/${taskId}/guidance/apply-subtasks`, { subtasks }),
 
@@ -32,4 +36,3 @@ export const taskService = {
   analyzeProgress: (taskId, data = {}) => api.post(`/tasks/${taskId}/progress/ai-analyze`, data),
   getLatestProgressAnalysis: (taskId) => api.get(`/tasks/${taskId}/progress/ai-analysis`),
 };
-

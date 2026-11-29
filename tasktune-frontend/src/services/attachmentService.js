@@ -9,4 +9,8 @@ export const attachmentService = {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },
+  downloadAttachment: (taskId, attachmentId) =>
+    api.get(`/tasks/${taskId}/attachments/${attachmentId}/download`, { responseType: 'blob' }),
+  deleteAttachment: (taskId, attachmentId) =>
+    api.delete(`/tasks/${taskId}/attachments/${attachmentId}`),
 };

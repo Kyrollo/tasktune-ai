@@ -89,7 +89,7 @@ export default function ForgotPassword() {
             </div>
           ) : resetToken ? (
             <form onSubmit={handleReset} className="space-y-4">
-              {error && <div className="p-3 bg-error/10 border border-error/30 rounded-lg text-sm text-error">{error}</div>}
+              {error && <div className="p-3 bg-danger/10 border border-danger/30 rounded-lg text-sm text-danger">{error}</div>}
               <div>
                 <label className="block text-sm text-text-secondary mb-1.5">New Password</label>
                 <input type="password" autoComplete="new-password" minLength={12} required value={password}
@@ -108,7 +108,7 @@ export default function ForgotPassword() {
             </form>
           ) : (
             <form onSubmit={handleRequest} className="space-y-4">
-              {error && <div className="p-3 bg-error/10 border border-error/30 rounded-lg text-sm text-error">{error}</div>}
+              {error && <div className="p-3 bg-danger/10 border border-danger/30 rounded-lg text-sm text-danger">{error}</div>}
               <div>
                 <label className="block text-sm text-text-secondary mb-1.5">Email Address</label>
                 <input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required

@@ -1,11 +1,4 @@
-import axios from 'axios';
 import api from './api';
-
-const reportAgent = axios.create({
-  baseURL: 'http://localhost:8004',
-  headers: { 'Content-Type': 'application/json' },
-  timeout: 10000,
-});
 
 export const reportService = {
   getReports: (page = 1, pageSize = 25) => api.get(`/reports?page=${page}&pageSize=${pageSize}`),
@@ -15,8 +8,8 @@ export const reportService = {
   generateAIReport: (data) => api.post('/reports/ai-generate', data),
   checkAgentHealth: async () => {
     try {
-      const response = await reportAgent.get('/api/health');
-      return response.data?.status === 'ok';
+      const { data } = await api.get('/reports/ai-health');
+      return data?.status === 'ok' || data?.healthy === true;
     } catch {
       return false;
     }

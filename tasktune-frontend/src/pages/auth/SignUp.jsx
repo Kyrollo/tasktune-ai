@@ -136,17 +136,22 @@ export default function SignUp() {
           <ArrowRight size={20} className="text-text-muted mt-1 shrink-0 group-hover:text-orange transition-colors" />
         </div>
       </button>
-      <div className="w-full p-5 bg-bg border border-border rounded-xl opacity-70">
+      <button
+        type="button"
+        onClick={() => navigate('/onboarding')}
+        className="w-full p-5 bg-bg border border-border rounded-xl hover:border-orange/50 hover:bg-surface-hover transition-all text-left group"
+      >
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-surface rounded-xl flex items-center justify-center shrink-0">
-            <Building2 size={24} className="text-text-muted" />
+          <div className="w-12 h-12 bg-orange/10 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-orange/20 transition-colors">
+            <Building2 size={24} className="text-orange" />
           </div>
-          <div>
-            <p className="text-text-primary font-medium mb-1">Company setup</p>
-            <p className="text-sm text-text-secondary">New workspaces are provisioned by an administrator. Contact the TaskTune team to set up a company.</p>
+          <div className="flex-1">
+            <p className="text-text-primary font-medium mb-1">Create a Company Workspace</p>
+            <p className="text-sm text-text-secondary">Launch an isolated company workspace with a 14-day full feature trial.</p>
           </div>
+          <ArrowRight size={20} className="text-text-muted mt-1 shrink-0 group-hover:text-orange transition-colors" />
         </div>
-      </div>
+      </button>
     </div>
   );
 

@@ -15,16 +15,18 @@ const ROLE_MAP = [
 
 const PAGES = [
   'Dashboard', 'Tasks', 'Projects', 'Evaluations', 'Reports',
-  'HR Communications', 'Users Management', 'Role Matrix', 'AI Control', 'Audit Logs', 'Settings',
+  'HR Communications', 'Users Management', 'Role Matrix', 'AI Control', 'Billing & Usage', 'Audit Logs', 'Settings',
 ];
 
+const ANTI_LOCKOUT_PAGES = new Set(['Users Management', 'Role Matrix', 'Settings']);
+
 const DEFAULT_ACCESS = {
-  Employee:   { Dashboard: true, Tasks: true, Projects: false, Evaluations: true, Reports: false, 'HR Communications': false, 'Users Management': false, 'Role Matrix': false, 'AI Control': false, 'Audit Logs': false, Settings: true },
-  Supervisor: { Dashboard: true, Tasks: true, Projects: true, Evaluations: true, Reports: true, 'HR Communications': false, 'Users Management': false, 'Role Matrix': true, 'AI Control': false, 'Audit Logs': false, Settings: true },
-  Manager:    { Dashboard: true, Tasks: true, Projects: true, Evaluations: true, Reports: true, 'HR Communications': false, 'Users Management': false, 'Role Matrix': true, 'AI Control': false, 'Audit Logs': true, Settings: true },
-  HR:         { Dashboard: true, Tasks: false, Projects: false, Evaluations: false, Reports: true, 'HR Communications': true, 'Users Management': false, 'Role Matrix': true, 'AI Control': false, 'Audit Logs': false, Settings: true },
-  CEO:        { Dashboard: true, Tasks: true, Projects: true, Evaluations: true, Reports: true, 'HR Communications': true, 'Users Management': true, 'Role Matrix': true, 'AI Control': true, 'Audit Logs': true, Settings: true },
-  Admin:      { Dashboard: true, Tasks: true, Projects: true, Evaluations: true, Reports: true, 'HR Communications': true, 'Users Management': true, 'Role Matrix': true, 'AI Control': true, 'Audit Logs': true, Settings: true },
+  Employee:   { Dashboard: true, Tasks: true, Projects: false, Evaluations: true, Reports: false, 'HR Communications': false, 'Users Management': false, 'Role Matrix': false, 'AI Control': false, 'Billing & Usage': false, 'Audit Logs': false, Settings: true },
+  Supervisor: { Dashboard: true, Tasks: true, Projects: true, Evaluations: true, Reports: true, 'HR Communications': false, 'Users Management': false, 'Role Matrix': false, 'AI Control': false, 'Billing & Usage': false, 'Audit Logs': false, Settings: true },
+  Manager:    { Dashboard: true, Tasks: true, Projects: true, Evaluations: true, Reports: true, 'HR Communications': false, 'Users Management': false, 'Role Matrix': false, 'AI Control': false, 'Billing & Usage': false, 'Audit Logs': true, Settings: true },
+  HR:         { Dashboard: true, Tasks: false, Projects: false, Evaluations: false, Reports: true, 'HR Communications': true, 'Users Management': false, 'Role Matrix': false, 'AI Control': false, 'Billing & Usage': false, 'Audit Logs': false, Settings: true },
+  CEO:        { Dashboard: true, Tasks: true, Projects: true, Evaluations: true, Reports: true, 'HR Communications': true, 'Users Management': true, 'Role Matrix': true, 'AI Control': true, 'Billing & Usage': true, 'Audit Logs': true, Settings: true },
+  Admin:      { Dashboard: true, Tasks: true, Projects: true, Evaluations: true, Reports: true, 'HR Communications': true, 'Users Management': true, 'Role Matrix': true, 'AI Control': true, 'Billing & Usage': true, 'Audit Logs': true, Settings: true },
 };
 
 const DB_RESOURCE_MAP = {
@@ -35,8 +37,10 @@ const DB_RESOURCE_MAP = {
   'communications': 'HR Communications',
   'users': 'Users Management',
   'roles': 'Role Matrix',
+  'role_permissions': 'Role Matrix',
+  'ai': 'AI Control',
+  'billing': 'Billing & Usage',
   'audit': 'Audit Logs',
-  'ai': 'AI Control'
 };
 
 const UI_TO_DB_MAP = Object.entries(DB_RESOURCE_MAP).reduce((acc, [db, ui]) => {
@@ -74,7 +78,7 @@ function matrixToPermissions(matrix) {
       perms.push({
         role: role.byte,
         resource: dbResourceName,
-        action: 'read',
+        action: 'access',
         canPerform: matrix[role.name]?.[page] ?? false,
       });
     }
@@ -104,6 +108,9 @@ export default function RoleMatrix() {
   }, []);
 
   const toggle = (roleName, page) => {
+    if (roleName === 'Admin' && ANTI_LOCKOUT_PAGES.has(page)) {
+      return;
+    }
     setMatrix(prev => ({
       ...prev,
       [roleName]: { ...prev[roleName], [page]: !prev[roleName][page] },
@@ -164,16 +171,20 @@ export default function RoleMatrix() {
                   <td className="py-3 px-4 text-sm text-white font-medium">{page}</td>
                   {ROLE_MAP.map(role => {
                     const granted = matrix[role.name]?.[page] ?? false;
+                    const locked = role.name === 'Admin' && ANTI_LOCKOUT_PAGES.has(page);
                     return (
                       <td key={role.name} className="py-3 px-2">
                         <div className="flex justify-center">
                           <button
+                            type="button"
+                            disabled={locked}
+                            title={locked ? 'Locked by Admin anti-lockout policy' : undefined}
                             onClick={() => toggle(role.name, page)}
                             className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all ${
                               granted
                                 ? 'bg-success/20 text-success hover:bg-success/30'
                                 : 'bg-border/30 text-text-muted hover:bg-border/50'
-                            }`}
+                            } ${locked ? 'opacity-70 cursor-not-allowed' : ''}`}
                           >
                             {granted ? <Check size={16} strokeWidth={3} /> : <Minus size={16} />}
                           </button>
