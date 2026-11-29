@@ -241,5 +241,7 @@ public partial class TaskTuneDbContext
         modelBuilder.Entity<KnowledgeChunk>().HasQueryFilter(e => TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);
         modelBuilder.Entity<KnowledgeCollectionAccess>().HasQueryFilter(e => TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);
         modelBuilder.Entity<UserMfaSetting>().HasQueryFilter(e => TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);
+
+        OnModelCreatingHrPartial(modelBuilder);
     }
 }

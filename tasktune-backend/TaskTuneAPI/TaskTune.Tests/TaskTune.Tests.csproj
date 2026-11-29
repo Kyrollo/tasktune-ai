@@ -19,6 +19,14 @@
   <ItemGroup>
     <ProjectReference Include="../TaskTune.AttachmentMigration/TaskTune.AttachmentMigration.csproj" />
     <ProjectReference Include="..\TaskTune.Infrastructure\TaskTune.Infrastructure.csproj" />
-    <ProjectReference Include="..\\TaskTune.API\\TaskTune.API.csproj" />
+    <ProjectReference Include="..\TaskTune.API\TaskTune.API.csproj" />
+    <Content Include="..\..\Script Database\Migrations\20261129_019_hr_workforce_lifecycle.sql">
+      <Link>Migrations\20261129_019_hr_workforce_lifecycle.sql</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\Script Database\Migrations\20261129_020_payroll_foundation.sql">
+      <Link>Migrations\20261129_020_payroll_foundation.sql</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 </Project>

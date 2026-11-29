@@ -32,6 +32,10 @@ const OrgChart = lazy(() => import('./pages/shared/OrgChart'));
 const EmployeeProfile = lazy(() => import('./pages/shared/EmployeeProfile'));
 const Notifications = lazy(() => import('./pages/shared/Notifications'));
 const KnowledgeBase = lazy(() => import('./pages/shared/KnowledgeBase'));
+const AttendanceCenter = lazy(() => import('./pages/shared/AttendanceCenter'));
+const LeaveCenter = lazy(() => import('./pages/shared/LeaveCenter'));
+const PayrollCenter = lazy(() => import('./pages/shared/PayrollCenter'));
+const HRWorkforceCenter = lazy(() => import('./pages/shared/HRWorkforceCenter'));
 const Settings = lazy(() => import('./pages/shared/Settings'));
 
 function PageLoader() {
@@ -100,6 +104,10 @@ export default function App() {
         <Route path="/projects/:id" element={<ProtectedRoute><ProjectDetails /></ProtectedRoute>} />
         <Route path="/tasks-management" element={<ProtectedRoute><TasksManagement /></ProtectedRoute>} />
         <Route path="/knowledge" element={<ProtectedRoute><KnowledgeBase /></ProtectedRoute>} />
+        <Route path="/leave" element={<ProtectedRoute><LeaveCenter /></ProtectedRoute>} />
+        <Route path="/attendance" element={<ProtectedRoute><AttendanceCenter /></ProtectedRoute>} />
+        <Route path="/workforce" element={<ProtectedRoute><HRWorkforceCenter /></ProtectedRoute>} />
+        <Route path="/payroll" element={<ProtectedRoute><PayrollCenter /></ProtectedRoute>} />
         <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['Admin', 'CEO']}><UsersManagement /></ProtectedRoute>} />
         <Route path="/admin/ai" element={<ProtectedRoute allowedRoles={['Admin', 'CEO']}><AIControlPanel /></ProtectedRoute>} />
         <Route path="/admin/roles" element={<ProtectedRoute allowedRoles={['Admin', 'CEO']}><RoleMatrix /></ProtectedRoute>} />

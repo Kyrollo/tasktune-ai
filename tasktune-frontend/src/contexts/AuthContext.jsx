@@ -65,6 +65,10 @@ const PAGE_NAV_MAP = {
     Admin: { label: 'Security Center', path: '/admin/security', icon: 'ShieldCheck' },
   },
   'Knowledge Base': { _default: { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' } },
+  Leave: { _default: { label: 'Leave Management', path: '/leave', icon: 'CalendarDays' } },
+  Attendance: { _default: { label: 'Attendance & Shifts', path: '/attendance', icon: 'Clock3' } },
+  Workforce: { _default: { label: 'People & Benefits', path: '/workforce', icon: 'BriefcaseBusiness' } },
+  Payroll: { _default: { label: 'Payroll', path: '/payroll', icon: 'CreditCard' } },
   Settings: { _default: { label: 'Settings', path: '/settings', icon: 'Settings' } },
 };
 
@@ -89,10 +93,17 @@ const PAGE_ROUTES = {
   'Billing & Usage': { CEO: ['/admin/billing'], Admin: ['/admin/billing'] },
   'Security Center': { CEO: ['/admin/security'], Admin: ['/admin/security'] },
   'Knowledge Base': { _default: ['/knowledge'] },
+  Leave: { _default: ['/leave'] },
+  Attendance: { _default: ['/attendance'] },
+  Workforce: { _default: ['/workforce'] },
+  Payroll: { _default: ['/payroll'] },
   Settings: { _default: ['/settings'] },
 };
 
-const ALWAYS_ACCESSIBLE = ['/notifications', '/directory', '/knowledge', '/tasks/', '/profile/', '/settings'];
+const ALWAYS_ACCESSIBLE = [
+  '/notifications', '/directory', '/knowledge', '/tasks/', '/profile/',
+  '/leave', '/attendance', '/workforce', '/payroll', '/settings',
+];
 
 const DEFAULT_ROUTE = {
   Employee: '/dashboard',
@@ -196,6 +207,10 @@ const DB_RESOURCE_MAP = {
   billing: 'Billing & Usage',
   security: 'Security Center',
   knowledge: 'Knowledge Base',
+  leave: 'Leave',
+  attendance: 'Attendance',
+  workforce: 'Workforce',
+  payroll: 'Payroll',
   settings: 'Settings',
 };
 
@@ -419,6 +434,19 @@ export function AuthProvider({ children }) {
     };
     for (const item of forcedByRole[user.role] || []) {
       if (!nav.some((entry) => entry.path === item.path)) nav.push(item);
+    }
+    const hrWorkspaceLinks = [
+      { label: 'Leave Management', path: '/leave', icon: 'CalendarDays' },
+      { label: 'Attendance & Shifts', path: '/attendance', icon: 'Clock3' },
+      { label: 'People & Benefits', path: '/workforce', icon: 'BriefcaseBusiness' },
+      { label: 'Payroll', path: '/payroll', icon: 'CreditCard' },
+    ];
+    for (const item of hrWorkspaceLinks) {
+      if (!nav.some((entry) => entry.path === item.path)) {
+        const settingsIdx = nav.findIndex((entry) => entry.path === '/settings');
+        if (settingsIdx >= 0) nav.splice(settingsIdx, 0, item);
+        else nav.push(item);
+      }
     }
     return nav;
   }, [user, permissions]);

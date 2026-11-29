@@ -2,16 +2,16 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import {
-  LayoutDashboard, Star, Building2, Bell, CheckSquare, ListTodo,
+  LayoutDashboard, Star, Building2, Bell, CheckSquare, ListTodo, BriefcaseBusiness,
   FolderKanban, BarChart3, Brain, Shield, ShieldCheck, Users, FileText,
   MessageSquare, ChevronLeft, ChevronRight, LogOut, Zap, Settings,
-  CreditCard, BookOpen, X
+  CreditCard, BookOpen, CalendarDays, Clock3, X
 } from 'lucide-react';
 
 const iconMap = {
-  LayoutDashboard, Star, Building2, Bell, CheckSquare, ListTodo,
+  LayoutDashboard, Star, Building2, Bell, CheckSquare, ListTodo, BriefcaseBusiness,
   FolderKanban, BarChart3, Brain, Shield, ShieldCheck, Users, FileText,
-  MessageSquare, Settings, CreditCard, BookOpen,
+  MessageSquare, Settings, CreditCard, BookOpen, CalendarDays, Clock3,
 };
 
 export default function Sidebar({ collapsed = false, onToggleCollapse, mobileOpen = false, onCloseMobile }) {

@@ -89,11 +89,54 @@ public class UsersController : BaseApiController
     public async Task<IActionResult> GetUser(int id)
     {
         var currentUserId = GetCurrentUserId();
-        if (currentUserId == null) return Unauthorized();
+        var companyId = GetCurrentCompanyId();
+        if (currentUserId == null || companyId == null) return Unauthorized();
 
         var user = await _db.Users.Include(u => u.Department).Include(u => u.Position)
             .FirstOrDefaultAsync(u => u.UserId == id);
         if (user == null) return NotFound();
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var manager = await (
+            from line in _db.EmployeeReportingLines.AsNoTracking()
+            join person in _db.Users.AsNoTracking() on line.ManagerUserId equals person.UserId
+            where line.CompanyId == companyId.Value &&
+                  line.EmployeeUserId == id &&
+                  line.IsPrimary &&
+                  line.RelationshipType == "line" &&
+                  line.EffectiveFrom <= today &&
+                  (!line.EffectiveTo.HasValue || line.EffectiveTo >= today) &&
+                  person.CompanyId == companyId.Value &&
+                  person.IsActive
+            select new
+            {
+                ReportingLineId = line.ReportingLineId,
+                UserId = person.UserId,
+                FullName = person.FullName ?? (person.FirstName + " " + person.LastName),
+                Position = person.Position != null ? person.Position.PositionTitle : null
+            })
+            .FirstOrDefaultAsync();
+
+        var directReports = await (
+            from line in _db.EmployeeReportingLines.AsNoTracking()
+            join person in _db.Users.AsNoTracking() on line.EmployeeUserId equals person.UserId
+            where line.CompanyId == companyId.Value &&
+                  line.ManagerUserId == id &&
+                  line.IsPrimary &&
+                  line.RelationshipType == "line" &&
+                  line.EffectiveFrom <= today &&
+                  (!line.EffectiveTo.HasValue || line.EffectiveTo >= today) &&
+                  person.CompanyId == companyId.Value &&
+                  person.IsActive
+            orderby person.LastName, person.FirstName
+            select new
+            {
+                UserId = person.UserId,
+                FullName = person.FullName ?? (person.FirstName + " " + person.LastName),
+                Position = person.Position != null ? person.Position.PositionTitle : null,
+                Department = person.Department != null ? person.Department.DepartmentName : null
+            })
+            .ToListAsync();
 
         var isSelfOrPrivileged = id == currentUserId.Value ||
             new[] { "Admin", "CEO", "HR" }.Contains(GetCurrentRole(), StringComparer.OrdinalIgnoreCase);
@@ -112,7 +155,10 @@ public class UsersController : BaseApiController
                 Department = user.Department?.DepartmentName,
                 Position = user.Position?.PositionTitle,
                 user.DepartmentId,
-                user.PositionId
+                user.PositionId,
+                Manager = manager,
+                DirectReports = directReports,
+                DirectReportCount = directReports.Count
             });
         }
 
@@ -125,7 +171,10 @@ public class UsersController : BaseApiController
             Department = user.Department?.DepartmentName,
             Position = user.Position?.PositionTitle,
             user.DepartmentId,
-            user.PositionId
+            user.PositionId,
+            Manager = manager,
+            DirectReports = directReports,
+            DirectReportCount = directReports.Count
         });
     }
 

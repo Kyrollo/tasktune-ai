@@ -50,7 +50,26 @@ public sealed class TenantQueryFilterMetadataTests
         typeof(KnowledgeDocument),
         typeof(KnowledgeChunk),
         typeof(KnowledgeCollectionAccess),
-        typeof(UserMfaSetting)
+        typeof(UserMfaSetting),
+        typeof(UserPermissionOverride),
+        typeof(EmployeeReportingLine),
+        typeof(LeaveType),
+        typeof(LeaveBalance),
+        typeof(LeaveRequest),
+        typeof(CompanyHoliday),
+        typeof(LeaveRequestBalanceAllocation),
+        typeof(WorkShift),
+        typeof(EmployeeShiftAssignment),
+        typeof(AttendanceRecord),
+        typeof(JobApplicant),
+        typeof(OnboardingTask),
+        typeof(PerformanceGoal),
+        typeof(ExpenseClaim),
+        typeof(CompanyAsset),
+        typeof(BenefitPlan),
+        typeof(BenefitEnrollment),
+        typeof(PayrollPeriod),
+        typeof(Payslip)
     ];
 
     [Fact]
