@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { MessageCircle, Plus, Send, X, Loader2 } from 'lucide-react';
+import { BookOpen, MessageCircle, Plus, Send, X, Loader2 } from 'lucide-react';
 import { chatService } from '../services/chatService';
+import { knowledgeService } from '../services/knowledgeService';
 
 function getContextPayload(pathname) {
   const taskMatch = pathname.match(/^\/tasks\/(\d+)/);
@@ -23,6 +24,8 @@ export default function ChatbotWidget() {
   const [threads, setThreads] = useState([]);
   const [currentThreadId, setCurrentThreadId] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [collections, setCollections] = useState([]);
+  const [selectedCollectionId, setSelectedCollectionId] = useState('');
   const [input, setInput] = useState('');
   const [loadingThreads, setLoadingThreads] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -44,9 +47,13 @@ export default function ChatbotWidget() {
   const loadThreads = useCallback(async () => {
     setLoadingThreads(true);
     try {
-      const { data } = await chatService.getThreads();
-      const items = data?.items || [];
+      const [threadsRes, kbRes] = await Promise.all([
+        chatService.getThreads(),
+        knowledgeService.getCollections().catch(() => ({ data: { items: [] } })),
+      ]);
+      const items = threadsRes.data?.items || [];
       setThreads(items);
+      setCollections(kbRes.data?.items || []);
       if (!currentThreadId && items.length > 0) {
         await loadThread(items[0].id ?? items[0].threadId);
       }
@@ -98,12 +105,16 @@ export default function ChatbotWidget() {
 
     try {
       const threadId = await ensureThread();
-      const { data } = await chatService.sendMessage(threadId, content);
+      const collectionIds = selectedCollectionId ? [Number(selectedCollectionId)] : null;
+      const { data } = await chatService.sendMessage(threadId, content, collectionIds);
       setCurrentThreadId(data.threadId);
       setMessages(prev => [
         ...prev,
         data.userMessage,
-        data.assistantMessage,
+        {
+          ...(data.assistantMessage || {}),
+          citations: data.assistantMessage?.citations || data.citations || [],
+        },
       ]);
       setThreads(prev => {
         const next = [...prev];
@@ -123,12 +134,13 @@ export default function ChatbotWidget() {
       });
     } catch (err) {
       console.error('Failed to send chat message:', err);
+      const serverMsg = err?.response?.data?.message || err?.message;
       setMessages(prev => [
         ...prev,
         {
           id: `error-${Date.now()}`,
           role: 'assistant',
-          content: 'I could not send that message right now. Please try again.',
+          content: serverMsg || 'I could not send that message right now. Please try again.',
           sentAt: new Date().toISOString(),
         },
       ]);
@@ -141,15 +153,15 @@ export default function ChatbotWidget() {
     <>
       <button
         onClick={() => setOpen(prev => !prev)}
-        className="fixed bottom-6 right-6 z-50 h-14 w-14 rounded-full bg-orange text-white shadow-lg shadow-orange/20 flex items-center justify-center hover:bg-orange-hover transition-colors"
+        className="fixed bottom-6 end-6 z-50 h-14 w-14 rounded-full bg-orange text-white shadow-lg shadow-orange/20 flex items-center justify-center hover:bg-orange-hover transition-colors"
         aria-label="Open chatbot"
       >
         {open ? <X size={22} /> : <MessageCircle size={22} />}
-        <span className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-info border-2 border-bg" />
+        <span className="absolute -top-1 -end-1 h-3.5 w-3.5 rounded-full bg-info border-2 border-bg" />
       </button>
 
       {open && (
-        <div className="fixed bottom-24 right-6 z-50 w-[min(92vw,430px)] h-[min(70vh,620px)] bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <div className="fixed bottom-24 end-6 z-50 w-[min(92vw,430px)] h-[min(70vh,620px)] bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col">
           <div className="px-4 py-3 border-b border-border flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-text-primary">TaskTune AI Assistant</h3>
@@ -164,15 +176,15 @@ export default function ChatbotWidget() {
             </button>
           </div>
 
-          <div className="border-b border-border px-3 py-2 overflow-x-auto">
-            <div className="flex gap-2">
+          <div className="border-b border-border px-3 py-2 space-y-2">
+            <div className="flex gap-2 overflow-x-auto">
               {loadingThreads && <span className="text-xs text-text-muted px-2 py-1">Loading threads...</span>}
               {!loadingThreads && threads.length === 0 && <span className="text-xs text-text-muted px-2 py-1">Start a new conversation.</span>}
               {threads.map(thread => (
                 <button
                   key={thread.id ?? thread.threadId}
                   onClick={() => loadThread(thread.id ?? thread.threadId)}
-                  className={`shrink-0 max-w-[160px] px-3 py-1.5 rounded-lg text-left text-xs border transition-colors ${
+                  className={`shrink-0 max-w-[160px] px-3 py-1.5 rounded-lg text-start text-xs border transition-colors ${
                     (thread.id ?? thread.threadId) === currentThreadId
                       ? 'border-orange/40 bg-orange/10 text-text-primary'
                       : 'border-border bg-bg text-text-secondary hover:text-text-primary'
@@ -182,17 +194,35 @@ export default function ChatbotWidget() {
                 </button>
               ))}
             </div>
+            {collections.length > 0 && (
+              <div className="flex items-center gap-2 text-xs">
+                <BookOpen size={13} className="text-orange shrink-0" />
+                <select
+                  aria-label="Filter knowledge collection"
+                  value={selectedCollectionId}
+                  onChange={(e) => setSelectedCollectionId(e.target.value)}
+                  className="flex-1 bg-bg border border-border rounded-lg px-2 py-1 text-xs text-text-primary focus:outline-none focus:border-orange"
+                >
+                  <option value="">All Permitted Collections ({collections.length})</option>
+                  {collections.map((c) => (
+                    <option key={c.collectionId} value={String(c.collectionId)}>
+                      {c.name} ({c.documentCount} docs)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-bg/40">
             {loadingMessages ? (
               <div className="h-full flex items-center justify-center text-text-muted text-sm">
-                <Loader2 size={18} className="animate-spin mr-2" />
+                <Loader2 size={18} className="animate-spin me-2" />
                 Loading conversation...
               </div>
             ) : messages.length === 0 ? (
               <div className="h-full flex items-center justify-center text-center text-sm text-text-muted px-6">
-                Ask about tasks, projects, reports, evaluations, or notifications. The assistant only uses data your role can access.
+                Ask about tasks, projects, reports, evaluations, notifications, or uploaded company documents in your permitted scope.
               </div>
             ) : (
               messages.map(message => (
@@ -200,11 +230,25 @@ export default function ChatbotWidget() {
                   key={message.id}
                   className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm whitespace-pre-line ${
                     message.role === 'user'
-                      ? 'ml-auto bg-orange text-white'
+                      ? 'ms-auto bg-orange text-white'
                       : 'bg-surface border border-border text-text-primary'
                   }`}
                 >
-                  {message.content}
+                  <div>{message.content}</div>
+                  {message.role !== 'user' && Array.isArray(message.citations) && message.citations.length > 0 && (
+                    <div className="mt-2 pt-2 border-t border-border/50 flex flex-wrap gap-1.5">
+                      {message.citations.slice(0, 4).map((cit, cIdx) => (
+                        <span
+                          key={`${message.id}-cit-${cIdx}`}
+                          title={cit.snippet || cit.collectionName}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-orange/10 text-orange text-[11px] font-medium"
+                        >
+                          <BookOpen size={10} />
+                          {cit.fileName} · {cit.pageLabel}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))
             )}

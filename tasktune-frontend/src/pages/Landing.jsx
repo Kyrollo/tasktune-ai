@@ -36,8 +36,11 @@ export default function Landing() {
             <Link to="/login" className="px-5 py-2 text-sm text-text-secondary hover:text-white transition-colors">
               Sign In
             </Link>
-            <Link to="/signup" className="px-5 py-2 bg-orange hover:bg-orange-hover text-white text-sm font-medium rounded-lg transition-colors inline-block">
-              Get Started
+            <Link to="/signup" className="px-4 py-2 text-sm text-text-secondary hover:text-white transition-colors">
+              Join Team
+            </Link>
+            <Link to="/onboarding" className="px-5 py-2 bg-orange hover:bg-orange-hover text-white text-sm font-medium rounded-lg transition-colors inline-block">
+              Launch Workspace
             </Link>
           </div>
         </div>
@@ -57,8 +60,8 @@ export default function Landing() {
             TaskTune AI is an integrated Work & HR Management System that combines intelligent task management,
             automated evaluations, and AI-driven insights to supercharge your team's productivity.
           </p>
-          <div className="flex items-center gap-4 justify-center">
-            <button onClick={() => navigate('/signup')} className="px-8 py-3 bg-orange hover:bg-orange-hover text-white font-medium rounded-lg transition-colors flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-4 justify-center">
+            <button onClick={() => navigate('/onboarding')} className="px-8 py-3 bg-orange hover:bg-orange-hover text-white font-medium rounded-lg transition-colors flex items-center gap-2">
               Start Free Trial <ArrowRight size={18} />
             </button>
             <button onClick={() => document.getElementById('features').scrollIntoView({ behavior: 'smooth' })} className="px-8 py-3 border border-border text-white hover:bg-surface-hover rounded-lg transition-colors">
@@ -127,7 +130,7 @@ export default function Landing() {
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-3xl font-bold text-white mb-4">Ready to Transform Your Workflow?</h2>
           <p className="text-text-secondary mb-8">Join teams using TaskTune AI to boost productivity with intelligent management.</p>
-          <button onClick={() => navigate('/signup')} className="px-8 py-3 bg-orange hover:bg-orange-hover text-white font-medium rounded-lg transition-colors">
+          <button onClick={() => navigate('/onboarding')} className="px-8 py-3 bg-orange hover:bg-orange-hover text-white font-medium rounded-lg transition-colors">
             Get Started Now
           </button>
         </div>

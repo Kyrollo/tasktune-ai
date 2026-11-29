@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import AppLayout from '../../layouts/AppLayout';
-import { Card, Badge } from '../../components/ui';
+import { Card, Badge, Button } from '../../components/ui';
 import { evaluationService } from '../../services/evaluationService';
 import { useAuth } from '../../contexts/AuthContext';
 import { Star, Brain, ClipboardCheck, CheckCircle2, Clock3 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { useChartTheme, ThemedTooltip, ThemedLegend } from '../../components/charts/ThemedCharts';
 
 const scoreBadge = (score) => {
   if (score >= 90) return <Badge variant="success">{score}</Badge>;
@@ -43,7 +45,9 @@ function buildPerformanceTrend(evaluations) {
 }
 
 export default function MyEvaluations() {
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const chartTheme = useChartTheme();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -94,21 +98,23 @@ export default function MyEvaluations() {
     <AppLayout title="My Evaluations">
       {!reviewerMode && (
         <Card className="mb-6">
-          <h3 className="text-lg font-semibold text-white mb-4">Performance Trend</h3>
+          <h3 className="text-lg font-semibold text-text-primary mb-4">Performance Trend</h3>
           {performanceTrend.length === 0 ? (
             <p className="text-sm text-text-muted py-8 text-center">No performance data available yet</p>
           ) : (
-            <ResponsiveContainer width="100%" height={250}>
-              <LineChart data={performanceTrend}>
-                <XAxis dataKey="month" stroke="#6B7280" fontSize={12} />
-                <YAxis stroke="#6B7280" fontSize={12} domain={[0, 100]} />
-                <Tooltip contentStyle={{ background: '#111', border: '1px solid #1E1E1E', borderRadius: 8 }} />
-                <Legend />
-                <Line type="monotone" dataKey="overall" stroke="#F97316" strokeWidth={2} dot={{ fill: '#F97316' }} />
-                <Line type="monotone" dataKey="quality" stroke="#22C55E" strokeWidth={2} dot={{ fill: '#22C55E' }} />
-                <Line type="monotone" dataKey="timeliness" stroke="#3B82F6" strokeWidth={2} dot={{ fill: '#3B82F6' }} />
-              </LineChart>
-            </ResponsiveContainer>
+            <div dir="ltr">
+              <ResponsiveContainer width="100%" height={250}>
+                <LineChart data={performanceTrend}>
+                  <XAxis dataKey="month" interval={0} stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                  <YAxis stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} domain={[0, 100]} />
+                  <Tooltip content={<ThemedTooltip valueSuffix="%" />} />
+                  <Legend content={<ThemedLegend />} />
+                  <Line type="monotone" dataKey="overall" name="Overall" stroke={chartTheme.orange} strokeWidth={2} dot={{ fill: chartTheme.orange }} />
+                  <Line type="monotone" dataKey="quality" name="Quality" stroke={chartTheme.success} strokeWidth={2} dot={{ fill: chartTheme.success }} />
+                  <Line type="monotone" dataKey="timeliness" name="Timeliness" stroke={chartTheme.info} strokeWidth={2} dot={{ fill: chartTheme.info }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
           )}
         </Card>
       )}
@@ -168,14 +174,19 @@ export default function MyEvaluations() {
             </div>
 
             {reviewerMode && ev.needsReview ? (
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="p-3 bg-bg rounded-lg border border-border/50">
-                  <p className="text-xs text-text-muted mb-1">Completion</p>
-                  <p className="text-sm text-white">{ev.completionPercentage}% complete</p>
+              <div className="space-y-3">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="p-3 bg-bg rounded-lg border border-border/50">
+                    <p className="text-xs text-text-muted mb-1">Completion</p>
+                    <p className="text-sm text-white">{ev.completionPercentage}% complete</p>
+                  </div>
+                  <div className="p-3 bg-bg rounded-lg border border-border/50">
+                    <p className="text-xs text-text-muted mb-1">Review Status</p>
+                    <p className="text-sm text-warning">Awaiting your evaluation</p>
+                  </div>
                 </div>
-                <div className="p-3 bg-bg rounded-lg border border-border/50">
-                  <p className="text-xs text-text-muted mb-1">Review Status</p>
-                  <p className="text-sm text-warning">Awaiting your evaluation</p>
+                <div className="flex justify-end">
+                  <Button onClick={() => navigate(`/supervisor/review/${ev.taskId}`)}>Review Task</Button>
                 </div>
               </div>
             ) : (

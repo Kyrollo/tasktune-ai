@@ -138,12 +138,12 @@ export function Modal({ open, isOpen, onClose, title, children, size = 'md' }) {
     full: 'max-w-[90vw]',
   };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className={`relative bg-surface border border-border rounded-xl p-6 w-full ${sizes[size] || sizes.md} max-h-[90vh] overflow-y-auto transition-all duration-300`}>
+      <div className={`relative bg-surface border border-border rounded-2xl p-5 sm:p-6 w-full ${sizes[size] || sizes.md} max-h-[92vh] overflow-y-auto shadow-2xl transition-all duration-300`}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-text-primary text-xl leading-none">&times;</button>
+          <button type="button" onClick={onClose} aria-label="Close modal" className="p-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover text-xl leading-none">&times;</button>
         </div>
         {children}
       </div>
@@ -178,3 +178,5 @@ export function EmptyState({ icon: Icon, title, description }) {
     </div>
   );
 }
+
+export { default as ScoreInput } from './ScoreInput';

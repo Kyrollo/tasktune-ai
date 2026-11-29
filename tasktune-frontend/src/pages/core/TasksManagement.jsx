@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../../layouts/AppLayout';
 import { Card, Badge, Button, ProgressBar, Modal } from '../../components/ui';
@@ -6,14 +6,16 @@ import { taskService } from '../../services/taskService';
 import { projectService } from '../../services/projectService';
 import { userService } from '../../services/userService';
 import {
-  Plus, Search, ListTodo, LayoutGrid, Sparkles, Clock,
-  AlertTriangle, CheckCircle, Lightbulb, X, ChevronDown,
-  ChevronUp, BookOpen, Target, Shield, ArrowRight, Save,
-  Check, Eye, EyeOff
+  Plus, Search, ListTodo, LayoutGrid, Sparkles,
+  AlertTriangle, ListChecks, X, Save,
+  Check, Eye
 } from 'lucide-react';
+import TaskAiBlueprintEditor, { normalizeBlueprintData } from '../../components/ai/TaskAiBlueprintEditor';
 
-const TASK_STATUS_MAP = { 0: 'Not Started', 1: 'In Progress', 2: 'In Review', 3: 'Completed' };
-const TASK_PRIORITY_MAP = { 0: 'Low', 1: 'Medium', 2: 'High', 3: 'Critical' };
+import { TASK_STATUS_LABELS, TASK_PRIORITY_LABELS } from '../../constants/enums';
+
+const TASK_STATUS_MAP = TASK_STATUS_LABELS;
+const TASK_PRIORITY_MAP = TASK_PRIORITY_LABELS;
 const PRIORITY_TO_BYTE = { Low: 0, Medium: 1, High: 2, Critical: 3 };
 
 export default function TasksManagement() {
@@ -29,7 +31,7 @@ export default function TasksManagement() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
   const [newTask, setNewTask] = useState({
-    taskName: '', description: '', projectId: '', priority: 1,
+    taskName: '', description: '', definitionOfDone: '', projectId: '', priority: 1,
     assignedTo: '', startDate: '', dueDate: ''
   });
 
@@ -39,9 +41,6 @@ export default function TasksManagement() {
   const [aiError, setAiError] = useState('');
   const [showAiPanel, setShowAiPanel] = useState(false);
   const [selectedSubtasks, setSelectedSubtasks] = useState([]);
-  const [expandedSections, setExpandedSections] = useState({
-    guidance: true, breakdown: true, subtasks: true, risks: true, resources: true, criteria: true
-  });
 
   // ── Expanded AI detail view for saved tasks ──
   const [expandedAiTaskId, setExpandedAiTaskId] = useState(null);
@@ -79,14 +78,14 @@ export default function TasksManagement() {
         }));
         setProjects(projItems || []);
         try {
-          const { data: userRes } = await userService.getUsers(1, 100);
-          const userItems = (userRes?.items || userRes?.Items || [])?.map(u => ({
+          const { data: userRes } = await userService.getAssignableUsers();
+          const userItems = (Array.isArray(userRes) ? userRes : userRes?.items || userRes?.Items || [])?.map(u => ({
             id: u.userId ?? u.id,
             name: u.fullName ?? (`${u.firstName || ''} ${u.lastName || ''}`.trim() || u.name)
           }));
           setUsers(userItems || []);
         } catch {
-          console.warn('Could not load users');
+          console.warn('Could not load assignable users');
         }
       } catch (err) {
         console.error('Failed to load tasks:', err);
@@ -114,9 +113,10 @@ export default function TasksManagement() {
         priority: Number(newTask.priority),
         dueDate: newTask.dueDate || new Date().toISOString().slice(0, 10),
       });
-      setAiRecommendation(res?.data ?? null);
-      if (res?.data?.suggested_subtasks) {
-        setSelectedSubtasks(res.data.suggested_subtasks.map((_, i) => i));
+      const normalized = normalizeBlueprintData(res?.data);
+      setAiRecommendation(normalized);
+      if (normalized?.suggested_subtasks) {
+        setSelectedSubtasks(normalized.suggested_subtasks.map((_, i) => i));
       }
     } catch (err) {
       console.error('AI recommendation failed:', err);
@@ -130,37 +130,43 @@ export default function TasksManagement() {
     }
   };
 
-  const toggleSubtaskSelection = (idx) => {
+  const handleToggleSubtaskSelection = (arg) => {
+    if (arg === 'all') {
+      setSelectedSubtasks((aiRecommendation?.suggested_subtasks || []).map((_, i) => i));
+      return;
+    }
+    if (arg === 'none') {
+      setSelectedSubtasks([]);
+      return;
+    }
     setSelectedSubtasks(prev =>
-      prev.includes(idx) ? prev.filter(i => i !== idx) : [...prev, idx]
+      prev.includes(arg) ? prev.filter(i => i !== arg) : [...prev, arg]
     );
   };
 
-  const toggleSection = (key) => {
-    setExpandedSections(prev => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const applyAiDescription = () => {
-    if (aiRecommendation?.guidance_text) {
-      setNewTask(prev => ({ ...prev, description: aiRecommendation.guidance_text }));
+  const applyAiDescription = (text) => {
+    const val = text || aiRecommendation?.guidance_text;
+    if (val) {
+      setNewTask(prev => ({ ...prev, description: val }));
     }
   };
 
   // ── Apply all AI recommendation fields to the task form ──
   const handleApplyAiRecommendation = () => {
     if (!aiRecommendation) return;
-    const updates = {};
-    if (aiRecommendation.guidance_text && !newTask.description) {
-      updates.description = aiRecommendation.guidance_text;
-    }
-    if (aiRecommendation.estimated_time) {
-      const desc = newTask.description || aiRecommendation.guidance_text || '';
-      updates.description = desc + '\n\nEstimated Time: ' + aiRecommendation.estimated_time;
-    }
-    if (Object.keys(updates).length > 0) {
-      setNewTask(prev => ({ ...prev, ...updates }));
-    }
-    // Select all suggested subtasks
+    const baseDesc = aiRecommendation.guidance_text || newTask.description || '';
+    const nextDesc = aiRecommendation.estimated_time && !baseDesc.includes(aiRecommendation.estimated_time)
+      ? `${baseDesc}\n\nEstimated Time: ${aiRecommendation.estimated_time}`.trim()
+      : baseDesc;
+    const nextDod = aiRecommendation.definition_of_done ||
+      aiRecommendation.success_criteria?.completion_checklist?.join('; ') ||
+      newTask.definitionOfDone;
+
+    setNewTask(prev => ({
+      ...prev,
+      description: nextDesc || prev.description,
+      definitionOfDone: nextDod || prev.definitionOfDone,
+    }));
     if (aiRecommendation.suggested_subtasks?.length) {
       setSelectedSubtasks(aiRecommendation.suggested_subtasks.map((_, i) => i));
     }
@@ -268,12 +274,17 @@ export default function TasksManagement() {
         startDate: newTask.startDate || new Date().toISOString().slice(0, 10),
         dueDate: newTask.dueDate,
         subtasks: subtasksPayload,
-        definitionOfDone: capturedAiRec?.success_criteria?.completion_checklist?.join('; ') || null,
+        definitionOfDone: newTask.definitionOfDone ||
+          capturedAiRec?.definition_of_done ||
+          capturedAiRec?.success_criteria?.completion_checklist?.join('; ') ||
+          null,
         aiRecommendation: capturedAiRec,
       });
 
-      // Save AI recommendation locally with the new task
       const newTaskId = createRes?.data?.taskId ?? createRes?.data?.id;
+      if (newTaskId && capturedAiRec) {
+        await taskService.saveGuidance(newTaskId, capturedAiRec).catch(() => {});
+      }
 
       // Close modal and reset form first
       setShowCreate(false);
@@ -326,11 +337,17 @@ export default function TasksManagement() {
   };
 
   const resetCreateForm = () => {
-    setNewTask({ taskName: '', description: '', projectId: '', priority: 1, assignedTo: '', startDate: '', dueDate: '' });
+    setNewTask({ taskName: '', description: '', definitionOfDone: '', projectId: '', priority: 1, assignedTo: '', startDate: '', dueDate: '' });
     setAiRecommendation(null);
     setAiError('');
     setShowAiPanel(false);
     setSelectedSubtasks([]);
+  };
+
+  const handleUpdateTaskBlueprint = (taskId, nextBlueprint) => {
+    setTasks(prev => prev.map(item =>
+      item.id === taskId ? { ...item, aiRecommendation: nextBlueprint } : item
+    ));
   };
 
   const filtered = tasks.filter(t =>
@@ -346,181 +363,6 @@ export default function TasksManagement() {
 
   const statusVariant = { 'Not Started': 'default', 'In Progress': 'warning', 'In Review': 'info', 'Completed': 'success' };
   const priorityVariant = { Low: 'default', Medium: 'warning', High: 'danger', Critical: 'danger' };
-
-  // ── Collapsible Section Component ──
-  const CollapsibleSection = ({ id, icon: Icon, title, badge, children }) => (
-    <div className="rounded-lg bg-surface border border-border overflow-hidden">
-      <button
-        onClick={() => toggleSection(id)}
-        className="w-full flex items-center justify-between p-3 hover:bg-surface-hover transition-colors"
-      >
-        <span className="text-xs text-text-muted font-medium flex items-center gap-2">
-          {Icon && <Icon size={13} />} {title}
-          {badge && <span className="text-[10px] bg-purple-500/20 text-purple-400 px-1.5 py-0.5 rounded-full">{badge}</span>}
-        </span>
-        {expandedSections[id] ? <ChevronUp size={14} className="text-text-muted" /> : <ChevronDown size={14} className="text-text-muted" />}
-      </button>
-      {expandedSections[id] && <div className="px-3 pb-3 border-t border-border/50">{children}</div>}
-    </div>
-  );
-
-  // ── AI Recommendation Panel (reused in modal & view) ──
-  const AiRecommendationContent = ({ data, selectable = false }) => (
-    <div className="space-y-3">
-      {/* Guidance */}
-      {data.guidance_text && (
-        <CollapsibleSection id="guidance" icon={Lightbulb} title="AI Guidance">
-          <p className="text-xs text-text-secondary leading-relaxed mt-2 whitespace-pre-wrap">{data.guidance_text}</p>
-          {selectable && (
-            <button onClick={applyAiDescription} className="mt-2 text-xs text-purple-400 hover:text-purple-300 transition-colors flex items-center gap-1">
-              <ArrowRight size={12} /> Apply as task description
-            </button>
-          )}
-        </CollapsibleSection>
-      )}
-
-      {/* Estimated Time */}
-      {data.estimated_time && (
-        <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20">
-          <Clock size={14} className="text-blue-400 shrink-0" />
-          <span className="text-xs text-blue-300 font-medium">Estimated: {data.estimated_time}</span>
-        </div>
-      )}
-
-      {/* Task Breakdown */}
-      {data.task_breakdown?.length > 0 && (
-        <CollapsibleSection id="breakdown" icon={Target} title="Task Breakdown" badge={`${data.task_breakdown.length} phases`}>
-          <div className="space-y-2 mt-2">
-            {data.task_breakdown.map((item, i) => (
-              <div key={i} className="p-2.5 rounded-lg bg-bg border border-border/50">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs text-white font-medium">{item.task}</span>
-                  <Badge variant={item.priority === 'high' ? 'danger' : item.priority === 'medium' ? 'warning' : 'default'}>
-                    {item.priority}
-                  </Badge>
-                </div>
-                {item.subtasks?.length > 0 && (
-                  <ul className="ml-3 space-y-0.5">
-                    {item.subtasks.map((st, j) => (
-                      <li key={j} className="text-[11px] text-text-muted flex items-start gap-1.5">
-                        <span className="text-text-muted/50 mt-0.5 shrink-0">•</span> {st}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
-        </CollapsibleSection>
-      )}
-
-      {/* Suggested Subtasks */}
-      {data.suggested_subtasks?.length > 0 && (
-        <CollapsibleSection id="subtasks" icon={CheckCircle} title="Suggested Subtasks" badge={`${data.suggested_subtasks.length}`}>
-          <div className="mt-2">
-            {selectable && (
-              <div className="flex gap-2 mb-2">
-                <button onClick={() => setSelectedSubtasks(data.suggested_subtasks.map((_, i) => i))} className="text-[11px] text-purple-400 hover:text-purple-300">Select all</button>
-                <span className="text-text-muted/30">|</span>
-                <button onClick={() => setSelectedSubtasks([])} className="text-[11px] text-text-muted hover:text-white">Clear</button>
-              </div>
-            )}
-            <div className="space-y-1">
-              {data.suggested_subtasks.map((step, i) => (
-                selectable ? (
-                  <label key={i} className="flex items-start gap-2 p-1.5 rounded hover:bg-bg cursor-pointer transition-colors">
-                    <input
-                      type="checkbox"
-                      checked={selectedSubtasks.includes(i)}
-                      onChange={() => toggleSubtaskSelection(i)}
-                      className="mt-0.5 accent-purple-500"
-                    />
-                    <span className="text-xs text-text-secondary">{step}</span>
-                  </label>
-                ) : (
-                  <div key={i} className="flex items-start gap-2 p-1.5 rounded bg-bg/50">
-                    <CheckCircle size={12} className="text-success mt-0.5 shrink-0" />
-                    <span className="text-xs text-text-secondary">{step}</span>
-                  </div>
-                )
-              ))}
-            </div>
-          </div>
-        </CollapsibleSection>
-      )}
-
-      {/* Risk Factors */}
-      {data.risk_factors?.length > 0 && (
-        <CollapsibleSection id="risks" icon={AlertTriangle} title="Risk Assessment" badge={`${data.risk_factors.length} risks`}>
-          <ul className="space-y-1.5 mt-2">
-            {data.risk_factors.map((risk, i) => (
-              <li key={i} className="text-xs text-yellow-400/80 flex items-start gap-2 p-1.5 rounded bg-yellow-500/5">
-                <AlertTriangle size={12} className="text-yellow-500/50 mt-0.5 shrink-0" />
-                <span>{risk}</span>
-              </li>
-            ))}
-          </ul>
-        </CollapsibleSection>
-      )}
-
-      {/* Resources */}
-      {data.resources?.length > 0 && (
-        <CollapsibleSection id="resources" icon={BookOpen} title="Recommended Resources" badge={`${data.resources.length}`}>
-          <ul className="space-y-1 mt-2">
-            {data.resources.map((res, i) => (
-              <li key={i} className="text-xs text-text-secondary flex items-start gap-2 p-1">
-                <span className="text-purple-400/60 mt-0.5 shrink-0">→</span> {res}
-              </li>
-            ))}
-          </ul>
-        </CollapsibleSection>
-      )}
-
-      {/* Success Criteria */}
-      {data.success_criteria && (Object.values(data.success_criteria).some(v => Array.isArray(v) && v.length > 0)) && (
-        <CollapsibleSection id="criteria" icon={Shield} title="Success Criteria">
-          <div className="space-y-2 mt-2">
-            {data.success_criteria.deliverables?.length > 0 && (
-              <div>
-                <span className="text-[11px] text-text-muted font-medium uppercase tracking-wider">Deliverables</span>
-                <ul className="mt-1 space-y-0.5">
-                  {data.success_criteria.deliverables.map((d, i) => (
-                    <li key={i} className="text-xs text-text-secondary flex items-start gap-1.5">
-                      <span className="text-green-400/60 mt-0.5 shrink-0">✓</span> {d}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {data.success_criteria.quality_indicators?.length > 0 && (
-              <div>
-                <span className="text-[11px] text-text-muted font-medium uppercase tracking-wider">Quality Indicators</span>
-                <ul className="mt-1 space-y-0.5">
-                  {data.success_criteria.quality_indicators.map((q, i) => (
-                    <li key={i} className="text-xs text-text-secondary flex items-start gap-1.5">
-                      <span className="text-blue-400/60 mt-0.5 shrink-0">◆</span> {q}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {data.success_criteria.completion_checklist?.length > 0 && (
-              <div>
-                <span className="text-[11px] text-text-muted font-medium uppercase tracking-wider">Completion Checklist</span>
-                <ul className="mt-1 space-y-0.5">
-                  {data.success_criteria.completion_checklist.map((c, i) => (
-                    <li key={i} className="text-xs text-text-secondary flex items-start gap-1.5">
-                      <span className="text-orange/60 mt-0.5 shrink-0">☐</span> {c}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </CollapsibleSection>
-      )}
-    </div>
-  );
 
   return (
     <AppLayout title="Tasks Management">
@@ -567,8 +409,8 @@ export default function TasksManagement() {
                   const assignee = users.find(u => t.assigneeIds.includes(u.id));
                   const isExpanded = expandedAiTaskId === t.id;
                   return (
-                    <>
-                      <tr key={t.id} className={`border-b ${isExpanded ? 'border-purple-500/30 bg-purple-500/5' : 'border-border/50'} hover:bg-surface-hover cursor-pointer transition-colors group`}>
+                    <Fragment key={t.id}>
+                      <tr className={`border-b ${isExpanded ? 'border-purple-500/30 bg-purple-500/5' : 'border-border/50'} hover:bg-surface-hover cursor-pointer transition-colors group`}>
                         <td className="py-3 px-4 text-sm text-white" onClick={() => navigate(`/tasks/${t.id}`)}>{t.name}</td>
                         <td className="py-3 px-4 text-sm text-text-secondary" onClick={() => navigate(`/tasks/${t.id}`)}>{project?.name}</td>
                         <td className="py-3 px-4" onClick={() => navigate(`/tasks/${t.id}`)}><span className="text-sm text-text-secondary">{assignee?.name}</span></td>
@@ -698,9 +540,15 @@ export default function TasksManagement() {
                                     </div>
                                   </div>
 
-                                  {/* Right: AI Recommendation Details */}
-                                  <div className="flex-1 min-w-0 overflow-y-auto" style={{ maxHeight: '450px' }}>
-                                    <AiRecommendationContent data={t.aiRecommendation} selectable={false} />
+                                  {/* Right: Editable AI Recommendation Blueprint */}
+                                  <div className="flex-1 min-w-0 overflow-y-auto max-h-[480px] pe-1">
+                                    <TaskAiBlueprintEditor
+                                      data={t.aiRecommendation}
+                                      editable={!t.aiRecommendation._saved}
+                                      onChange={(next) => handleUpdateTaskBlueprint(t.id, next)}
+                                      onSave={() => handleAcceptAiRecommendation(t)}
+                                      saving={savingAiForTask === t.id}
+                                    />
                                   </div>
                                 </div>
                               </div>
@@ -708,7 +556,7 @@ export default function TasksManagement() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -791,8 +639,14 @@ export default function TasksManagement() {
                       </div>
 
                       {/* AI Content */}
-                      <div className="max-h-[400px] overflow-y-auto pr-1">
-                        <AiRecommendationContent data={t.aiRecommendation} selectable={false} />
+                      <div className="max-h-[440px] overflow-y-auto pe-1">
+                        <TaskAiBlueprintEditor
+                          data={t.aiRecommendation}
+                          editable={!t.aiRecommendation._saved}
+                          onChange={(next) => handleUpdateTaskBlueprint(t.id, next)}
+                          onSave={() => handleAcceptAiRecommendation(t)}
+                          saving={savingAiForTask === t.id}
+                        />
                       </div>
 
                       {/* Footer: View Task */}
@@ -820,149 +674,214 @@ export default function TasksManagement() {
         title="Create Task"
         size={showAiPanel ? 'full' : 'lg'}
       >
-        <div className={`${showAiPanel ? 'flex gap-6' : ''}`} style={{ maxHeight: '75vh' }}>
-          {/* Left: Form */}
-          <div className={`space-y-4 overflow-y-auto pr-2 ${showAiPanel ? 'w-[400px] shrink-0' : 'w-full'}`}>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Task Details Form */}
+          <div className={`space-y-4 ${showAiPanel ? 'lg:col-span-5' : 'lg:col-span-12'}`}>
             <div>
-              <label className="block text-sm text-text-secondary mb-1.5">Task Name *</label>
-              <input value={newTask.taskName} onChange={e => setNewTask(prev => ({ ...prev, taskName: e.target.value }))} className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-orange" placeholder="Enter task name..." />
+              <label htmlFor="create-task-name" className="block text-sm font-medium text-text-secondary mb-1.5">Task Name *</label>
+              <input
+                id="create-task-name"
+                value={newTask.taskName}
+                onChange={e => setNewTask(prev => ({ ...prev, taskName: e.target.value }))}
+                className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange"
+                placeholder="Enter task name..."
+              />
             </div>
+
             <div>
-              <label className="block text-sm text-text-secondary mb-1.5">Description</label>
-              <textarea rows={3} value={newTask.description} onChange={e => setNewTask(prev => ({ ...prev, description: e.target.value }))} className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-orange resize-none" placeholder="Describe the task..." />
+              <label htmlFor="create-task-desc" className="block text-sm font-medium text-text-secondary mb-1.5">Description</label>
+              <textarea
+                id="create-task-desc"
+                rows={3}
+                value={newTask.description}
+                onChange={e => setNewTask(prev => ({ ...prev, description: e.target.value }))}
+                className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange resize-y"
+                placeholder="Describe scope, goals, and constraints..."
+              />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+
+            <div>
+              <label htmlFor="create-task-dod" className="block text-sm font-medium text-text-secondary mb-1.5">Definition of Done</label>
+              <input
+                id="create-task-dod"
+                value={newTask.definitionOfDone}
+                onChange={e => setNewTask(prev => ({ ...prev, definitionOfDone: e.target.value }))}
+                className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange"
+                placeholder="Acceptance criteria for task completion..."
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-text-secondary mb-1.5">Project *</label>
-                <select value={newTask.projectId} onChange={e => setNewTask(prev => ({ ...prev, projectId: e.target.value }))} className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-orange appearance-none">
+                <label htmlFor="create-task-project" className="block text-sm font-medium text-text-secondary mb-1.5">Project *</label>
+                <select
+                  id="create-task-project"
+                  value={newTask.projectId}
+                  onChange={e => setNewTask(prev => ({ ...prev, projectId: e.target.value }))}
+                  className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary focus:outline-none focus:border-orange"
+                >
                   <option value="">Select project...</option>
                   {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-text-secondary mb-1.5">Priority</label>
-                <select value={newTask.priority} onChange={e => setNewTask(prev => ({ ...prev, priority: e.target.value }))} className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-orange appearance-none">
-                  <option value={0}>Low</option><option value={1}>Medium</option><option value={2}>High</option><option value={3}>Critical</option>
+                <label htmlFor="create-task-priority" className="block text-sm font-medium text-text-secondary mb-1.5">Priority</label>
+                <select
+                  id="create-task-priority"
+                  value={newTask.priority}
+                  onChange={e => setNewTask(prev => ({ ...prev, priority: e.target.value }))}
+                  className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary focus:outline-none focus:border-orange"
+                >
+                  <option value={0}>Low</option>
+                  <option value={1}>Medium</option>
+                  <option value={2}>High</option>
+                  <option value={3}>Critical</option>
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+
+            <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-text-secondary mb-1.5">Assignee *</label>
-                <select value={newTask.assignedTo} onChange={e => setNewTask(prev => ({ ...prev, assignedTo: e.target.value }))} className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-orange appearance-none">
+                <label htmlFor="create-task-assignee" className="block text-sm font-medium text-text-secondary mb-1.5">Assignee *</label>
+                <select
+                  id="create-task-assignee"
+                  value={newTask.assignedTo}
+                  onChange={e => setNewTask(prev => ({ ...prev, assignedTo: e.target.value }))}
+                  className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary focus:outline-none focus:border-orange"
+                >
                   <option value="">Select assignee...</option>
                   {users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm text-text-secondary mb-1.5">Due Date *</label>
-                <input type="date" value={newTask.dueDate} onChange={e => setNewTask(prev => ({ ...prev, dueDate: e.target.value }))} className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-orange" />
+                <label htmlFor="create-task-due" className="block text-sm font-medium text-text-secondary mb-1.5">Due Date *</label>
+                <input
+                  id="create-task-due"
+                  type="date"
+                  value={newTask.dueDate}
+                  onChange={e => setNewTask(prev => ({ ...prev, dueDate: e.target.value }))}
+                  className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary focus:outline-none focus:border-orange"
+                />
               </div>
             </div>
+
             <div>
-              <label className="block text-sm text-text-secondary mb-1.5">Start Date</label>
-              <input type="date" value={newTask.startDate} onChange={e => setNewTask(prev => ({ ...prev, startDate: e.target.value }))} className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-orange" />
+              <label htmlFor="create-task-start" className="block text-sm font-medium text-text-secondary mb-1.5">Start Date</label>
+              <input
+                id="create-task-start"
+                type="date"
+                value={newTask.startDate}
+                onChange={e => setNewTask(prev => ({ ...prev, startDate: e.target.value }))}
+                className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary focus:outline-none focus:border-orange"
+              />
             </div>
 
-            {/* AI Subtasks indicator */}
             {selectedSubtasks.length > 0 && aiRecommendation && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-purple-500/10 border border-purple-500/20">
-                <CheckCircle size={14} className="text-purple-400" />
-                <span className="text-xs text-purple-300">{selectedSubtasks.length} AI-suggested subtask{selectedSubtasks.length > 1 ? 's' : ''} will be added</span>
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-orange-light border border-orange/30">
+                <ListChecks size={14} className="text-orange shrink-0" />
+                <span className="text-xs text-text-primary font-medium">
+                  {selectedSubtasks.length} subtask{selectedSubtasks.length > 1 ? 's' : ''} will be created with this task
+                </span>
               </div>
             )}
 
             {error && <p className="text-sm text-danger">{error}</p>}
 
-            {/* Action buttons */}
-            <div className="flex items-center justify-between gap-3 pt-2 border-t border-border/50">
-              <div className="flex items-center gap-2">
-                <button
+            {/* Responsive Action Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
                   id="ai-recommend-btn"
+                  type="button"
+                  variant="secondary"
                   onClick={handleGetRecommendation}
                   disabled={!newTask.taskName || aiLoading}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-lg shadow-purple-500/20"
                 >
-                  {aiLoading ? (
-                    <><span className="animate-spin inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full" /> Analyzing...</>
-                  ) : (
-                    <><Sparkles size={16} /> AI Recommend</>
-                  )}
-                </button>
+                  <span className="flex items-center gap-2">
+                    <Sparkles size={15} className="text-orange" />
+                    {aiLoading ? 'Analyzing...' : 'AI Recommend'}
+                  </span>
+                </Button>
                 {aiRecommendation && !aiLoading && (
-                  <button
+                  <Button
+                    type="button"
+                    variant="secondary"
                     onClick={handleApplyAiRecommendation}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white shadow-lg shadow-green-500/20"
+                    className="border-success/40 text-success hover:bg-success/10"
                   >
-                    <Check size={16} /> Apply AI to Form
-                  </button>
+                    <span className="flex items-center gap-1.5">
+                      <Check size={15} /> Apply AI to Form
+                    </span>
+                  </Button>
                 )}
               </div>
-              <div className="flex gap-3">
-                <Button variant="secondary" onClick={() => { setShowCreate(false); resetCreateForm(); }} disabled={creating}>Cancel</Button>
-                <Button onClick={handleCreateTask} disabled={creating}>{creating ? 'Creating...' : 'Create Task'}</Button>
+
+              <div className="flex items-center gap-2 ms-auto">
+                <Button variant="ghost" onClick={() => { setShowCreate(false); resetCreateForm(); }} disabled={creating}>
+                  Cancel
+                </Button>
+                <Button onClick={handleCreateTask} disabled={creating}>
+                  {creating ? 'Creating...' : 'Create Task'}
+                </Button>
               </div>
             </div>
           </div>
 
-          {/* Right: AI Recommendation Panel */}
+          {/* Right: Editable AI Recommendation Blueprint Panel */}
           {showAiPanel && (
-            <div className="flex-1 overflow-y-auto border-l border-border pl-5 min-w-[350px]">
-              {/* Header */}
-              <div className="flex items-center justify-between mb-4 sticky top-0 bg-surface pb-3 z-10 border-b border-border/50">
-                <h4 className="text-sm font-semibold text-white flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-purple-500/20">
-                    <Sparkles size={13} className="text-white" />
+            <div className="lg:col-span-7 border-t lg:border-t-0 lg:border-s border-border pt-4 lg:pt-0 lg:ps-5 max-h-[70vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-4 sticky top-0 bg-surface pb-3 z-10 border-b border-border">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-orange-light border border-orange/30 flex items-center justify-center">
+                    <Sparkles size={14} className="text-orange" />
                   </div>
-                  AI Recommendations
-                </h4>
-                <button onClick={() => setShowAiPanel(false)} className="text-text-muted hover:text-white transition-colors p-1.5 rounded-lg hover:bg-surface-hover">
-                  <X size={14} />
+                  <div>
+                    <h4 className="text-sm font-semibold text-text-primary">Editable AI Task Blueprint</h4>
+                    <p className="text-[11px] text-text-muted">Edit any subtask, indicator, risk, or checklist item before creating.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAiPanel(false)}
+                  aria-label="Hide AI blueprint"
+                  className="text-text-muted hover:text-text-primary transition-colors p-1.5 rounded-lg hover:bg-surface-hover"
+                >
+                  <X size={15} />
                 </button>
               </div>
 
-              {/* Loading */}
               {aiLoading && (
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                  <div className="relative mb-5">
-                    <div className="w-16 h-16 rounded-full border-[3px] border-purple-500/20 border-t-purple-500 animate-spin" />
-                    <Sparkles size={20} className="absolute inset-0 m-auto text-purple-400 animate-pulse" />
-                  </div>
-                  <p className="text-sm font-semibold text-white">AI Agent Analyzing...</p>
-                  <p className="text-xs text-text-muted mt-1.5">Generating task breakdown, risks & subtasks</p>
-                  <div className="mt-4 flex items-center gap-1.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <div className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <div className="w-1.5 h-1.5 rounded-full bg-purple-300 animate-bounce" style={{ animationDelay: '300ms' }} />
-                  </div>
-                  <p className="text-[10px] text-text-muted/60 mt-4">This may take 30-60 seconds</p>
+                <div className="flex flex-col items-center justify-center py-16 text-center">
+                  <div className="w-12 h-12 rounded-full border-[3px] border-orange/20 border-t-orange animate-spin mb-4" />
+                  <p className="text-sm font-semibold text-text-primary">Generating Task Blueprint...</p>
+                  <p className="text-xs text-text-muted mt-1">Analyzing scope, phases, subtasks &amp; completion gates</p>
                 </div>
               )}
 
-              {/* Error */}
               {aiError && !aiLoading && (
-                <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20">
+                <div className="p-4 rounded-lg bg-danger/10 border border-danger/30">
                   <div className="flex items-center gap-2 mb-1">
-                    <AlertTriangle size={14} className="text-red-400" />
-                    <p className="text-sm text-red-400 font-medium">Recommendation Failed</p>
+                    <AlertTriangle size={14} className="text-danger" />
+                    <p className="text-sm text-danger font-medium">Recommendation Failed</p>
                   </div>
-                  <p className="text-xs text-red-400/70 mt-1">{aiError}</p>
-                  <button onClick={handleGetRecommendation} className="mt-3 text-xs text-purple-400 hover:text-purple-300 transition-colors">
+                  <p className="text-xs text-danger/80 mt-1">{aiError}</p>
+                  <button type="button" onClick={handleGetRecommendation} className="mt-3 text-xs text-orange hover:underline">
                     ↻ Retry
                   </button>
                 </div>
               )}
 
-              {/* Results */}
               {aiRecommendation && !aiLoading && (
-                <>
-                  {/* Success banner */}
-                  <div className="flex items-center gap-2 px-3 py-2 mb-4 rounded-lg bg-green-500/10 border border-green-500/20">
-                    <CheckCircle size={14} className="text-green-400" />
-                    <span className="text-xs text-green-300 font-medium">AI analysis complete — review below and create your task</span>
-                  </div>
-                  <AiRecommendationContent data={aiRecommendation} selectable={true} />
-                </>
+                <TaskAiBlueprintEditor
+                  data={aiRecommendation}
+                  editable={true}
+                  onChange={setAiRecommendation}
+                  onApplyDescription={applyAiDescription}
+                  onApplyChecklistAsDod={(dodText) => setNewTask((prev) => ({ ...prev, definitionOfDone: dodText }))}
+                  showSubtaskCheckboxes={true}
+                  selectedSubtasks={selectedSubtasks}
+                  onToggleSubtaskSelect={handleToggleSubtaskSelection}
+                />
               )}
             </div>
           )}

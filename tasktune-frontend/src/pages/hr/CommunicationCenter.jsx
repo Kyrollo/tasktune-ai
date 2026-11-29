@@ -3,7 +3,7 @@ import AppLayout from '../../layouts/AppLayout';
 import { Card, Button, Badge } from '../../components/ui';
 import { communicationService } from '../../services/communicationService';
 import { userService } from '../../services/userService';
-import { Send, Clock, Sparkles, CheckCircle2, Mail, Users } from 'lucide-react';
+import { Send, Sparkles, CheckCircle2, Mail, Users } from 'lucide-react';
 
 const fallbackTemplates = [
   { key: '', label: 'No template', subject: '', body: '' },
@@ -269,12 +269,12 @@ export default function CommunicationCenter() {
                 <h3 className="text-lg font-semibold text-text-primary">Compose Message</h3>
                 <p className="text-sm text-text-secondary mt-1">
                   {agentInfo?.enabled
-                    ? `Agent 5 Email is connected as ${agentInfo.senderEmail || 'your configured sender'}.`
-                    : 'Agent 5 can prepare drafts. Every outbound communication requires approval before it enters the delivery queue.'}
+                    ? `Smart Email Composer is connected as ${agentInfo.senderEmail || 'your configured sender'}.`
+                    : 'Drafts are checked automatically; every outbound communication requires approval before it enters the delivery queue.'}
                 </p>
               </div>
               <Badge variant={agentInfo?.enabled ? 'success' : 'warning'}>
-                {agentInfo?.enabled ? 'Agent 5 Online' : 'Agent 5 Draft Mode'}
+                {agentInfo?.enabled ? 'AI Composer Ready' : 'Draft Approval Mode'}
               </Badge>
             </div>
 
@@ -370,7 +370,7 @@ export default function CommunicationCenter() {
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
                     rows={3}
-                    placeholder="Describe what you want the email to communicate. Agent 5 will use this plus the template, communication type, and recipient type."
+                    placeholder="Describe what you want the email to communicate based on the selected template, communication type, and audience."
                     className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange resize-none"
                   />
                 </div>
@@ -445,9 +445,6 @@ export default function CommunicationCenter() {
                   </Button>
                   <Button variant="secondary" onClick={handleGetRecommendation} disabled={recommending}>
                     <span className="flex items-center gap-2"><Sparkles size={16} /> {recommending ? 'Generating...' : 'AI Recommendation'}</span>
-                  </Button>
-                  <Button variant="secondary" disabled>
-                    <span className="flex items-center gap-2"><Clock size={16} /> Schedule</span>
                   </Button>
                 </div>
               </div>
@@ -611,27 +608,20 @@ export default function CommunicationCenter() {
                 <p className="text-xs text-text-muted">Total Sent</p>
               </div>
               <div className="p-3 bg-bg rounded-lg text-center">
-                <p className="text-lg font-bold text-warning">{stats.scheduled || 0}</p>
-                <p className="text-xs text-text-muted">Scheduled</p>
+                <p className="text-lg font-bold text-warning">{pendingApprovals.length}</p>
+                <p className="text-xs text-text-muted">Pending Approval</p>
               </div>
             </div>
           </Card>
 
-          <Card>
-            <div className="flex items-center gap-2 mb-3">
-              <Mail size={16} className="text-orange" />
-              <h3 className="text-base font-semibold text-text-primary">Agent 5</h3>
-            </div>
-            <p className="text-sm text-text-muted">
-              Agent 5 uses the selected communication type, recipient type, template, and your prompt to recommend the email subject, body, send-to list, and CC list.
-            </p>
-            {recommendation && (
-              <div className="mt-3 flex items-center gap-2 text-sm text-success">
-                <CheckCircle2 size={14} />
-                Recommendation ready to apply
+          {recommendation && (
+            <Card>
+              <div className="flex items-center gap-2 text-sm text-success">
+                <CheckCircle2 size={16} />
+                <span>AI email recommendation applied and ready for review</span>
               </div>
-            )}
-          </Card>
+            </Card>
+          )}
         </div>
       </div>
     </AppLayout>

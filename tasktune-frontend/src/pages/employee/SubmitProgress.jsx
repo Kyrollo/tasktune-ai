@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AppLayout from '../../layouts/AppLayout';
-import { Card, Button, Badge } from '../../components/ui';
+import { Card, Button, Badge, ScoreInput } from '../../components/ui';
 import { taskService } from '../../services/taskService';
 import { attachmentService } from '../../services/attachmentService';
 import { ArrowLeft, Upload, CheckCircle, X, Bot, TrendingUp, AlertTriangle, Calendar, Shield, Lightbulb, Loader2 } from 'lucide-react';
@@ -210,21 +210,14 @@ export default function SubmitProgress() {
               <h2 className="text-lg font-semibold text-text-primary mb-1">Submit Progress for: {task.name}</h2>
               <p className="text-sm text-text-muted mb-6">Task #{task.id}</p>
               <form onSubmit={handleSubmit} className="space-y-5">
-                {/* Progress Slider */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-sm text-text-secondary">Completion Percentage</label>
-                    <span className="text-lg font-bold text-orange">{progress}%</span>
-                  </div>
-                  <input
-                    type="range" min={0} max={100} value={progress}
-                    onChange={(e) => setProgress(Number(e.target.value))}
-                    className="w-full h-2 bg-border rounded-full appearance-none cursor-pointer accent-orange"
-                  />
-                  <div className="flex justify-between text-xs text-text-muted mt-1">
-                    {['0%','25%','50%','75%','100%'].map((l) => <span key={l}>{l}</span>)}
-                  </div>
-                </div>
+                <ScoreInput
+                  id="submit-progress-pct"
+                  label="Completion Percentage"
+                  hint="Set your current task completion progress (0–100%)"
+                  suffix="%"
+                  value={progress}
+                  onChange={(val) => setProgress(val)}
+                />
                 {/* Notes */}
                 <div>
                   <label className="block text-sm text-text-secondary mb-1.5">Progress Notes</label>

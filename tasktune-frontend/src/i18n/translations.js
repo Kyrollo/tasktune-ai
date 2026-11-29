@@ -1,0 +1,200 @@
+export const SUPPORTED_LANGUAGES = [
+  { code: 'en', label: 'English', nativeLabel: 'English', dir: 'ltr' },
+  { code: 'ar', label: 'Arabic (العربية)', nativeLabel: 'العربية', dir: 'rtl' },
+  { code: 'fr', label: 'French (Français)', nativeLabel: 'Français', dir: 'ltr' },
+  { code: 'de', label: 'German (Deutsch)', nativeLabel: 'Deutsch', dir: 'ltr' },
+  { code: 'es', label: 'Spanish (Español)', nativeLabel: 'Español', dir: 'ltr' },
+];
+
+export const TRANSLATIONS = {
+  en: {
+    // Navigation & Shell
+    'TaskTune AI': 'TaskTune AI',
+    'Dashboard': 'Dashboard',
+    'My Tasks': 'My Tasks',
+    'Executive Dashboard': 'Executive Dashboard',
+    'HR Dashboard': 'HR Dashboard',
+    'Admin Dashboard': 'Admin Dashboard',
+    'Users Management': 'Users Management',
+    'Tasks Management': 'Tasks Management',
+    'Projects': 'Projects',
+    'My Evaluations': 'My Evaluations',
+    'Reports': 'Reports',
+    'AI Reports': 'AI Reports',
+    'Communication Center': 'Communication Center',
+    'Role Matrix': 'Role Matrix',
+    'AI Control Panel': 'AI Control Panel',
+    'Audit Logs': 'Audit Logs',
+    'Billing & Usage': 'Billing & Usage',
+    'Security Center': 'Security Center',
+    'Org Directory': 'Org Directory',
+    'Knowledge Base': 'Knowledge Base',
+    'Notifications': 'Notifications',
+    'Settings': 'Settings',
+    'Logout': 'Logout',
+    'Search tasks, projects, users...': 'Search tasks, projects, users...',
+    'Platform Owner Console': 'Platform Owner Console',
+
+    // Common actions
+    'common.save': 'Save',
+    'common.cancel': 'Cancel',
+    'common.create': 'Create',
+    'common.edit': 'Edit',
+    'common.delete': 'Delete',
+    'common.refresh': 'Refresh',
+    'common.close': 'Close',
+    'common.loading': 'Loading...',
+    'common.noData': 'No data available',
+
+    // Settings
+    'settings.appearance': 'Appearance & Themes',
+    'settings.appearanceDesc': 'Choose a curated UI collection, spacing density, and text scale tailored to your workspace.',
+    'settings.themeCollection': 'Theme Collection',
+    'settings.density': 'Interface Density',
+    'settings.fontScale': 'Text Size',
+    'settings.reducedMotion': 'Reduce Motion',
+    'settings.reducedMotionDesc': 'Minimize animations across transitions and charts',
+    'settings.languageRegion': 'Language & Direction (RTL / LTR)',
+    'settings.languageDesc': 'Switch interface language and automatically mirror layout direction',
+    'settings.languageLabel': 'Display Language',
+    'settings.directionHint': 'Layout direction',
+    'settings.notifications': 'Notifications',
+    'settings.notificationsDesc': 'Manage how you receive alerts and activity digests',
+    'settings.account': 'Account',
+    'settings.accountDesc': 'Your profile details and role',
+    'settings.mfa': 'Two-Factor Authentication (2FA)',
+    'settings.mfaDesc': 'Protect your account with a TOTP authenticator app',
+    'settings.sessions': 'Active Sessions',
+    'settings.sessionsDesc': 'Devices authenticated with your session family',
+    'settings.revokeOthers': 'Sign Out Other Devices',
+    'settings.saveButton': 'Save Settings',
+    'settings.saved': '✓ Saved',
+
+    // Knowledge Base
+    'kb.title': 'Company Knowledge Base',
+    'kb.subtitle': 'Create role-scoped document collections for grounded AI Chatbot answers.',
+    'kb.newCollection': 'New Collection',
+    'kb.collections': 'Document Collections',
+    'kb.uploadDocuments': 'Upload Documents',
+    'kb.accessControl': 'Role-Based Access Control',
+  },
+  ar: {
+    // Navigation & Shell
+    'TaskTune AI': 'تاسك تيون AI',
+    'Dashboard': 'لوحة التحكم',
+    'My Tasks': 'مهامي',
+    'Executive Dashboard': 'لوحة الإدارة التنفيذية',
+    'HR Dashboard': 'لوحة الموارد البشرية',
+    'Admin Dashboard': 'لوحة المشرف',
+    'Users Management': 'إدارة المستخدمين',
+    'Tasks Management': 'إدارة المهام',
+    'Projects': 'المشاريع',
+    'My Evaluations': 'تقييماتي',
+    'Reports': 'التقارير',
+    'AI Reports': 'تقارير الذكاء الاصطناعي',
+    'Communication Center': 'مركز التواصل',
+    'Role Matrix': 'مصفوفة الصلاحيات',
+    'AI Control Panel': 'لوحة تحكم الذكاء الاصطناعي',
+    'Audit Logs': 'سجلات التدقيق',
+    'Billing & Usage': 'الفوترة والاستخدام',
+    'Security Center': 'مركز الأمان والحماية',
+    'Org Directory': 'دليل المؤسسة',
+    'Knowledge Base': 'قاعدة المعرفة',
+    'Notifications': 'الإشعارات',
+    'Settings': 'الإعدادات',
+    'Logout': 'تسجيل الخروج',
+    'Search tasks, projects, users...': 'ابحث في المهام، المشاريع، المستخدمين...',
+    'Platform Owner Console': 'وحدة تحكم مالك المنصة',
+
+    // Common actions
+    'common.save': 'حفظ',
+    'common.cancel': 'إلغاء',
+    'common.create': 'إنشاء',
+    'common.edit': 'تعديل',
+    'common.delete': 'حذف',
+    'common.refresh': 'تحديث',
+    'common.close': 'إغلاق',
+    'common.loading': 'جاري التحميل...',
+    'common.noData': 'لا توجد بيانات متاحة',
+
+    // Settings
+    'settings.appearance': 'المظهر والسمات',
+    'settings.appearanceDesc': 'اختر مجموعة ألوان متكاملة وكثافة العرض وحجم الخط المفضل لديك.',
+    'settings.themeCollection': 'مجموعة الألوان',
+    'settings.density': 'كثافة الواجهة',
+    'settings.fontScale': 'حجم النص',
+    'settings.reducedMotion': 'تقليل الحركة',
+    'settings.reducedMotionDesc': 'تقليل التأثيرات الحركية في القوائم والرسوم البيانية',
+    'settings.languageRegion': 'اللغة والاتجاه (RTL / LTR)',
+    'settings.languageDesc': 'تبديل لغة الواجهة وعكس اتجاه التخطيط تلقائياً',
+    'settings.languageLabel': 'لغة العرض',
+    'settings.directionHint': 'اتجاه الواجهة',
+    'settings.notifications': 'الإشعارات',
+    'settings.notificationsDesc': 'إدارة تنبيهات البريد الإلكتروني والنظام',
+    'settings.account': 'الحساب',
+    'settings.accountDesc': 'بيانات حسابك ودورك الوظيفي',
+    'settings.mfa': 'المصادقة الثنائية (2FA)',
+    'settings.mfaDesc': 'حماية حسابك عبر تطبيق رموز التحقق TOTP',
+    'settings.sessions': 'الجلسات النشطة',
+    'settings.sessionsDesc': 'الأجهزة المسجل دخولها حالياً',
+    'settings.revokeOthers': 'إنهاء الجلسات الأخرى',
+    'settings.saveButton': 'حفظ الإعدادات',
+    'settings.saved': '✓ تم الحفظ',
+
+    // Knowledge Base
+    'kb.title': 'قاعدة معرفة الشركة',
+    'kb.subtitle': 'أنشئ مجموعات مستندات بصلاحيات مخصصة لإجابات المساعد الذكي.',
+    'kb.newCollection': 'مجموعة جديدة',
+    'kb.collections': 'مجموعات المستندات',
+    'kb.uploadDocuments': 'رفع المستندات',
+    'kb.accessControl': 'صلاحيات الوصول حسب الدور والقسم',
+  },
+  fr: {
+    'Dashboard': 'Tableau de bord',
+    'Tasks Management': 'Gestion des tâches',
+    'Projects': 'Projets',
+    'Reports': 'Rapports',
+    'Knowledge Base': 'Base de connaissances',
+    'Security Center': 'Centre de sécurité',
+    'Settings': 'Paramètres',
+    'Logout': 'Déconnexion',
+    'settings.saveButton': 'Enregistrer',
+  },
+  de: {
+    'Dashboard': 'Dashboard',
+    'Tasks Management': 'Aufgabenverwaltung',
+    'Projects': 'Projekte',
+    'Reports': 'Berichte',
+    'Knowledge Base': 'Wissensdatenbank',
+    'Security Center': 'Sicherheitszentrum',
+    'Settings': 'Einstellungen',
+    'Logout': 'Abmelden',
+    'settings.saveButton': 'Einstellungen speichern',
+  },
+  es: {
+    'Dashboard': 'Panel',
+    'Tasks Management': 'Gestión de tareas',
+    'Projects': 'Proyectos',
+    'Reports': 'Informes',
+    'Knowledge Base': 'Base de conocimiento',
+    'Security Center': 'Centro de seguridad',
+    'Settings': 'Configuración',
+    'Logout': 'Cerrar sesión',
+    'settings.saveButton': 'Guardar ajustes',
+  },
+};
+
+export function getLanguageDirection(languageCode) {
+  const code = String(languageCode || 'en').toLowerCase().split('-')[0];
+  return code === 'ar' ? 'rtl' : 'ltr';
+}
+
+export function translate(languageCode, key, fallback) {
+  const code = String(languageCode || 'en').toLowerCase().split('-')[0];
+  return (
+    TRANSLATIONS[code]?.[key] ??
+    TRANSLATIONS.en?.[key] ??
+    fallback ??
+    key
+  );
+}

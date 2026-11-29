@@ -5,15 +5,18 @@ import { Card, Badge, ProgressBar, Button } from '../../components/ui';
 import { taskService } from '../../services/taskService';
 import { commentService } from '../../services/commentService';
 import { attachmentService } from '../../services/attachmentService';
+import { useAuth } from '../../contexts/AuthContext';
+import { TASK_STATUS_LABELS, TASK_PRIORITY_LABELS } from '../../constants/enums';
 import {
-  CheckCircle, Circle, Brain, Paperclip, MessageSquare, Clock,
+  CheckCircle, Circle, Brain, Paperclip, MessageSquare,
   ArrowLeft, Upload, Download, Sparkles, Loader2, AlertTriangle,
-  Target, ListChecks, Timer, BookOpen, ShieldAlert, Trophy,
-  ChevronDown, ChevronUp, RefreshCw
+  ListChecks,
+  RefreshCw, Trash2, GitBranch, Plus, Edit3
 } from 'lucide-react';
+import TaskAiBlueprintEditor, { normalizeBlueprintData } from '../../components/ai/TaskAiBlueprintEditor';
 
-const TASK_STATUS_MAP = { 0: 'Not Started', 1: 'In Progress', 2: 'Completed', 3: 'In Review' };
-const TASK_PRIORITY_MAP = { 0: 'Low', 1: 'Medium', 2: 'High', 3: 'Critical' };
+const TASK_STATUS_MAP = TASK_STATUS_LABELS;
+const TASK_PRIORITY_MAP = TASK_PRIORITY_LABELS;
 const SUBTASK_STATUS_MAP = { 0: false, 1: false, 2: true }; // 2 = done
 
 function formatTimeAgo(date) {
@@ -29,31 +32,18 @@ function formatTimeAgo(date) {
   return date.toLocaleDateString();
 }
 
-/* ── Collapsible Section wrapper ──────────────────────────────────── */
-function GuidanceSection({ icon: Icon, title, children, defaultOpen = true }) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <div className="border border-border/40 rounded-lg overflow-hidden">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-3 py-2.5 bg-surface-hover/50 hover:bg-surface-hover transition-colors"
-      >
-        <span className="flex items-center gap-2 text-sm font-medium text-white">
-          {Icon && <Icon size={15} className="text-orange" />}
-          {title}
-        </span>
-        {open ? <ChevronUp size={14} className="text-text-muted" /> : <ChevronDown size={14} className="text-text-muted" />}
-      </button>
-      {open && <div className="px-3 py-3 text-sm text-text-secondary space-y-2">{children}</div>}
-    </div>
-  );
-}
-
 export default function TaskDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canManageStructure = ['Supervisor', 'Manager', 'CEO', 'Admin'].includes(user?.role);
   const [task, setTask] = useState(null);
   const [subtasks, setSubtasks] = useState([]);
+  const [newSubtask, setNewSubtask] = useState('');
+  const [dependencies, setDependencies] = useState({ prerequisites: [], dependents: [] });
+  const [availableTasks, setAvailableTasks] = useState([]);
+  const [selectedDepTaskId, setSelectedDepTaskId] = useState('');
+  const [depError, setDepError] = useState('');
   const [progressHistory, setProgressHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [comments, setComments] = useState([]);
@@ -64,6 +54,8 @@ export default function TaskDetails() {
 
   // ── AI Guidance state ──
   const [guidance, setGuidance] = useState(null);
+  const [editingGuidance, setEditingGuidance] = useState(false);
+  const [savingGuidance, setSavingGuidance] = useState(false);
   const [guidanceLoading, setGuidanceLoading] = useState(false);
   const [guidanceError, setGuidanceError] = useState('');
 
@@ -71,12 +63,13 @@ export default function TaskDetails() {
     const fetchData = async () => {
       if (!id) return;
       try {
-        const [taskRes, subtaskRes, progressRes, commentsRes, attachmentsRes] = await Promise.all([
+        const [taskRes, subtaskRes, progressRes, commentsRes, attachmentsRes, depRes] = await Promise.all([
           taskService.getTask(id),
           taskService.getSubtasks(id),
           taskService.getProgress(id).catch(() => ({ data: [] })),
           commentService.getComments(id).catch(() => ({ data: [] })),
-          attachmentService.getAttachments(id).catch(() => ({ data: [] }))
+          attachmentService.getAttachments(id).catch(() => ({ data: [] })),
+          taskService.getDependencies(id).catch(() => ({ data: { prerequisites: [], dependents: [] } })),
         ]);
         const t = taskRes?.data;
         if (t) {
@@ -104,19 +97,37 @@ export default function TaskDetails() {
         }));
         setSubtasks(subItems || []);
 
-        const history = Array.isArray(progressRes?.data) ? progressRes.data : [];
+        const history = Array.isArray(progressRes?.data) ? progressRes.data : progressRes?.data?.items || [];
         setProgressHistory(history);
 
-        const cmts = Array.isArray(commentsRes?.data) ? commentsRes.data : [];
+        const cmts = Array.isArray(commentsRes?.data) ? commentsRes.data : commentsRes?.data?.items || [];
         setComments(cmts);
 
-        const atts = Array.isArray(attachmentsRes?.data) ? attachmentsRes.data : [];
+        const atts = Array.isArray(attachmentsRes?.data) ? attachmentsRes.data : attachmentsRes?.data?.items || [];
         setAttachments(atts);
+
+        setDependencies({
+          prerequisites: depRes?.data?.prerequisites || depRes?.data?.items || [],
+          dependents: depRes?.data?.dependents || [],
+        });
+
+        if (canManageStructure) {
+          try {
+            const allRes = await taskService.getTasks(1, 50);
+            const allItems = allRes?.data?.items || allRes?.data || [];
+            setAvailableTasks(allItems.filter((item) => (item.taskId ?? item.id) !== Number(id)));
+          } catch {
+            setAvailableTasks([]);
+          }
+        }
 
         // Fetch any previously cached guidance
         try {
           const guidanceRes = await taskService.getGuidance(id);
-          if (guidanceRes?.data) setGuidance(guidanceRes.data);
+          const g = guidanceRes?.data;
+          if (g && (g.guidance_text || g.guidanceText || (g.suggested_subtasks?.length ?? 0) > 0 || (g.suggestedSubtasks?.length ?? 0) > 0)) {
+            setGuidance(g);
+          }
         } catch { /* no cached guidance — that's fine */ }
       } catch (err) {
         console.error('Failed to load task:', err);
@@ -125,7 +136,105 @@ export default function TaskDetails() {
       }
     };
     fetchData();
-  }, [id]);
+  }, [id, canManageStructure]);
+
+  const reloadSubtasks = async () => {
+    const subtaskRes = await taskService.getSubtasks(id);
+    const subItems = (subtaskRes?.data?.items || subtaskRes?.data || []).map(s => ({
+      id: s.subtaskId ?? s.id,
+      text: s.subtaskName ?? s.text,
+      done: SUBTASK_STATUS_MAP[s.status] ?? (s.status === 2)
+    }));
+    setSubtasks(subItems);
+  };
+
+  const handleToggleSubtask = async (subId) => {
+    try {
+      await taskService.toggleSubtask(id, subId);
+      await reloadSubtasks();
+    } catch (err) {
+      console.error('Failed to toggle subtask:', err);
+    }
+  };
+
+  const handleAddSubtask = async () => {
+    if (!newSubtask.trim()) return;
+    try {
+      await taskService.createSubtask(id, { subtaskName: newSubtask.trim() });
+      setNewSubtask('');
+      await reloadSubtasks();
+    } catch (err) {
+      console.error('Failed to add subtask:', err);
+    }
+  };
+
+  const handleDeleteSubtask = async (subId) => {
+    try {
+      await taskService.deleteSubtask(id, subId);
+      await reloadSubtasks();
+    } catch (err) {
+      console.error('Failed to delete subtask:', err);
+    }
+  };
+
+  const handleAddDependency = async () => {
+    if (!selectedDepTaskId) return;
+    setDepError('');
+    try {
+      await taskService.addDependency(id, { dependsOnTaskId: Number(selectedDepTaskId), dependencyType: 0 });
+      setSelectedDepTaskId('');
+      const depRes = await taskService.getDependencies(id);
+      setDependencies({
+        prerequisites: depRes?.data?.prerequisites || depRes?.data?.items || [],
+        dependents: depRes?.data?.dependents || [],
+      });
+    } catch (err) {
+      setDepError(err.response?.data?.message || 'Unable to add task dependency.');
+    }
+  };
+
+  const handleRemoveDependency = async (dependencyId) => {
+    setDepError('');
+    try {
+      await taskService.removeDependency(id, dependencyId);
+      const depRes = await taskService.getDependencies(id);
+      setDependencies({
+        prerequisites: depRes?.data?.prerequisites || depRes?.data?.items || [],
+        dependents: depRes?.data?.dependents || [],
+      });
+    } catch (err) {
+      setDepError(err.response?.data?.message || 'Unable to remove dependency.');
+    }
+  };
+
+  const handleDownloadAttachment = async (att) => {
+    const attachmentId = att.attachmentId ?? att.id;
+    try {
+      const response = await attachmentService.downloadAttachment(id, attachmentId);
+      const blob = new Blob([response.data]);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = att.fileName ?? att.name ?? `attachment-${attachmentId}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Download failed:', err);
+    }
+  };
+
+  const handleDeleteAttachment = async (att) => {
+    const attachmentId = att.attachmentId ?? att.id;
+    try {
+      await attachmentService.deleteAttachment(id, attachmentId);
+      const res = await attachmentService.getAttachments(id);
+      setAttachments(Array.isArray(res?.data) ? res.data : res?.data?.items || []);
+    } catch (err) {
+      console.error('Delete attachment failed:', err);
+    }
+  };
 
   // ── Generate Guidance handler ──
   const handleGenerateGuidance = async () => {
@@ -147,6 +256,34 @@ export default function TaskDetails() {
       );
     } finally {
       setGuidanceLoading(false);
+    }
+  };
+
+  const handleSaveGuidance = async (nextBlueprint) => {
+    setSavingGuidance(true);
+    setGuidanceError('');
+    try {
+      const normalized = normalizeBlueprintData(nextBlueprint);
+      const { data } = await taskService.saveGuidance(id, normalized);
+      setGuidance(normalizeBlueprintData(data));
+      setEditingGuidance(false);
+      if (normalized.definition_of_done) {
+        setTask((prev) => (prev ? { ...prev, definitionOfDone: normalized.definition_of_done } : prev));
+      }
+    } catch (err) {
+      setGuidanceError(err?.response?.data?.message || 'Unable to save task guidance changes.');
+    } finally {
+      setSavingGuidance(false);
+    }
+  };
+
+  const handleQuickAddSubtaskFromBlueprint = async (text) => {
+    if (!text?.trim()) return;
+    try {
+      await taskService.createSubtask(id, { subtaskName: text.trim() });
+      await reloadSubtasks();
+    } catch (err) {
+      console.error('Failed to add subtask from blueprint:', err);
     }
   };
 
@@ -174,8 +311,6 @@ export default function TaskDetails() {
 
   const statusVariant = { 'Completed': 'success', 'In Progress': 'orange', 'In Review': 'info', 'Not Started': 'default' };
   const priorityVariant = { High: 'danger', Medium: 'warning', Low: 'default' };
-
-  const PRIORITY_COLORS = { high: 'text-red-400', medium: 'text-yellow-400', low: 'text-green-400' };
 
   return (
     <AppLayout title="Task Details">
@@ -246,38 +381,139 @@ export default function TaskDetails() {
             ) : (
               <div className="space-y-2">
                 {subtasks.map(st => (
-                  <div key={st.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-hover">
-                    {st.done ? <CheckCircle size={18} className="text-success shrink-0" /> : <Circle size={18} className="text-text-muted shrink-0" />}
-                    <span className={`text-sm ${st.done ? 'text-text-muted line-through' : 'text-white'}`}>{st.text}</span>
+                  <div key={st.id} className="flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-surface-hover">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSubtask(st.id)}
+                      className="flex items-center gap-3 text-left flex-1 min-w-0"
+                    >
+                      {st.done ? <CheckCircle size={18} className="text-success shrink-0" /> : <Circle size={18} className="text-text-muted shrink-0" />}
+                      <span className={`text-sm truncate ${st.done ? 'text-text-muted line-through' : 'text-white'}`}>{st.text}</span>
+                    </button>
+                    {canManageStructure && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSubtask(st.id)}
+                        aria-label={`Delete subtask ${st.text}`}
+                        className="p-1 text-text-muted hover:text-danger"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
                   </div>
                 ))}
+              </div>
+            )}
+            {canManageStructure && (
+              <div className="mt-3 flex gap-2">
+                <input
+                  value={newSubtask}
+                  onChange={(e) => setNewSubtask(e.target.value)}
+                  placeholder="Add subtask..."
+                  className="flex-1 bg-bg border border-border rounded-lg px-3 py-1.5 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-orange"
+                />
+                <Button onClick={handleAddSubtask} className="px-3 py-1.5">
+                  <span className="flex items-center gap-1"><Plus size={14} /> Add</span>
+                </Button>
+              </div>
+            )}
+          </Card>
+
+          {/* Dependencies */}
+          <Card>
+            <div className="flex items-center gap-2 mb-3">
+              <GitBranch size={16} className="text-orange" />
+              <h3 className="text-base font-semibold text-white">Task Dependencies</h3>
+            </div>
+            {depError && <p className="text-xs text-danger mb-2">{depError}</p>}
+            <div className="space-y-2 mb-3">
+              {dependencies.prerequisites.length === 0 ? (
+                <p className="text-sm text-text-muted">No prerequisite dependencies.</p>
+              ) : (
+                dependencies.prerequisites.map((dep) => (
+                  <div key={dep.dependencyId} className="flex items-center justify-between p-2 bg-bg rounded-lg border border-border/40 text-sm">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/tasks/${dep.dependsOnTaskId}`)}
+                      className="text-white hover:text-orange text-left truncate"
+                    >
+                      Depends on: {dep.dependsOnTaskName} ({TASK_STATUS_MAP[dep.dependsOnStatus] || 'Pending'})
+                    </button>
+                    {canManageStructure && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDependency(dep.dependencyId)}
+                        aria-label="Remove dependency"
+                        className="text-text-muted hover:text-danger ml-2 shrink-0"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+              {dependencies.dependents.length > 0 && (
+                <div className="pt-2 space-y-1">
+                  <p className="text-xs text-text-muted uppercase">Blocks</p>
+                  {dependencies.dependents.map((blk) => (
+                    <div key={blk.dependencyId} className="text-xs text-text-secondary p-2 bg-bg/60 rounded-lg">
+                      Blocks task #{blk.taskId}: {blk.blockedTaskName}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {canManageStructure && availableTasks.length > 0 && (
+              <div className="flex gap-2">
+                <select
+                  value={selectedDepTaskId}
+                  onChange={(e) => setSelectedDepTaskId(e.target.value)}
+                  className="flex-1 bg-bg border border-border rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-orange"
+                >
+                  <option value="">Select prerequisite task...</option>
+                  {availableTasks.map((tItem) => (
+                    <option key={tItem.taskId ?? tItem.id} value={tItem.taskId ?? tItem.id}>
+                      {tItem.taskName ?? tItem.name}
+                    </option>
+                  ))}
+                </select>
+                <Button onClick={handleAddDependency} className="px-3 py-1.5">Link</Button>
               </div>
             )}
           </Card>
 
           {/* ═══════════════ AI Guidance (full-width, main area) ═══════════════ */}
           <Card>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2">
                 <Brain size={20} className="text-orange" />
-                <h3 className="text-lg font-semibold text-white">AI Task Guidance</h3>
+                <h3 className="text-lg font-semibold text-text-primary">AI Task Blueprint</h3>
               </div>
-              <button
-                id="generate-guidance-btn"
-                onClick={handleGenerateGuidance}
-                disabled={guidanceLoading}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all
-                  bg-gradient-to-r from-orange to-orange/80 text-white hover:shadow-lg hover:shadow-orange/25
-                  disabled:opacity-60 disabled:cursor-not-allowed active:scale-95"
-              >
-                {guidanceLoading ? (
-                  <><Loader2 size={16} className="animate-spin" /> Generating…</>
-                ) : guidance ? (
-                  <><RefreshCw size={15} /> Regenerate</>
-                ) : (
-                  <><Sparkles size={15} /> Generate Guidance</>
+              <div className="flex items-center gap-2">
+                {guidance && !guidanceLoading && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingGuidance((prev) => !prev)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-bg border border-border text-text-secondary hover:text-text-primary hover:border-orange transition-colors"
+                  >
+                    <Edit3 size={13} /> {editingGuidance ? 'Done Editing' : 'Edit Blueprint'}
+                  </button>
                 )}
-              </button>
+                <button
+                  id="generate-guidance-btn"
+                  onClick={handleGenerateGuidance}
+                  disabled={guidanceLoading}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all bg-orange text-white hover:bg-orange-hover disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {guidanceLoading ? (
+                    <><Loader2 size={16} className="animate-spin" /> Generating…</>
+                  ) : guidance ? (
+                    <><RefreshCw size={15} /> Regenerate</>
+                  ) : (
+                    <><Sparkles size={15} /> Generate Guidance</>
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* Loading state */}
@@ -318,135 +554,21 @@ export default function TaskDetails() {
               </div>
             )}
 
-            {/* ── Guidance Content ── */}
+            {/* ── Guidance Content (Editable Blueprint Cards) ── */}
             {guidance && !guidanceLoading && (
-              <div className="space-y-3">
-                {/* Guidance Text */}
-                {guidance.guidance_text && (
-                  <GuidanceSection icon={Target} title="Guidance Overview">
-                    <p className="leading-relaxed whitespace-pre-line">{guidance.guidance_text}</p>
-                  </GuidanceSection>
-                )}
-
-                {/* Suggested Steps */}
-                {guidance.suggested_subtasks?.length > 0 && (
-                  <GuidanceSection icon={ListChecks} title={`Suggested Steps (${guidance.suggested_subtasks.length})`}>
-                    <ol className="list-decimal list-inside space-y-1.5">
-                      {guidance.suggested_subtasks.map((step, i) => (
-                        <li key={i} className="leading-relaxed">{step}</li>
-                      ))}
-                    </ol>
-                  </GuidanceSection>
-                )}
-
-                {/* Task Breakdown */}
-                {guidance.task_breakdown?.length > 0 && (
-                  <GuidanceSection icon={ListChecks} title="Task Breakdown">
-                    <div className="space-y-3">
-                      {guidance.task_breakdown.map((area, i) => (
-                        <div key={i} className="p-2.5 bg-bg rounded-lg border border-border/30">
-                          <div className="flex items-center gap-2 mb-1.5">
-                            <span className="text-white font-medium text-sm">{i + 1}. {area.task}</span>
-                            <span className={`text-xs font-medium uppercase ${PRIORITY_COLORS[area.priority?.toLowerCase()] ?? 'text-text-muted'}`}>
-                              [{area.priority}]
-                            </span>
-                          </div>
-                          {area.subtasks?.length > 0 && (
-                            <ul className="ml-5 space-y-1">
-                              {area.subtasks.map((sub, j) => (
-                                <li key={j} className="flex items-start gap-2">
-                                  <Circle size={8} className="text-text-muted shrink-0 mt-1.5" />
-                                  <span>{sub}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </GuidanceSection>
-                )}
-
-                {/* Estimated Time */}
-                {guidance.estimated_time && (
-                  <GuidanceSection icon={Timer} title="Estimated Time">
-                    <p className="text-white font-medium">{guidance.estimated_time}</p>
-                  </GuidanceSection>
-                )}
-
-                {/* Resources */}
-                {guidance.resources?.length > 0 && (
-                  <GuidanceSection icon={BookOpen} title={`Resources (${guidance.resources.length})`} defaultOpen={false}>
-                    <ul className="space-y-1.5">
-                      {guidance.resources.map((res, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <span className="text-orange shrink-0">•</span>
-                          <span>{res}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </GuidanceSection>
-                )}
-
-                {/* Risk Factors */}
-                {guidance.risk_factors?.length > 0 && (
-                  <GuidanceSection icon={ShieldAlert} title={`Risk Factors (${guidance.risk_factors.length})`} defaultOpen={false}>
-                    <ul className="space-y-2">
-                      {guidance.risk_factors.map((risk, i) => (
-                        <li key={i} className="flex items-start gap-2 p-2 bg-red-500/5 border border-red-500/15 rounded-md">
-                          <AlertTriangle size={14} className="text-red-400 shrink-0 mt-0.5" />
-                          <span>{risk}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </GuidanceSection>
-                )}
-
-                {/* Success Criteria */}
-                {guidance.success_criteria && Object.keys(guidance.success_criteria).length > 0 && (
-                  <GuidanceSection icon={Trophy} title="Success Criteria" defaultOpen={false}>
-                    {guidance.success_criteria.deliverables?.length > 0 && (
-                      <div className="mb-3">
-                        <p className="text-white font-medium text-xs uppercase tracking-wide mb-1.5">Deliverables</p>
-                        <ul className="space-y-1">
-                          {guidance.success_criteria.deliverables.map((d, i) => (
-                            <li key={i} className="flex items-start gap-2">
-                              <CheckCircle size={13} className="text-green-400 shrink-0 mt-0.5" />
-                              <span>{d}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {guidance.success_criteria.quality_indicators?.length > 0 && (
-                      <div className="mb-3">
-                        <p className="text-white font-medium text-xs uppercase tracking-wide mb-1.5">Quality Indicators</p>
-                        <ul className="space-y-1">
-                          {guidance.success_criteria.quality_indicators.map((q, i) => (
-                            <li key={i} className="flex items-start gap-2">
-                              <Target size={13} className="text-blue-400 shrink-0 mt-0.5" />
-                              <span>{q}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {guidance.success_criteria.completion_checklist?.length > 0 && (
-                      <div>
-                        <p className="text-white font-medium text-xs uppercase tracking-wide mb-1.5">Completion Checklist</p>
-                        <ul className="space-y-1">
-                          {guidance.success_criteria.completion_checklist.map((c, i) => (
-                            <li key={i} className="flex items-start gap-2">
-                              <Circle size={13} className="text-text-muted shrink-0 mt-0.5" />
-                              <span>{c}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </GuidanceSection>
-                )}
-              </div>
+              <TaskAiBlueprintEditor
+                data={guidance}
+                editable={editingGuidance}
+                onChange={setGuidance}
+                onSave={handleSaveGuidance}
+                saving={savingGuidance}
+                onQuickCreateSubtask={canManageStructure ? handleQuickAddSubtaskFromBlueprint : undefined}
+                onApplyChecklistAsDod={async (dodText) => {
+                  const next = { ...normalizeBlueprintData(guidance), definition_of_done: dodText };
+                  setGuidance(next);
+                  await handleSaveGuidance(next);
+                }}
+              />
             )}
           </Card>
 
@@ -484,7 +606,9 @@ export default function TaskDetails() {
                     e.preventDefault();
                     commentService.addComment(id, newComment.trim()).then(() => {
                       setNewComment('');
-                      commentService.getComments(id).then((res) => setComments(Array.isArray(res?.data) ? res.data : []));
+                      commentService.getComments(id).then((res) =>
+                        setComments(Array.isArray(res?.data) ? res.data : res?.data?.items || [])
+                      );
                     });
                   }
                 }}
@@ -496,7 +620,9 @@ export default function TaskDetails() {
                   if (!newComment.trim()) return;
                   commentService.addComment(id, newComment.trim()).then(() => {
                     setNewComment('');
-                    commentService.getComments(id).then((res) => setComments(Array.isArray(res?.data) ? res.data : []));
+                    commentService.getComments(id).then((res) =>
+                      setComments(Array.isArray(res?.data) ? res.data : res?.data?.items || [])
+                    );
                   });
                 }}
               >
@@ -550,7 +676,7 @@ export default function TaskDetails() {
                   try {
                     await attachmentService.uploadAttachment(id, file);
                     const res = await attachmentService.getAttachments(id);
-                    setAttachments(Array.isArray(res?.data) ? res.data : []);
+                    setAttachments(Array.isArray(res?.data) ? res.data : res?.data?.items || []);
                   } catch (err) {
                     console.error('Upload failed:', err);
                   } finally {
@@ -565,13 +691,13 @@ export default function TaskDetails() {
                 <p className="text-sm text-text-muted">No attachments uploaded yet.</p>
               ) : (
                 attachments.map((att) => {
+                  const attachmentId = att.attachmentId ?? att.id;
                   const name = att.fileName ?? att.name ?? 'File';
                   const size = att.fileSize ?? att.size;
                   const sizeLabel = size ? (size < 1024 ? `${size} B` : size < 1048576 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1048576).toFixed(1)} MB`) : '';
                   const uploader = att.uploadedByName ?? att.userName ?? '';
-                  const url = att.fileUrl ?? att.url ?? att.downloadUrl;
                   return (
-                    <div key={att.attachmentId ?? att.id ?? name} className="flex items-center justify-between p-2 rounded-lg hover:bg-surface-hover group">
+                    <div key={attachmentId ?? name} className="flex items-center justify-between p-2 rounded-lg hover:bg-surface-hover group">
                       <div className="flex items-center gap-2 min-w-0">
                         <Paperclip size={14} className="text-text-muted shrink-0" />
                         <div className="min-w-0">
@@ -579,11 +705,28 @@ export default function TaskDetails() {
                           <p className="text-xs text-text-muted">{[sizeLabel, uploader].filter(Boolean).join(' · ')}</p>
                         </div>
                       </div>
-                      {url && (
-                        <a href={url} target="_blank" rel="noopener noreferrer" className="text-orange hover:text-orange/80 shrink-0">
-                          <Download size={14} />
-                        </a>
-                      )}
+                      <div className="flex items-center gap-2 shrink-0">
+                        {attachmentId && (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadAttachment(att)}
+                            aria-label={`Download ${name}`}
+                            className="text-orange hover:text-orange/80"
+                          >
+                            <Download size={14} />
+                          </button>
+                        )}
+                        {attachmentId && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAttachment(att)}
+                            aria-label={`Delete ${name}`}
+                            className="text-text-muted hover:text-danger"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })

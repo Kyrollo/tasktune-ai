@@ -6,9 +6,10 @@ import { dashboardService } from '../../services/dashboardService';
 import { taskService } from '../../services/taskService';
 import { userService } from '../../services/userService';
 import { Users, AlertTriangle, CheckCircle, Clock, Brain } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, LabelList, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { useChartTheme, ThemedTooltip } from '../../components/charts/ThemedCharts';
 
-const TASK_STATUS_MAP = { 0: 'Not Started', 1: 'In Progress', 2: 'In Review', 3: 'Completed' };
+const TASK_STATUS_MAP = { 0: 'Not Started', 1: 'In Progress', 2: 'Completed', 3: 'In Review' };
 const TASK_PRIORITY_MAP = { 0: 'Low', 1: 'Medium', 2: 'High', 3: 'Critical' };
 
 function mapTaskFromApi(t) {
@@ -52,6 +53,7 @@ function getAssigneeDisplayName(task, usersMap) {
 
 export default function SupervisorDashboard() {
   const navigate = useNavigate();
+  const chartTheme = useChartTheme();
   const [stats, setStats] = useState(null);
   const [teamMembers, setTeamMembers] = useState([]);
   const [usersMap, setUsersMap] = useState({});
@@ -136,7 +138,7 @@ export default function SupervisorDashboard() {
   );
   const overdueCount = stats?.overdueTasks ?? stats?.OverdueTasks ?? 0;
 
-  const inReview = tasks.filter(t => t.status === 'In Review' || t.statusByte === 2);
+  const inReview = tasks.filter(t => t.status === 'In Review' || t.statusByte === 3);
   const overdueTasks = tasks.filter(t => t.status === 'Overdue' || (new Date(t.dueDate) < new Date() && t.status !== 'Completed'));
   const teamTasks = tasks.filter(t => t.status !== 'Completed');
   const workloadData = Array.isArray(stats?.weeklyWorkload) ? stats.weeklyWorkload
@@ -215,15 +217,19 @@ export default function SupervisorDashboard() {
 
           {/* Workload Chart */}
           <Card>
-            <h3 className="text-lg font-semibold text-white mb-4">Team Workload</h3>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={workloadData}>
-                <XAxis dataKey="day" stroke="#6B7280" fontSize={12} />
-                <YAxis stroke="#6B7280" fontSize={12} />
-                <Tooltip contentStyle={{ background: '#111', border: '1px solid #1E1E1E', borderRadius: 8 }} />
-                <Bar dataKey="tasks" fill="#F97316" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <h3 className="text-lg font-semibold text-text-primary mb-4">Team Workload</h3>
+            <div dir="ltr">
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={workloadData} margin={{ top: 18, right: 8, left: -12, bottom: 4 }}>
+                  <XAxis dataKey="day" interval={0} stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                  <YAxis stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                  <Tooltip content={<ThemedTooltip valueSuffix=" tasks" />} />
+                  <Bar name="Tasks" dataKey="tasks" fill={chartTheme.orange} radius={[4, 4, 0, 0]}>
+                    <LabelList dataKey="tasks" position="top" fill={chartTheme.textPrimary} fontSize={11} />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </Card>
         </div>
 
@@ -258,8 +264,19 @@ export default function SupervisorDashboard() {
               <Brain size={18} className="text-orange" />
               <h3 className="text-base font-semibold text-white">AI Performance Summary</h3>
             </div>
-            <div className="p-3 bg-orange/5 border border-orange/20 rounded-lg">
-              <p className="text-sm text-text-secondary">AI performance analysis will appear here when an AI model is connected.</p>
+            <div className="p-3 bg-orange/5 border border-orange/20 rounded-lg space-y-2.5">
+              <p className="text-sm text-text-secondary">
+                {inReview.length > 0
+                  ? `${inReview.length} task(s) are awaiting review with ${overdueTasks.length} overdue item(s) across ${teamMembersCount} team members.`
+                  : `${teamTasks.length} active team task(s) are underway with ${overdueTasks.length} overdue item(s).`}
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate(inReview[0] ? `/supervisor/review/${inReview[0].id}` : '/reports')}
+                className="text-xs font-medium text-orange hover:underline"
+              >
+                {inReview[0] ? `Open AI Task Review (${inReview[0].name}) →` : 'Open Executive AI Reports →'}
+              </button>
             </div>
           </Card>
 

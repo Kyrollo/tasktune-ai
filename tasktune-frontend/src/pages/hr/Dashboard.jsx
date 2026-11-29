@@ -4,9 +4,11 @@ import { Card, StatCard, Badge } from '../../components/ui';
 import { dashboardService } from '../../services/dashboardService';
 import { communicationService } from '../../services/communicationService';
 import { Users, AlertTriangle, TrendingDown, Activity } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, LabelList, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { useChartTheme, ThemedTooltip } from '../../components/charts/ThemedCharts';
 
 export default function HRDashboard() {
+  const chartTheme = useChartTheme();
   const [stats, setStats] = useState(null);
   const [recentComms, setRecentComms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -68,16 +70,20 @@ export default function HRDashboard() {
         <div className="lg:col-span-2 space-y-4">
           {/* Engagement Chart */}
           <Card>
-            <h3 className="text-lg font-semibold text-white mb-4">Department Engagement</h3>
+            <h3 className="text-lg font-semibold text-text-primary mb-4">Department Engagement</h3>
             {engagementData?.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={engagementData}>
-                  <XAxis dataKey="dept" stroke="#6B7280" fontSize={12} />
-                  <YAxis stroke="#6B7280" fontSize={12} />
-                  <Tooltip contentStyle={{ background: '#111', border: '1px solid #1E1E1E', borderRadius: 8 }} />
-                  <Bar dataKey="avg" fill="#F97316" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <div dir="ltr">
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={engagementData} margin={{ top: 18, right: 8, left: -12, bottom: 4 }}>
+                    <XAxis dataKey="dept" interval={0} stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                    <YAxis stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                    <Tooltip content={<ThemedTooltip />} />
+                    <Bar name="Engagement" dataKey="avg" fill={chartTheme.orange} radius={[4, 4, 0, 0]}>
+                      <LabelList dataKey="avg" position="top" fill={chartTheme.textPrimary} fontSize={11} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             ) : (
               <div className="flex items-center justify-center h-[250px] text-text-muted text-sm">No engagement data available</div>
             )}

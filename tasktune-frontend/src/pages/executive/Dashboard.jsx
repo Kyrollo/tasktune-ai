@@ -5,12 +5,14 @@ import { dashboardService } from '../../services/dashboardService';
 import { projectService } from '../../services/projectService';
 import { userService } from '../../services/userService';
 import { TrendingUp, FolderKanban, AlertTriangle, Users, Brain } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Legend } from 'recharts';
+import { BarChart, Bar, LabelList, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Legend } from 'recharts';
+import { useChartTheme, ThemedTooltip, ThemedLegend } from '../../components/charts/ThemedCharts';
 
 const STATUS_MAP = { 0: 'Planning', 1: 'Active', 2: 'Completed' };
 const ROLE_NAMES = { 0: 'Employee', 1: 'Supervisor', 2: 'Manager', 3: 'HR', 4: 'CEO', 5: 'Admin' };
 
 export default function ExecutiveDashboard() {
+  const chartTheme = useChartTheme();
   const [stats, setStats] = useState(null);
   const [projects, setProjects] = useState([]);
   const [usersMap, setUsersMap] = useState({});
@@ -125,16 +127,20 @@ export default function ExecutiveDashboard() {
         <div className="lg:col-span-2 space-y-4">
           {/* Dept Performance */}
           <Card>
-            <h3 className="text-lg font-semibold text-white mb-4">Department Performance</h3>
+            <h3 className="text-lg font-semibold text-text-primary mb-4">Department Performance</h3>
             {deptPerformanceData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={deptPerformanceData}>
-                  <XAxis dataKey="dept" stroke="#6B7280" fontSize={12} />
-                  <YAxis stroke="#6B7280" fontSize={12} domain={[0, 100]} />
-                  <Tooltip contentStyle={{ background: '#111', border: '1px solid #1E1E1E', borderRadius: 8 }} />
-                  <Bar dataKey="score" fill="#F97316" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <div dir="ltr">
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={deptPerformanceData} margin={{ top: 18, right: 8, left: -12, bottom: 4 }}>
+                    <XAxis dataKey="dept" interval={0} stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                    <YAxis stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} domain={[0, 100]} />
+                    <Tooltip content={<ThemedTooltip valueSuffix="%" />} />
+                    <Bar name="Score" dataKey="score" fill={chartTheme.orange} radius={[4, 4, 0, 0]}>
+                      <LabelList dataKey="score" position="top" fill={chartTheme.textPrimary} fontSize={11} formatter={(v) => `${v}%`} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             ) : (
               <div className="h-[250px] flex items-center justify-center text-text-muted text-sm">No data available</div>
             )}
@@ -142,19 +148,21 @@ export default function ExecutiveDashboard() {
 
           {/* Trend Lines */}
           <Card>
-            <h3 className="text-lg font-semibold text-white mb-4">Performance Trend</h3>
+            <h3 className="text-lg font-semibold text-text-primary mb-4">Performance Trend</h3>
             {performanceTrendData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250}>
-                <LineChart data={performanceTrendData}>
-                  <XAxis dataKey="month" stroke="#6B7280" fontSize={12} />
-                  <YAxis stroke="#6B7280" fontSize={12} domain={[40, 100]} />
-                  <Tooltip contentStyle={{ background: '#111', border: '1px solid #1E1E1E', borderRadius: 8 }} />
-                  <Legend />
-                  <Line type="monotone" dataKey="overall" stroke="#F97316" strokeWidth={2} name="Overall" />
-                  <Line type="monotone" dataKey="quality" stroke="#22C55E" strokeWidth={2} name="Quality" />
-                  <Line type="monotone" dataKey="timeliness" stroke="#3B82F6" strokeWidth={2} name="Timeliness" />
-                </LineChart>
-              </ResponsiveContainer>
+              <div dir="ltr">
+                <ResponsiveContainer width="100%" height={250}>
+                  <LineChart data={performanceTrendData}>
+                    <XAxis dataKey="month" interval={0} stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                    <YAxis stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} domain={[40, 100]} />
+                    <Tooltip content={<ThemedTooltip valueSuffix="%" />} />
+                    <Legend content={<ThemedLegend />} />
+                    <Line type="monotone" dataKey="overall" stroke={chartTheme.orange} strokeWidth={2} name="Overall" />
+                    <Line type="monotone" dataKey="quality" stroke={chartTheme.success} strokeWidth={2} name="Quality" />
+                    <Line type="monotone" dataKey="timeliness" stroke={chartTheme.info} strokeWidth={2} name="Timeliness" />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             ) : (
               <div className="h-[250px] flex items-center justify-center text-text-muted text-sm">No data available</div>
             )}
@@ -192,15 +200,17 @@ export default function ExecutiveDashboard() {
         <div className="space-y-4">
           {/* Project Distribution */}
           <Card>
-            <h3 className="text-base font-semibold text-white mb-3">Project Distribution</h3>
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={projectStatusData} dataKey="value" cx="50%" cy="50%" innerRadius={40} outerRadius={70} paddingAngle={5}>
-                  {projectStatusData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                </Pie>
-                <Tooltip contentStyle={{ background: '#111', border: '1px solid #1E1E1E', borderRadius: 8 }} />
-              </PieChart>
-            </ResponsiveContainer>
+            <h3 className="text-base font-semibold text-text-primary mb-3">Project Distribution</h3>
+            <div dir="ltr">
+              <ResponsiveContainer width="100%" height={180}>
+                <PieChart>
+                  <Pie data={projectStatusData} dataKey="value" cx="50%" cy="50%" innerRadius={40} outerRadius={70} paddingAngle={5}>
+                    {projectStatusData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                  </Pie>
+                  <Tooltip content={<ThemedTooltip valueSuffix=" projects" />} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
             <div className="flex flex-wrap gap-3 mt-2">
               {projectStatusData.map(d => (
                 <div key={d.name} className="flex items-center gap-1.5">

@@ -10,11 +10,17 @@ import {
   LineChart as LineChartIcon,
 } from 'lucide-react';
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  BarChart, Bar, LabelList, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, RadarChart, Radar, PolarGrid,
-  PolarAngleAxis, PolarRadiusAxis, LineChart, Line, Legend,
+  PolarAngleAxis, PolarRadiusAxis, Legend,
   AreaChart, Area,
 } from 'recharts';
+import {
+  useChartTheme,
+  ThemedTooltip,
+  ThemedLegend,
+  buildReportChartSets,
+} from '../../components/charts/ThemedCharts';
 
 const reportTypes = [
   { value: 'performance', label: 'Performance Report' },
@@ -87,64 +93,8 @@ function determineBestCharts(report) {
   return charts;
 }
 
-/* ── Build chart-specific data ── */
-function buildChartData(report) {
-  const empSummary = report?.employees_summary || [];
-  const chartData = report?.chart_data || [];
-
-  // Bar chart data
-  const barData = chartData.length > 0
-    ? chartData
-    : empSummary.map(e => ({
-        dept: e.employee_name?.split(' ')[0] || 'Unknown',
-        score: e.avg_completion || 0,
-        tasks: e.total_tasks || 0,
-        late: e.late_tasks || 0,
-      }));
-
-  // Pie chart - task distribution by employee
-  const pieData = empSummary.map(e => ({
-    name: e.employee_name?.split(' ')[0] || 'Unknown',
-    value: e.total_tasks || 0,
-  }));
-
-  // Status pie chart
-  const statusCounts = {};
-  empSummary.forEach(e => {
-    if (e.at_risk) {
-      statusCounts['At Risk'] = (statusCounts['At Risk'] || 0) + 1;
-    } else {
-      statusCounts['On Track'] = (statusCounts['On Track'] || 0) + 1;
-    }
-  });
-  const statusPieData = Object.entries(statusCounts).map(([name, value]) => ({ name, value }));
-
-  // Radar data
-  const radarData = empSummary.slice(0, 8).map(e => ({
-    name: e.employee_name?.split(' ')[0] || 'Unknown',
-    completion: e.avg_completion || 0,
-    onTime: e.total_tasks > 0 ? Math.round((e.on_time_tasks / e.total_tasks) * 100) : 0,
-    tasks: e.total_tasks || 0,
-  }));
-
-  // Area/Line data (completion over employees)
-  const areaData = empSummary.map(e => ({
-    name: e.employee_name?.split(' ')[0] || 'Unknown',
-    completion: e.avg_completion || 0,
-    onTimePct: e.total_tasks > 0 ? Math.round((e.on_time_tasks / e.total_tasks) * 100) : 0,
-    latePct: e.total_tasks > 0 ? Math.round((e.late_tasks / e.total_tasks) * 100) : 0,
-  }));
-
-  return { barData, pieData, statusPieData, radarData, areaData };
-}
-
-/* ── Tooltip style shared across charts ── */
-const tooltipStyle = {
-  background: '#1F2937', border: '1px solid #374151',
-  borderRadius: 10, fontSize: 12, boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
-};
-
 export default function Reports() {
+  const chartTheme = useChartTheme();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [type, setType] = useState('performance');
@@ -266,9 +216,10 @@ export default function Reports() {
       element.style.overflow = 'visible';
       element.style.maxHeight = 'none';
 
+      const bgFromTheme = getComputedStyle(document.documentElement).getPropertyValue('--color-bg')?.trim();
       const canvas = await html2canvas(element, {
         scale: 2,
-        backgroundColor: document.documentElement.getAttribute('data-theme') === 'light' ? '#F5F5F5' : '#0a0a0f',
+        backgroundColor: bgFromTheme || '#0A0A0A',
         useCORS: true,
         logging: false,
         allowTaint: true,
@@ -322,7 +273,7 @@ export default function Reports() {
 
   // Build adaptive chart data
   const bestCharts = currentReport ? determineBestCharts(currentReport) : [];
-  const chartDataSets = currentReport ? buildChartData(currentReport) : {};
+  const chartDataSets = currentReport ? buildReportChartSets(currentReport) : {};
 
   // Report type title
   const reportTypeLabel = reportTypes.find(r => r.value === (currentReport?.report_type || type))?.label || 'Report';
@@ -521,23 +472,40 @@ export default function Reports() {
                         {type === 'department' ? 'Department Performance' : type === 'project' ? 'Project Completion' : 'Employee Performance'}
                       </h4>
                     </div>
-                    <ResponsiveContainer width="100%" height={220}>
-                      <BarChart data={chartDataSets.barData}>
-                        <XAxis dataKey="dept" stroke="#4B5563" fontSize={11} tickLine={false} axisLine={false} />
-                        <YAxis stroke="#4B5563" fontSize={11} tickLine={false} axisLine={false} />
-                        <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(249,115,22,0.05)' }} />
-                        <Bar dataKey="score" fill="url(#barGradient)" radius={[6, 6, 0, 0]} />
-                        {chartDataSets.barData[0]?.late !== undefined && (
-                          <Bar dataKey="late" fill="#EF4444" radius={[6, 6, 0, 0]} opacity={0.7} />
-                        )}
-                        <defs>
-                          <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#F97316" />
-                            <stop offset="100%" stopColor="#F59E0B" />
-                          </linearGradient>
-                        </defs>
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <div dir="ltr">
+                      <ResponsiveContainer width="100%" height={240}>
+                        <BarChart data={chartDataSets.barData} margin={{ top: 20, right: 12, left: -12, bottom: 8 }}>
+                          <XAxis
+                            dataKey="dept"
+                            interval={0}
+                            stroke={chartTheme.textSecondary}
+                            tick={{ fill: chartTheme.textSecondary, fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <YAxis
+                            domain={[0, 100]}
+                            stroke={chartTheme.textSecondary}
+                            tick={{ fill: chartTheme.textSecondary, fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <Tooltip content={<ThemedTooltip valueSuffix="%" />} cursor={{ fill: 'rgba(249,115,22,0.06)' }} />
+                          <Bar name="Completion %" dataKey="score" fill="url(#barGradient)" radius={[6, 6, 0, 0]} maxBarSize={42}>
+                            <LabelList dataKey="score" position="top" fill={chartTheme.textPrimary} fontSize={11} formatter={(v) => `${v}%`} />
+                          </Bar>
+                          {chartDataSets.barData[0]?.late !== undefined && (
+                            <Bar name="Late Tasks" dataKey="late" fill={chartTheme.danger} radius={[6, 6, 0, 0]} opacity={0.8} maxBarSize={24} />
+                          )}
+                          <defs>
+                            <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor={chartTheme.orange} />
+                              <stop offset="100%" stopColor="#F59E0B" />
+                            </linearGradient>
+                          </defs>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
                   </Card>
                 )}
 
@@ -548,27 +516,29 @@ export default function Reports() {
                       <Activity size={16} className="text-info" />
                       <h4 className="text-sm font-semibold text-text-primary">Task Distribution</h4>
                     </div>
-                    <ResponsiveContainer width="100%" height={220}>
-                      <PieChart>
-                        <Pie
-                          data={chartDataSets.pieData}
-                          cx="50%" cy="50%"
-                          innerRadius={50} outerRadius={80}
-                          paddingAngle={4}
-                          dataKey="value"
-                        >
-                          {chartDataSets.pieData.map((_, i) => (
-                            <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip contentStyle={tooltipStyle} />
-                      </PieChart>
-                    </ResponsiveContainer>
+                    <div dir="ltr">
+                      <ResponsiveContainer width="100%" height={220}>
+                        <PieChart>
+                          <Pie
+                            data={chartDataSets.pieData}
+                            cx="50%" cy="50%"
+                            innerRadius={50} outerRadius={80}
+                            paddingAngle={4}
+                            dataKey="value"
+                          >
+                            {chartDataSets.pieData.map((_, i) => (
+                              <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip content={<ThemedTooltip valueSuffix=" tasks" />} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
                     <div className="flex flex-wrap gap-3 justify-center mt-2">
                       {chartDataSets.pieData.map((d, i) => (
                         <div key={i} className="flex items-center gap-1.5">
                           <div className="w-2.5 h-2.5 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
-                          <span className="text-xs text-text-muted">{d.name} ({d.value})</span>
+                          <span className="text-xs text-text-secondary">{d.fullName || d.name} ({d.value})</span>
                         </div>
                       ))}
                     </div>
@@ -582,16 +552,24 @@ export default function Reports() {
                       <Activity size={16} className="text-purple-400" />
                       <h4 className="text-sm font-semibold text-text-primary">Performance Radar</h4>
                     </div>
-                    <ResponsiveContainer width="100%" height={220}>
-                      <RadarChart data={chartDataSets.radarData}>
-                        <PolarGrid stroke="#374151" />
-                        <PolarAngleAxis dataKey="name" tick={{ fill: '#9CA3AF', fontSize: 11 }} />
-                        <PolarRadiusAxis tick={{ fill: '#6B7280', fontSize: 10 }} />
-                        <Radar name="Completion" dataKey="completion" stroke="#F97316" fill="#F97316" fillOpacity={0.2} />
-                        <Radar name="On-Time %" dataKey="onTime" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.15} />
-                        <Legend wrapperStyle={{ fontSize: 11 }} />
-                      </RadarChart>
-                    </ResponsiveContainer>
+                    <div dir="ltr">
+                      <ResponsiveContainer width="100%" height={250}>
+                        <RadarChart data={chartDataSets.radarData}>
+                          <PolarGrid stroke={chartTheme.borderLight} />
+                          <PolarAngleAxis dataKey="name" tick={{ fill: chartTheme.textPrimary, fontSize: 11 }} />
+                          <PolarRadiusAxis
+                            angle={90}
+                            domain={[0, 100]}
+                            tickCount={5}
+                            tick={{ fill: chartTheme.textMuted, fontSize: 10 }}
+                          />
+                          <Radar name="Completion %" dataKey="completion" stroke={chartTheme.orange} fill={chartTheme.orange} fillOpacity={0.28} />
+                          <Radar name="On-Time Delivery %" dataKey="onTime" stroke={chartTheme.info} fill={chartTheme.info} fillOpacity={0.18} />
+                          <Tooltip content={<ThemedTooltip valueSuffix="%" />} />
+                          <Legend content={<ThemedLegend />} />
+                        </RadarChart>
+                      </ResponsiveContainer>
+                    </div>
                   </Card>
                 )}
 
@@ -602,26 +580,41 @@ export default function Reports() {
                       <TrendingUp size={16} className="text-success" />
                       <h4 className="text-sm font-semibold text-text-primary">Completion Trends</h4>
                     </div>
-                    <ResponsiveContainer width="100%" height={220}>
-                      <AreaChart data={chartDataSets.areaData}>
-                        <XAxis dataKey="name" stroke="#4B5563" fontSize={11} tickLine={false} axisLine={false} />
-                        <YAxis stroke="#4B5563" fontSize={11} tickLine={false} axisLine={false} />
-                        <Tooltip contentStyle={tooltipStyle} />
-                        <defs>
-                          <linearGradient id="areaGreen" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#10B981" stopOpacity={0.3} />
-                            <stop offset="100%" stopColor="#10B981" stopOpacity={0} />
-                          </linearGradient>
-                          <linearGradient id="areaRed" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#EF4444" stopOpacity={0.3} />
-                            <stop offset="100%" stopColor="#EF4444" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <Area type="monotone" dataKey="completion" stroke="#10B981" fill="url(#areaGreen)" />
-                        <Area type="monotone" dataKey="latePct" stroke="#EF4444" fill="url(#areaRed)" />
-                        <Legend wrapperStyle={{ fontSize: 11 }} />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                    <div dir="ltr">
+                      <ResponsiveContainer width="100%" height={220}>
+                        <AreaChart data={chartDataSets.areaData}>
+                          <XAxis
+                            dataKey="name"
+                            interval={0}
+                            stroke={chartTheme.textSecondary}
+                            tick={{ fill: chartTheme.textSecondary, fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <YAxis
+                            domain={[0, 100]}
+                            stroke={chartTheme.textSecondary}
+                            tick={{ fill: chartTheme.textSecondary, fontSize: 11 }}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <Tooltip content={<ThemedTooltip valueSuffix="%" />} />
+                          <defs>
+                            <linearGradient id="areaGreen" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor={chartTheme.success} stopOpacity={0.3} />
+                              <stop offset="100%" stopColor={chartTheme.success} stopOpacity={0} />
+                            </linearGradient>
+                            <linearGradient id="areaRed" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor={chartTheme.danger} stopOpacity={0.3} />
+                              <stop offset="100%" stopColor={chartTheme.danger} stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                          <Area name="Completion %" type="monotone" dataKey="completion" stroke={chartTheme.success} fill="url(#areaGreen)" />
+                          <Area name="Late %" type="monotone" dataKey="latePct" stroke={chartTheme.danger} fill="url(#areaRed)" />
+                          <Legend content={<ThemedLegend />} />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
                   </Card>
                 )}
 
@@ -632,21 +625,29 @@ export default function Reports() {
                       <Shield size={16} className="text-warning" />
                       <h4 className="text-sm font-semibold text-text-primary">Risk Distribution</h4>
                     </div>
-                    <ResponsiveContainer width="100%" height={220}>
-                      <PieChart>
-                        <Pie data={chartDataSets.statusPieData} cx="50%" cy="50%" innerRadius={55} outerRadius={80} paddingAngle={6} dataKey="value">
-                          {chartDataSets.statusPieData.map((entry, i) => (
-                            <Cell key={i} fill={entry.name === 'At Risk' ? '#EF4444' : '#10B981'} />
-                          ))}
-                        </Pie>
-                        <Tooltip contentStyle={tooltipStyle} />
-                      </PieChart>
-                    </ResponsiveContainer>
+                    <div dir="ltr">
+                      <ResponsiveContainer width="100%" height={220}>
+                        <PieChart>
+                          <Pie
+                            data={chartDataSets.statusPieData}
+                            cx="50%" cy="50%"
+                            innerRadius={55} outerRadius={80}
+                            paddingAngle={6}
+                            dataKey="value"
+                          >
+                            {chartDataSets.statusPieData.map((entry, i) => (
+                              <Cell key={i} fill={entry.name === 'At Risk' ? chartTheme.danger : chartTheme.success} />
+                            ))}
+                          </Pie>
+                          <Tooltip content={<ThemedTooltip valueSuffix=" people" />} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
                     <div className="flex flex-wrap gap-3 justify-center mt-2">
                       {chartDataSets.statusPieData.map((d, i) => (
                         <div key={i} className="flex items-center gap-1.5">
-                          <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.name === 'At Risk' ? '#EF4444' : '#10B981' }} />
-                          <span className="text-xs text-text-muted">{d.name} ({d.value})</span>
+                          <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.name === 'At Risk' ? chartTheme.danger : chartTheme.success }} />
+                          <span className="text-xs text-text-secondary">{d.name} ({d.value})</span>
                         </div>
                       ))}
                     </div>
@@ -719,7 +720,9 @@ export default function Reports() {
                     </div>
                     <div>
                       <h4 className="text-sm font-semibold text-text-primary">AI Analysis & Insights</h4>
-                      <p className="text-xs text-text-muted">Generated by Agent 4 using Llama 3.3 70B</p>
+                      <p className="text-xs text-text-muted">
+                        Generated by Agent 4 using {currentReport?.modelUsed || 'Configured AI Model'}
+                      </p>
                     </div>
                   </div>
 

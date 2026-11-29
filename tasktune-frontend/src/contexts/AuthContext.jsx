@@ -3,12 +3,9 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import { authService } from '../services/authService';
 import { persistAuth, clearAllAuthStorage, getAccessToken } from '../utils/authStorage';
 import api from '../services/api';
+import { ROLE_NAME_MAP, ROLE_BYTE_MAP } from '../constants/enums';
 
 const AuthContext = createContext(null);
-
-// ── role helpers ──────────────────────────────────────────────────────────────
-const ROLE_NAME_MAP = { 0: 'Employee', 1: 'Supervisor', 2: 'Manager', 3: 'HR', 4: 'CEO', 5: 'Admin' };
-const ROLE_BYTE_MAP = { Employee: 0, Supervisor: 1, Manager: 2, HR: 3, CEO: 4, Admin: 5 };
 
 const normalizeRole = (role) =>
   typeof role === 'number' ? (ROLE_NAME_MAP[role] || 'Employee') : (role || 'Employee');
@@ -31,108 +28,215 @@ const hasPlatformAdminClaim = (token) => {
 const normalizeAuthUser = (u, token = getAccessToken()) => {
   if (!u) return null;
   return {
-    id:     u.userId ?? u.id,
-    name:   u.fullName || u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'User',
-    email:  u.email  || '',
-    role:   normalizeRole(u.role),
+    id: u.userId ?? u.id,
+    companyId: u.companyId ?? null,
+    name: u.fullName || u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'User',
+    email: u.email || '',
+    role: normalizeRole(u.role),
     avatar: u.avatar || null,
     isPlatformAdmin: hasPlatformAdminClaim(token),
   };
 };
 
-// ── nav / route maps ──────────────────────────────────────────────────────────
 const PAGE_NAV_MAP = {
-  Dashboard:          { Employee: { label: 'Dashboard', path: '/dashboard', icon: 'LayoutDashboard' }, Supervisor: { label: 'Dashboard', path: '/supervisor', icon: 'LayoutDashboard' }, Manager: { label: 'Executive Dashboard', path: '/executive', icon: 'LayoutDashboard' }, CEO: { label: 'Executive Dashboard', path: '/executive', icon: 'LayoutDashboard' }, HR: { label: 'HR Dashboard', path: '/hr', icon: 'LayoutDashboard' }, Admin: { label: 'Admin Dashboard', path: '/admin/users', icon: 'LayoutDashboard' } },
-  Tasks:              { _default: { label: 'Tasks Management',    path: '/tasks-management',   icon: 'ListTodo'      } },
-  Projects:           { _default: { label: 'Projects',            path: '/projects',            icon: 'FolderKanban'  } },
-  Evaluations:        { _default: { label: 'My Evaluations',      path: '/evaluations',         icon: 'Star'          } },
-  Reports:            { _default: { label: 'Reports',             path: '/reports',             icon: 'BarChart3'     } },
-  'HR Communications':{ _default: { label: 'Communication Center',path: '/hr/communications',  icon: 'MessageSquare' } },
-  'Users Management': { _default: { label: 'Users Management',    path: '/admin/users',         icon: 'Users'         } },
-  'Role Matrix':      { _default: { label: 'Role Matrix',         path: '/admin/roles',         icon: 'Shield'        } },
-  'AI Control':       { _default: { label: 'AI Control Panel',    path: '/admin/ai',            icon: 'Brain'         } },
-  'Audit Logs':       { _default: { label: 'Audit Logs',          path: '/admin/audit',         icon: 'FileText'      } },
-  Settings:           { _default: { label: 'Settings',            path: '/settings',            icon: 'Settings'      } },
+  Dashboard: {
+    Employee: { label: 'Dashboard', path: '/dashboard', icon: 'LayoutDashboard' },
+    Supervisor: { label: 'Dashboard', path: '/supervisor', icon: 'LayoutDashboard' },
+    Manager: { label: 'Executive Dashboard', path: '/executive', icon: 'LayoutDashboard' },
+    CEO: { label: 'Executive Dashboard', path: '/executive', icon: 'LayoutDashboard' },
+    HR: { label: 'HR Dashboard', path: '/hr', icon: 'LayoutDashboard' },
+    Admin: { label: 'Admin Dashboard', path: '/admin/users', icon: 'LayoutDashboard' },
+  },
+  Tasks: { _default: { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' } },
+  Projects: { _default: { label: 'Projects', path: '/projects', icon: 'FolderKanban' } },
+  Evaluations: { _default: { label: 'My Evaluations', path: '/evaluations', icon: 'Star' } },
+  Reports: { _default: { label: 'Reports', path: '/reports', icon: 'BarChart3' } },
+  'HR Communications': { _default: { label: 'Communication Center', path: '/hr/communications', icon: 'MessageSquare' } },
+  'Users Management': { _default: { label: 'Users Management', path: '/admin/users', icon: 'Users' } },
+  'Role Matrix': { _default: { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' } },
+  'AI Control': { _default: { label: 'AI Control Panel', path: '/admin/ai', icon: 'Brain' } },
+  'Audit Logs': { _default: { label: 'Audit Logs', path: '/admin/audit', icon: 'FileText' } },
+  'Billing & Usage': {
+    CEO: { label: 'Billing & Usage', path: '/admin/billing', icon: 'CreditCard' },
+    Admin: { label: 'Billing & Usage', path: '/admin/billing', icon: 'CreditCard' },
+  },
+  'Security Center': {
+    CEO: { label: 'Security Center', path: '/admin/security', icon: 'ShieldCheck' },
+    Admin: { label: 'Security Center', path: '/admin/security', icon: 'ShieldCheck' },
+  },
+  'Knowledge Base': { _default: { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' } },
+  Settings: { _default: { label: 'Settings', path: '/settings', icon: 'Settings' } },
 };
 
 const PAGE_ROUTES = {
-  Dashboard:          { Employee: ['/dashboard'], Supervisor: ['/supervisor'], Manager: ['/executive'], CEO: ['/executive'], HR: ['/hr'], Admin: ['/admin/users'] },
-  Tasks:              { _default: ['/tasks-management'] },
-  Projects:           { _default: ['/projects'] },
-  Evaluations:        { _default: ['/evaluations'] },
-  Reports:            { _default: ['/reports'] },
-  'HR Communications':{ _default: ['/hr/communications'] },
+  Dashboard: {
+    Employee: ['/dashboard'],
+    Supervisor: ['/supervisor'],
+    Manager: ['/executive'],
+    CEO: ['/executive'],
+    HR: ['/hr'],
+    Admin: ['/admin/users'],
+  },
+  Tasks: { _default: ['/tasks-management'] },
+  Projects: { _default: ['/projects', '/projects/'] },
+  Evaluations: { _default: ['/evaluations'] },
+  Reports: { _default: ['/reports'] },
+  'HR Communications': { _default: ['/hr/communications'] },
   'Users Management': { _default: ['/admin/users'] },
-  'Role Matrix':      { _default: ['/admin/roles'] },
-  'AI Control':       { _default: ['/admin/ai'] },
-  'Audit Logs':       { _default: ['/admin/audit'] },
-  Settings:           { _default: ['/settings'] },
+  'Role Matrix': { _default: ['/admin/roles'] },
+  'AI Control': { _default: ['/admin/ai'] },
+  'Audit Logs': { _default: ['/admin/audit'] },
+  'Billing & Usage': { CEO: ['/admin/billing'], Admin: ['/admin/billing'] },
+  'Security Center': { CEO: ['/admin/security'], Admin: ['/admin/security'] },
+  'Knowledge Base': { _default: ['/knowledge'] },
+  Settings: { _default: ['/settings'] },
 };
 
-const ALWAYS_ACCESSIBLE = ['/notifications', '/directory', '/tasks/', '/profile/'];
+const ALWAYS_ACCESSIBLE = ['/notifications', '/directory', '/knowledge', '/tasks/', '/profile/', '/settings'];
 
 const DEFAULT_ROUTE = {
-  Employee: '/dashboard', Supervisor: '/supervisor', Manager: '/executive',
-  CEO: '/executive', HR: '/hr', Admin: '/admin/users',
+  Employee: '/dashboard',
+  Supervisor: '/supervisor',
+  Manager: '/executive',
+  CEO: '/executive',
+  HR: '/hr',
+  Admin: '/admin/users',
 };
 
 const FALLBACK_NAV = {
-  Employee:   [{ label: 'Dashboard',          path: '/dashboard',        icon: 'LayoutDashboard' }, { label: 'My Evaluations', path: '/evaluations', icon: 'Star' }, { label: 'Org Directory', path: '/directory', icon: 'Building2' }, { label: 'Notifications', path: '/notifications', icon: 'Bell' }, { label: 'Settings', path: '/settings', icon: 'Settings' }],
-  Supervisor: [{ label: 'Dashboard',          path: '/supervisor',       icon: 'LayoutDashboard' }, { label: 'My Tasks', path: '/dashboard', icon: 'CheckSquare' }, { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' }, { label: 'My Evaluations', path: '/evaluations', icon: 'Star' }, { label: 'Projects', path: '/projects', icon: 'FolderKanban' }, { label: 'Reports', path: '/reports', icon: 'BarChart3' }, { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' }, { label: 'Org Directory', path: '/directory', icon: 'Building2' }, { label: 'Notifications', path: '/notifications', icon: 'Bell' }, { label: 'Settings', path: '/settings', icon: 'Settings' }],
-  Manager:    [{ label: 'Executive Dashboard',path: '/executive',        icon: 'LayoutDashboard' }, { label: 'My Evaluations', path: '/evaluations', icon: 'Star' }, { label: 'Projects', path: '/projects', icon: 'FolderKanban' }, { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' }, { label: 'Reports', path: '/reports', icon: 'BarChart3' }, { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' }, { label: 'Org Directory', path: '/directory', icon: 'Building2' }, { label: 'Audit Logs', path: '/admin/audit', icon: 'FileText' }, { label: 'Notifications', path: '/notifications', icon: 'Bell' }, { label: 'Settings', path: '/settings', icon: 'Settings' }],
-  CEO:        [{ label: 'Executive Dashboard',path: '/executive',        icon: 'LayoutDashboard' }, { label: 'My Evaluations', path: '/evaluations', icon: 'Star' }, { label: 'Projects', path: '/projects', icon: 'FolderKanban' }, { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' }, { label: 'Reports', path: '/reports', icon: 'BarChart3' }, { label: 'Communication Center', path: '/hr/communications', icon: 'MessageSquare' }, { label: 'Users Management', path: '/admin/users', icon: 'Users' }, { label: 'AI Control Panel', path: '/admin/ai', icon: 'Brain' }, { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' }, { label: 'Org Directory', path: '/directory', icon: 'Building2' }, { label: 'Audit Logs', path: '/admin/audit', icon: 'FileText' }, { label: 'Notifications', path: '/notifications', icon: 'Bell' }, { label: 'Settings', path: '/settings', icon: 'Settings' }],
-  HR:         [{ label: 'HR Dashboard',       path: '/hr',               icon: 'LayoutDashboard' }, { label: 'Communication Center', path: '/hr/communications', icon: 'MessageSquare' }, { label: 'Reports', path: '/reports', icon: 'BarChart3' }, { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' }, { label: 'Org Directory', path: '/directory', icon: 'Building2' }, { label: 'Notifications', path: '/notifications', icon: 'Bell' }, { label: 'Settings', path: '/settings', icon: 'Settings' }],
-  Admin:      [{ label: 'Users Management',   path: '/admin/users',      icon: 'Users'          }, { label: 'My Evaluations', path: '/evaluations', icon: 'Star' }, { label: 'Projects', path: '/projects', icon: 'FolderKanban' }, { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' }, { label: 'AI Control Panel', path: '/admin/ai', icon: 'Brain' }, { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' }, { label: 'Org Directory', path: '/directory', icon: 'Building2' }, { label: 'Audit Logs', path: '/admin/audit', icon: 'FileText' }, { label: 'Notifications', path: '/notifications', icon: 'Bell' }, { label: 'Settings', path: '/settings', icon: 'Settings' }],
+  Employee: [
+    { label: 'Dashboard', path: '/dashboard', icon: 'LayoutDashboard' },
+    { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
+    { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' },
+    { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
+    { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
+    { label: 'Org Directory', path: '/directory', icon: 'Building2' },
+    { label: 'Notifications', path: '/notifications', icon: 'Bell' },
+    { label: 'Settings', path: '/settings', icon: 'Settings' },
+  ],
+  Supervisor: [
+    { label: 'Dashboard', path: '/supervisor', icon: 'LayoutDashboard' },
+    { label: 'My Tasks', path: '/dashboard', icon: 'CheckSquare' },
+    { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' },
+    { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
+    { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
+    { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
+    { label: 'Reports', path: '/reports', icon: 'BarChart3' },
+    { label: 'Org Directory', path: '/directory', icon: 'Building2' },
+    { label: 'Notifications', path: '/notifications', icon: 'Bell' },
+    { label: 'Settings', path: '/settings', icon: 'Settings' },
+  ],
+  Manager: [
+    { label: 'Executive Dashboard', path: '/executive', icon: 'LayoutDashboard' },
+    { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
+    { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
+    { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' },
+    { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
+    { label: 'Reports', path: '/reports', icon: 'BarChart3' },
+    { label: 'Org Directory', path: '/directory', icon: 'Building2' },
+    { label: 'Audit Logs', path: '/admin/audit', icon: 'FileText' },
+    { label: 'Notifications', path: '/notifications', icon: 'Bell' },
+    { label: 'Settings', path: '/settings', icon: 'Settings' },
+  ],
+  CEO: [
+    { label: 'Executive Dashboard', path: '/executive', icon: 'LayoutDashboard' },
+    { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
+    { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
+    { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' },
+    { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
+    { label: 'Reports', path: '/reports', icon: 'BarChart3' },
+    { label: 'Communication Center', path: '/hr/communications', icon: 'MessageSquare' },
+    { label: 'Users Management', path: '/admin/users', icon: 'Users' },
+    { label: 'AI Control Panel', path: '/admin/ai', icon: 'Brain' },
+    { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' },
+    { label: 'Billing & Usage', path: '/admin/billing', icon: 'CreditCard' },
+    { label: 'Security Center', path: '/admin/security', icon: 'ShieldCheck' },
+    { label: 'Org Directory', path: '/directory', icon: 'Building2' },
+    { label: 'Audit Logs', path: '/admin/audit', icon: 'FileText' },
+    { label: 'Notifications', path: '/notifications', icon: 'Bell' },
+    { label: 'Settings', path: '/settings', icon: 'Settings' },
+  ],
+  HR: [
+    { label: 'HR Dashboard', path: '/hr', icon: 'LayoutDashboard' },
+    { label: 'Communication Center', path: '/hr/communications', icon: 'MessageSquare' },
+    { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
+    { label: 'Reports', path: '/reports', icon: 'BarChart3' },
+    { label: 'Org Directory', path: '/directory', icon: 'Building2' },
+    { label: 'Notifications', path: '/notifications', icon: 'Bell' },
+    { label: 'Settings', path: '/settings', icon: 'Settings' },
+  ],
+  Admin: [
+    { label: 'Users Management', path: '/admin/users', icon: 'Users' },
+    { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
+    { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
+    { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' },
+    { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
+    { label: 'AI Control Panel', path: '/admin/ai', icon: 'Brain' },
+    { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' },
+    { label: 'Billing & Usage', path: '/admin/billing', icon: 'CreditCard' },
+    { label: 'Security Center', path: '/admin/security', icon: 'ShieldCheck' },
+    { label: 'Org Directory', path: '/directory', icon: 'Building2' },
+    { label: 'Audit Logs', path: '/admin/audit', icon: 'FileText' },
+    { label: 'Notifications', path: '/notifications', icon: 'Bell' },
+    { label: 'Settings', path: '/settings', icon: 'Settings' },
+  ],
 };
 
-// ── nav builder ───────────────────────────────────────────────────────────────
 const DB_RESOURCE_MAP = {
-    'tasks': 'Tasks',
-    'projects': 'Projects',
-    'evaluations': 'Evaluations',
-    'reports': 'Reports',
-    'communications': 'HR Communications',
-    'users': 'Users Management',
-    'roles': 'Role Matrix',
-    'audit': 'Audit Logs',
-    'ai': 'AI Control'
-  };
+  tasks: 'Tasks',
+  projects: 'Projects',
+  evaluations: 'Evaluations',
+  reports: 'Reports',
+  communications: 'HR Communications',
+  users: 'Users Management',
+  roles: 'Role Matrix',
+  role_permissions: 'Role Matrix',
+  audit: 'Audit Logs',
+  ai: 'AI Control',
+  billing: 'Billing & Usage',
+  security: 'Security Center',
+  knowledge: 'Knowledge Base',
+  settings: 'Settings',
+};
 
-  function buildNavFromPermissions(role, permissions) {
-    const roleByte    = ROLE_BYTE_MAP[role];
-    const grantedPages = new Set();
-    
-    // Always grant Dashboard and Settings for all users
-    grantedPages.add('Dashboard'); 
-    grantedPages.add('Settings');
+function buildNavFromPermissions(role, permissions) {
+  const roleByte = ROLE_BYTE_MAP[role];
+  const grantedPages = new Set(['Dashboard', 'Knowledge Base', 'Settings']);
 
-    for (const p of permissions)
-      if (p.role === roleByte && (p.action === 'access' || p.action === 'read') && p.canPerform) {
-        const mappedName = DB_RESOURCE_MAP[p.resource] || p.resource;
-        grantedPages.add(mappedName);
-      }
+  for (const p of permissions) {
+    const matchesRole = p.role === undefined || p.role === roleByte;
+    if (matchesRole && (p.action === 'access' || p.action === 'read') && p.canPerform) {
+      const mappedName = DB_RESOURCE_MAP[p.resource] || p.resource;
+      grantedPages.add(mappedName);
+    }
+  }
 
-  const nav        = [];
+  const nav = [];
   const addedPaths = new Set();
   for (const pageName of Object.keys(PAGE_NAV_MAP)) {
     if (!grantedPages.has(pageName)) continue;
     const item = PAGE_NAV_MAP[pageName][role] || PAGE_NAV_MAP[pageName]._default;
-    if (item && !addedPaths.has(item.path)) { nav.push(item); addedPaths.add(item.path); }
+    if (item && !addedPaths.has(item.path)) {
+      nav.push(item);
+      addedPaths.add(item.path);
+    }
   }
-  if (!addedPaths.has('/directory'))    nav.push({ label: 'Org Directory',  path: '/directory',    icon: 'Building2' });
-  if (!addedPaths.has('/notifications'))nav.push({ label: 'Notifications',  path: '/notifications', icon: 'Bell'      });
-  if (!addedPaths.has('/settings') && grantedPages.has('Settings'))
+  if (!addedPaths.has('/directory')) nav.push({ label: 'Org Directory', path: '/directory', icon: 'Building2' });
+  if (!addedPaths.has('/notifications')) nav.push({ label: 'Notifications', path: '/notifications', icon: 'Bell' });
+  if (!addedPaths.has('/settings') && grantedPages.has('Settings')) {
     nav.push({ label: 'Settings', path: '/settings', icon: 'Settings' });
+  }
   return nav;
 }
 
 function buildAllowedRoutes(role, permissions) {
   const roleByte = ROLE_BYTE_MAP[role];
-  const routes   = new Set(ALWAYS_ACCESSIBLE);
+  const routes = new Set(ALWAYS_ACCESSIBLE);
   for (const p of permissions) {
-      if (p.role === roleByte && (p.action === 'access' || p.action === 'read') && p.canPerform) {
-        const mappedName = DB_RESOURCE_MAP[p.resource] || p.resource;
-        const routeMap = PAGE_ROUTES[mappedName] || PAGE_ROUTES[p.resource];
+    const matchesRole = p.role === undefined || p.role === roleByte;
+    if (matchesRole && (p.action === 'access' || p.action === 'read') && p.canPerform) {
+      const mappedName = DB_RESOURCE_MAP[p.resource] || p.resource;
+      const routeMap = PAGE_ROUTES[mappedName] || PAGE_ROUTES[p.resource];
       if (routeMap) {
         const pageRoutes = routeMap[role] || routeMap._default || [];
         for (const r of pageRoutes) routes.add(r);
@@ -142,29 +246,50 @@ function buildAllowedRoutes(role, permissions) {
   return routes;
 }
 
-// ── storage helpers ───────────────────────────────────────────────────────────
 function readStoredUser() {
-  const sessUser = sessionStorage.getItem('user');
-  const sessTok  = sessionStorage.getItem('accessToken');
-  if (sessTok && sessUser) return normalizeAuthUser(JSON.parse(sessUser), sessTok);
-  const locUser = localStorage.getItem('user');
-  const locTok  = localStorage.getItem('accessToken');
-  if (locTok && locUser) return normalizeAuthUser(JSON.parse(locUser), locTok);
+  try {
+    const sessUser = sessionStorage.getItem('user');
+    const sessTok = sessionStorage.getItem('accessToken');
+    if (sessTok && sessUser) return normalizeAuthUser(JSON.parse(sessUser), sessTok);
+    const locUser = localStorage.getItem('user');
+    const locTok = localStorage.getItem('accessToken');
+    if (locTok && locUser) return normalizeAuthUser(JSON.parse(locUser), locTok);
+  } catch {
+    return null;
+  }
   return null;
 }
 
-// ── provider ──────────────────────────────────────────────────────────────────
 export function AuthProvider({ children }) {
-  const [user, setUser]                       = useState(() => readStoredUser());
-  const [permissions, setPermissions]         = useState([]);
+  const [user, setUser] = useState(() => readStoredUser());
+  const [permissions, setPermissions] = useState([]);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
-  const [loading, setLoading]                 = useState(false);
-  const [error, setError]                     = useState(null);
+  const [entitlements, setEntitlements] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  const fetchPermissions = useCallback(async () => {
+  const refreshEntitlements = useCallback(async () => {
     try {
-      const { data } = await api.get('/role-permissions');
-      const items = Array.isArray(data) ? data : data?.items || [];
+      const { data } = await api.get('/tenant/entitlements');
+      setEntitlements(data || null);
+      return data || null;
+    } catch {
+      setEntitlements(null);
+      return null;
+    }
+  }, []);
+
+  const fetchPermissions = useCallback(async (roleOverride) => {
+    try {
+      const { data } = await api.get('/role-permissions/me');
+      const roleName = normalizeRole(data?.role || roleOverride || 'Employee');
+      const roleByte = data?.roleId ?? ROLE_BYTE_MAP[roleName] ?? 0;
+      const items = (Array.isArray(data) ? data : data?.items || []).map((item) => ({
+        role: item.role ?? roleByte,
+        resource: item.resource,
+        action: item.action,
+        canPerform: item.canPerform,
+      }));
       setPermissions(items);
     } catch {
       setPermissions([]);
@@ -174,84 +299,149 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    const token  = getAccessToken();
+    const token = getAccessToken();
     const stored = readStoredUser();
     if (token && stored) {
-      setUser(normalizeAuthUser(stored));
-      fetchPermissions();
+      const normalized = normalizeAuthUser(stored, token);
+      setUser(normalized);
+      if (normalized?.isPlatformAdmin) {
+        setPermissions([]);
+        setEntitlements(null);
+        setPermissionsLoaded(true);
+      } else {
+        fetchPermissions(stored.role);
+        refreshEntitlements();
+      }
     } else {
       setPermissionsLoaded(true);
     }
-  }, [fetchPermissions]);
+  }, [fetchPermissions, refreshEntitlements]);
 
-  const login = useCallback(async (email, password, rememberMe = false) => {
+  const establishSession = useCallback(async (sessionData, rememberMe = false) => {
+    const userData = normalizeAuthUser(sessionData?.user || sessionData, sessionData?.accessToken);
+    persistAuth(
+      {
+        accessToken: sessionData?.accessToken,
+        refreshToken: sessionData?.refreshToken,
+        user: userData,
+      },
+      rememberMe
+    );
+    setUser(userData);
+    if (userData?.isPlatformAdmin) {
+      setPermissions([]);
+      setEntitlements(null);
+      setPermissionsLoaded(true);
+    } else {
+      await Promise.all([fetchPermissions(userData?.role), refreshEntitlements()]);
+    }
+    return userData;
+  }, [fetchPermissions, refreshEntitlements]);
+
+  const login = useCallback(async (email, password, rememberMe = false, mfa = null) => {
     setLoading(true);
     setError(null);
     try {
-      const { data } = await authService.login(email, password);
-      const userData = normalizeAuthUser(data.user, data.accessToken);
-      persistAuth({ accessToken: data.accessToken, refreshToken: data.refreshToken, user: userData }, rememberMe);
-      setUser(userData);
-      await fetchPermissions();
-      return userData;
+      const { data } = await authService.login(email, password, mfa);
+      return await establishSession(data, rememberMe);
     } catch (err) {
       const msg = err.response?.data?.message || 'Login failed. Please check your credentials.';
       setError(msg);
-      throw new Error(msg);
+      const wrapped = new Error(msg);
+      wrapped.mfaRequired = Boolean(err.response?.data?.mfaRequired);
+      throw wrapped;
     } finally {
       setLoading(false);
     }
-  }, [fetchPermissions]);
+  }, [establishSession]);
 
   const logout = useCallback(async () => {
-    try { await authService.logout(); } catch { /* ignore */ }
-    finally {
+    try {
+      await authService.logout();
+    } catch {
+      // Ignore logout transport failures and wipe local state cleanly.
+    } finally {
       clearAllAuthStorage();
       setUser(null);
       setPermissions([]);
+      setEntitlements(null);
       setPermissionsLoaded(false);
     }
   }, []);
 
+  const hasPermission = useCallback((resource, action = 'access') => {
+    if (!user) return false;
+    if (user.role === 'Admin' || user.role === 'CEO') return true;
+    const targetResource = String(resource || '').toLowerCase();
+    const targetAction = String(action || 'access').toLowerCase();
+    return permissions.some(
+      (p) =>
+        String(p.resource || '').toLowerCase() === targetResource &&
+        String(p.action || '').toLowerCase() === targetAction &&
+        Boolean(p.canPerform)
+    );
+  }, [user, permissions]);
+
+  const hasFeature = useCallback((featureCode) => {
+    if (!entitlements || !Array.isArray(entitlements.features)) return true;
+    const match = entitlements.features.find((f) => f.featureCode === featureCode);
+    return match ? Boolean(match.enabled) : Boolean(entitlements.hasActiveSubscription);
+  }, [entitlements]);
+
   const getNav = useCallback(() => {
     if (!user) return [];
+    if (user.isPlatformAdmin) {
+      return [
+        { label: 'Platform Console', path: '/platform', icon: 'Building2' },
+        { label: 'Account Settings', path: '/settings', icon: 'Settings' },
+      ];
+    }
     const nav = permissions.length > 0
       ? buildNavFromPermissions(user.role, permissions)
       : [...(FALLBACK_NAV[user.role] || [])];
     const forcedByRole = {
-      Supervisor: [{ label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' }],
-      Manager: [{ label: 'My Evaluations', path: '/evaluations', icon: 'Star' }, { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' }],
-      CEO: [{ label: 'My Evaluations', path: '/evaluations', icon: 'Star' }, { label: 'Communication Center', path: '/hr/communications', icon: 'MessageSquare' }, { label: 'Users Management', path: '/admin/users', icon: 'Users' }, { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' }],
-      HR: [{ label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' }],
-      Admin: [{ label: 'Users Management', path: '/admin/users', icon: 'Users' }, { label: 'My Evaluations', path: '/evaluations', icon: 'Star' }, { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' }],
+      Manager: [{ label: 'My Evaluations', path: '/evaluations', icon: 'Star' }],
+      CEO: [
+        { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
+        { label: 'Communication Center', path: '/hr/communications', icon: 'MessageSquare' },
+        { label: 'Users Management', path: '/admin/users', icon: 'Users' },
+        { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' },
+        { label: 'Billing & Usage', path: '/admin/billing', icon: 'CreditCard' },
+        { label: 'Security Center', path: '/admin/security', icon: 'ShieldCheck' },
+      ],
+      Admin: [
+        { label: 'Users Management', path: '/admin/users', icon: 'Users' },
+        { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
+        { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' },
+        { label: 'Billing & Usage', path: '/admin/billing', icon: 'CreditCard' },
+        { label: 'Security Center', path: '/admin/security', icon: 'ShieldCheck' },
+      ],
     };
     for (const item of forcedByRole[user.role] || []) {
       if (!nav.some((entry) => entry.path === item.path)) nav.push(item);
     }
-    if (user.isPlatformAdmin && !nav.some((entry) => entry.path === '/platform')) {
-      nav.unshift({ label: 'Platform Console', path: '/platform', icon: 'Building2' });
-    }
     return nav;
   }, [user, permissions]);
 
-  const getDefaultRoute = useCallback(() =>
-    user ? (user.isPlatformAdmin ? '/platform' : DEFAULT_ROUTE[user.role] || '/dashboard') : '/login',
-  [user]);
+  const getDefaultRoute = useCallback(
+    () => (user ? (user.isPlatformAdmin ? '/platform' : DEFAULT_ROUTE[user.role] || '/dashboard') : '/login'),
+    [user]
+  );
 
-  // FIX: return false when no route matches instead of always true
   const canAccessRoute = useCallback((pathname) => {
     if (!user) return false;
-    if (pathname === '/platform') return !!user.isPlatformAdmin;
+    if (user.isPlatformAdmin) {
+      return pathname === '/platform' || pathname.startsWith('/platform/') || pathname === '/settings';
+    }
+    if (pathname === '/platform' || pathname.startsWith('/platform/')) return false;
     if (!permissionsLoaded) return false;
     if (permissions.length === 0) return true;
 
     const allowedRoutes = buildAllowedRoutes(user.role, permissions);
     const forcedRoutes = {
-      Supervisor: ['/admin/roles'],
-      Manager: ['/admin/roles', '/evaluations'],
-      CEO: ['/evaluations', '/hr/communications', '/admin/users', '/admin/roles'],
-      HR: ['/admin/roles'],
-      Admin: ['/evaluations', '/admin/users', '/admin/roles'],
+      Manager: ['/evaluations'],
+      CEO: ['/evaluations', '/hr/communications', '/admin/users', '/admin/roles', '/admin/billing', '/admin/security'],
+      Admin: ['/evaluations', '/admin/users', '/admin/roles', '/admin/billing', '/admin/security'],
     };
     for (const route of forcedRoutes[user.role] || []) {
       allowedRoutes.add(route);
@@ -265,7 +455,24 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, logout, getNav, getDefaultRoute, canAccessRoute, permissions, permissionsLoaded, loading, error, setError }}
+      value={{
+        user,
+        login,
+        logout,
+        establishSession,
+        getNav,
+        getDefaultRoute,
+        canAccessRoute,
+        permissions,
+        permissionsLoaded,
+        entitlements,
+        refreshEntitlements,
+        hasPermission,
+        hasFeature,
+        loading,
+        error,
+        setError,
+      }}
     >
       {children}
     </AuthContext.Provider>

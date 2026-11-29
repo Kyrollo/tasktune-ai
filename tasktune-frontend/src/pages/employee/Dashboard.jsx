@@ -5,7 +5,8 @@ import { Card, StatCard, Badge, ProgressBar } from '../../components/ui';
 import { dashboardService } from '../../services/dashboardService';
 import { taskService } from '../../services/taskService';
 import { CheckCircle, Clock, AlertTriangle, Brain } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, LabelList, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { useChartTheme, ThemedTooltip } from '../../components/charts/ThemedCharts';
 
 const TASK_STATUS_MAP = { 0: 'Not Started', 1: 'In Progress', 2: 'Completed', 3: 'In Review' };
 const TASK_PRIORITY_MAP = { 0: 'Low', 1: 'Medium', 2: 'High', 3: 'Critical' };
@@ -39,6 +40,7 @@ function mapTaskFromApi(t) {
 
 export default function EmployeeDashboard() {
   const navigate = useNavigate();
+  const chartTheme = useChartTheme();
   const [stats, setStats] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -119,15 +121,19 @@ export default function EmployeeDashboard() {
 
           {/* Completion Chart */}
           <Card>
-            <h3 className="text-lg font-semibold text-white mb-4">Task Completion Trend</h3>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={completionTrendData}>
-                <XAxis dataKey="month" stroke="#6B7280" fontSize={12} />
-                <YAxis stroke="#6B7280" fontSize={12} />
-                <Tooltip contentStyle={{ background: '#111', border: '1px solid #1E1E1E', borderRadius: 8 }} />
-                <Bar dataKey="completed" fill="#F97316" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <h3 className="text-lg font-semibold text-text-primary mb-4">Task Completion Trend</h3>
+            <div dir="ltr">
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={completionTrendData} margin={{ top: 18, right: 8, left: -12, bottom: 4 }}>
+                  <XAxis dataKey="month" interval={0} stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                  <YAxis stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                  <Tooltip content={<ThemedTooltip valueSuffix=" completed" />} />
+                  <Bar name="Completed" dataKey="completed" fill={chartTheme.orange} radius={[4, 4, 0, 0]}>
+                    <LabelList dataKey="completed" position="top" fill={chartTheme.textPrimary} fontSize={11} />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </Card>
         </div>
 
@@ -137,26 +143,44 @@ export default function EmployeeDashboard() {
           <Card>
             <div className="flex items-center gap-2 mb-3">
               <Brain size={18} className="text-orange" />
-              <h3 className="text-base font-semibold text-white">AI Guidance</h3>
+              <h3 className="text-base font-semibold text-text-primary">AI Guidance</h3>
             </div>
-            <div className="p-3 bg-orange/5 border border-orange/20 rounded-lg">
-              <p className="text-sm text-text-secondary">AI guidance will appear here when an AI model is connected to your account.</p>
-            </div>
+            {(() => {
+              const focusTask = tasks.find(t => t.status !== 'Completed') || tasks[0];
+              return (
+                <div className="p-3 bg-orange/5 border border-orange/20 rounded-lg space-y-2.5">
+                  <p className="text-sm text-text-secondary">
+                    {focusTask
+                      ? `Next focus: "${focusTask.name}" (${focusTask.progress}% complete${focusTask.dueDate ? `, due ${focusTask.dueDate}` : ''}). Open the task to generate AI steps or run progress risk analysis.`
+                      : 'No assigned tasks yet. Visit Tasks Management to view or pick up work.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate(focusTask ? `/tasks/${focusTask.id}` : '/tasks-management')}
+                    className="text-xs font-medium text-orange hover:underline"
+                  >
+                    {focusTask ? 'Open Task & Generate AI Guidance →' : 'Go to Tasks Management →'}
+                  </button>
+                </div>
+              );
+            })()}
           </Card>
 
           {/* Status Distribution */}
           <Card>
-            <h3 className="text-base font-semibold text-white mb-3">Task Distribution</h3>
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={statusDistributionData} dataKey="value" cx="50%" cy="50%" innerRadius={40} outerRadius={70} paddingAngle={3}>
-                  {statusDistributionData.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ background: '#111', border: '1px solid #1E1E1E', borderRadius: 8 }} />
-              </PieChart>
-            </ResponsiveContainer>
+            <h3 className="text-base font-semibold text-text-primary mb-3">Task Distribution</h3>
+            <div dir="ltr">
+              <ResponsiveContainer width="100%" height={180}>
+                <PieChart>
+                  <Pie data={statusDistributionData} dataKey="value" cx="50%" cy="50%" innerRadius={40} outerRadius={70} paddingAngle={3}>
+                    {statusDistributionData.map((entry, i) => (
+                      <Cell key={i} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip content={<ThemedTooltip valueSuffix=" tasks" />} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
             <div className="flex flex-wrap gap-3 mt-2">
               {statusDistributionData.map(d => (
                 <div key={d.name} className="flex items-center gap-1.5">

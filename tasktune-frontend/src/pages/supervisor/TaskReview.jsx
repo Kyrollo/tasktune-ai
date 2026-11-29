@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import AppLayout from '../../layouts/AppLayout';
-import { Card, Badge, Button, ProgressBar } from '../../components/ui';
+import { Card, Badge, Button, ProgressBar, ScoreInput } from '../../components/ui';
 import { taskService } from '../../services/taskService';
 import { evaluationService } from '../../services/evaluationService';
+import api from '../../services/api';
+import { TASK_STATUS_LABELS, TASK_PRIORITY_LABELS } from '../../constants/enums';
 import { ArrowLeft, CheckCircle, RotateCcw, Bug, Brain } from 'lucide-react';
 
-const TASK_STATUS_MAP = { 0: 'Not Started', 1: 'In Progress', 2: 'In Review', 3: 'Completed' };
-const TASK_PRIORITY_MAP = { 0: 'Low', 1: 'Medium', 2: 'High', 3: 'Critical' };
+const TASK_STATUS_MAP = TASK_STATUS_LABELS;
+const TASK_PRIORITY_MAP = TASK_PRIORITY_LABELS;
 const RISK_MAP = { Low: 0, Medium: 1, High: 2, Critical: 3 };
 
 export default function TaskReview() {
@@ -25,6 +27,9 @@ export default function TaskReview() {
   const [progress, setProgress] = useState([]);
   const [attachments, setAttachments] = useState([]);
   const [evaluations, setEvaluations] = useState([]);
+  const [aiEval, setAiEval] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
 
   useEffect(() => {
     const fetchTask = async () => {
@@ -80,19 +85,86 @@ export default function TaskReview() {
     fetchEvaluations();
   }, [id]);
 
-  const handleApprove = async () => {
+  useEffect(() => {
+    const fetchLatestAi = async () => {
+      if (!id) return;
+      try {
+        const { data } = await taskService.getLatestProgressAnalysis(id);
+        if (data && (data.progress_summary || data.progressSummary || data.blockers_analysis || data.blockersAnalysis)) {
+          setAiEval(data);
+        }
+      } catch {
+        // Optional cached analysis
+      }
+    };
+    fetchLatestAi();
+  }, [id]);
+
+  const formatAiEvaluationText = (evalData) => {
+    if (!evalData) return null;
+    const summary = evalData.progress_summary ?? evalData.progressSummary;
+    const risk = evalData.risk_level ?? evalData.riskLevel;
+    const blockers = evalData.blockers_analysis ?? evalData.blockersAnalysis;
+    const prediction = evalData.completion_prediction ?? evalData.completionPrediction;
+    const recs = evalData.recommendations ?? [];
+    const lines = [
+      summary && `Summary: ${summary}`,
+      risk && `Risk Level: ${String(risk).toUpperCase()}`,
+      prediction && `Predicted Completion: ${prediction}`,
+      blockers && `Analysis: ${blockers}`,
+      Array.isArray(recs) && recs.length > 0 && `Recommendations: ${recs.join(' | ')}`,
+    ].filter(Boolean);
+    return lines.length > 0 ? lines.join('\n') : null;
+  };
+
+  const handleTriggerAiEvaluation = async () => {
+    if (!id || !task) return;
+    setAiLoading(true);
+    setAiError('');
+    try {
+      const { data } = await taskService.analyzeProgress(id, {
+        currentCompletionPercentage: task.progress ?? 0,
+      });
+      setAiEval(data);
+    } catch (err) {
+      setAiError(err.response?.data?.message || 'Unable to generate AI evaluation right now.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const submitReview = async (decision) => {
     if (!task || !id) return;
     setSubmitting(true);
     try {
+      const evaluatedUserId =
+        (typeof task.assigneeIds?.[0] === 'object'
+          ? (task.assigneeIds[0]?.userId ?? task.assigneeIds[0]?.UserId)
+          : task.assigneeIds?.[0]) ?? 0;
+
+      if (showBug && bugDesc.trim()) {
+        await api.post('/bugs', {
+          taskId: Number(id),
+          bugDescription: bugDesc.trim(),
+          riskLevel: RISK_MAP[bugRisk] ?? 1,
+        });
+      }
+
+      const trimmedFeedback = feedback.trim();
       await evaluationService.createEvaluation({
         taskId: Number(id),
-        evaluatedUserId: (typeof task.assigneeIds?.[0] === 'object' ? (task.assigneeIds[0]?.userId ?? task.assigneeIds[0]?.UserId) : task.assigneeIds?.[0]) ?? 0,
+        evaluatedUserId,
         overallScore: scores.overall,
         qualityScore: scores.quality,
         timelinessScore: scores.timeliness,
         collaborationScore: scores.collaboration,
-        riskLevel: RISK_MAP[bugRisk] ?? 0,
-        manualFeedback: feedback || null
+        riskLevel: decision === 'ReworkRequested' ? Math.max(RISK_MAP[bugRisk] ?? 0, 2) : (RISK_MAP[bugRisk] ?? 0),
+        decision,
+        manualFeedback:
+          decision === 'ReworkRequested'
+            ? (trimmedFeedback ? `${trimmedFeedback}\n\nRework requested.` : 'Rework requested.')
+            : (trimmedFeedback || null),
+        aiGeneratedFeedback: formatAiEvaluationText(aiEval),
       });
       const { data } = await evaluationService.getTaskEvaluations(id);
       setEvaluations(data?.items ?? []);
@@ -104,29 +176,8 @@ export default function TaskReview() {
     }
   };
 
-  const handleRework = async () => {
-    if (!task || !id) return;
-    setSubmitting(true);
-    try {
-      await evaluationService.createEvaluation({
-        taskId: Number(id),
-        evaluatedUserId: (typeof task.assigneeIds?.[0] === 'object' ? (task.assigneeIds[0]?.userId ?? task.assigneeIds[0]?.UserId) : task.assigneeIds?.[0]) ?? 0,
-        overallScore: scores.overall,
-        qualityScore: scores.quality,
-        timelinessScore: scores.timeliness,
-        collaborationScore: scores.collaboration,
-        riskLevel: 2,
-        manualFeedback: (feedback || '') + (feedback ? '\n\n' : '') + 'Rework requested.'
-      });
-      const { data } = await evaluationService.getTaskEvaluations(id);
-      setEvaluations(data?.items ?? []);
-      setSubmitted(true);
-    } catch (err) {
-      console.error('Failed to submit evaluation:', err);
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const handleApprove = () => submitReview('Approved');
+  const handleRework = () => submitReview('ReworkRequested');
 
   if (loading) return (
     <AppLayout title="Task Review">
@@ -162,7 +213,7 @@ export default function TaskReview() {
             <Card>
               <h2 className="text-lg font-semibold text-white mb-2">{task.name}</h2>
               <div className="flex items-center gap-3 mb-4">
-                <Badge variant="info">In Review</Badge>
+                <Badge variant="info">{task.status}</Badge>
                 <Badge variant={task.priority === 'High' ? 'danger' : 'warning'}>{task.priority}</Badge>
               </div>
               <div className="flex items-center justify-between mb-2">
@@ -221,31 +272,63 @@ export default function TaskReview() {
 
             {/* Scoring */}
             <Card>
-              <h3 className="text-base font-semibold text-white mb-4">Evaluation Scores</h3>
-              <div className="grid grid-cols-2 gap-4">
-                {Object.entries(scores).map(([key, val]) => (
-                  <div key={key}>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="text-sm text-text-secondary capitalize">{key}</label>
-                      <span className="text-sm font-medium text-orange">{val}</span>
-                    </div>
-                    <input
-                      type="range" min="0" max="100" value={val}
-                      onChange={e => setScores(s => ({ ...s, [key]: Number(e.target.value) }))}
-                      className="w-full h-2 bg-border rounded-full appearance-none cursor-pointer accent-orange"
-                    />
-                  </div>
-                ))}
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 className="text-base font-semibold text-text-primary">Evaluation Scores</h3>
+                  <p className="text-xs text-text-muted">Adjust performance dimensions or use quick presets and numeric steppers.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setScores((s) => ({
+                      ...s,
+                      overall: Math.round((Number(s.quality) + Number(s.timeliness) + Number(s.collaboration)) / 3),
+                    }))
+                  }
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-orange-light text-orange border border-orange/30 hover:bg-orange/20 transition-colors"
+                >
+                  Auto-calculate Overall
+                </button>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <ScoreInput
+                  id="score-overall"
+                  label="Overall"
+                  hint="Holistic rating across deliverables"
+                  value={scores.overall}
+                  onChange={(next) => setScores((s) => ({ ...s, overall: next }))}
+                />
+                <ScoreInput
+                  id="score-quality"
+                  label="Quality"
+                  hint="Accuracy, depth & craftsmanship"
+                  value={scores.quality}
+                  onChange={(next) => setScores((s) => ({ ...s, quality: next }))}
+                />
+                <ScoreInput
+                  id="score-timeliness"
+                  label="Timeliness"
+                  hint="Adherence to milestones & due date"
+                  value={scores.timeliness}
+                  onChange={(next) => setScores((s) => ({ ...s, timeliness: next }))}
+                />
+                <ScoreInput
+                  id="score-collaboration"
+                  label="Collaboration"
+                  hint="Communication & teamwork impact"
+                  value={scores.collaboration}
+                  onChange={(next) => setScores((s) => ({ ...s, collaboration: next }))}
+                />
               </div>
             </Card>
 
             {/* Feedback */}
             <Card>
-              <h3 className="text-base font-semibold text-white mb-3">Manual Feedback</h3>
+              <h3 className="text-base font-semibold text-text-primary mb-3">Manual Feedback</h3>
               <textarea
                 value={feedback} onChange={e => setFeedback(e.target.value)}
                 rows={4} placeholder="Provide detailed feedback..."
-                className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-orange resize-none"
+                className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange resize-none"
               />
             </Card>
 
@@ -295,10 +378,45 @@ export default function TaskReview() {
                 <Brain size={18} className="text-orange" />
                 <h3 className="text-base font-semibold text-white">AI Evaluation</h3>
               </div>
-              <Button variant="secondary" className="w-full mb-3">Trigger AI Evaluation</Button>
-              <div className="p-3 bg-orange/5 border border-orange/20 rounded-lg">
-                <p className="text-xs text-text-secondary">AI evaluation will appear here when an AI model is connected.</p>
-              </div>
+              <Button variant="secondary" className="w-full mb-3" disabled={aiLoading} onClick={handleTriggerAiEvaluation}>
+                {aiLoading ? 'Analyzing Task Progress...' : 'Trigger AI Evaluation'}
+              </Button>
+              {aiError && (
+                <div className="p-3 bg-danger/10 border border-danger/30 rounded-lg text-xs text-danger mb-2">
+                  {aiError}
+                </div>
+              )}
+              {aiEval ? (
+                <div className="p-3 bg-orange/5 border border-orange/20 rounded-lg space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-white">
+                      {aiEval.progress_summary ?? aiEval.progressSummary ?? 'Analysis Complete'}
+                    </span>
+                    {(aiEval.risk_level ?? aiEval.riskLevel) && (
+                      <Badge variant={String(aiEval.risk_level ?? aiEval.riskLevel).toLowerCase() === 'high' ? 'danger' : 'warning'}>
+                        {String(aiEval.risk_level ?? aiEval.riskLevel).toUpperCase()} Risk
+                      </Badge>
+                    )}
+                  </div>
+                  {(aiEval.blockers_analysis ?? aiEval.blockersAnalysis) && (
+                    <p className="text-text-secondary leading-relaxed">{aiEval.blockers_analysis ?? aiEval.blockersAnalysis}</p>
+                  )}
+                  {(aiEval.completion_prediction ?? aiEval.completionPrediction) && (
+                    <p className="text-text-muted">Predicted completion: {aiEval.completion_prediction ?? aiEval.completionPrediction}</p>
+                  )}
+                  {Array.isArray(aiEval.recommendations) && aiEval.recommendations.length > 0 && (
+                    <ul className="list-disc pl-4 space-y-1 text-text-secondary">
+                      {aiEval.recommendations.map((rec, idx) => (
+                        <li key={idx}>{rec}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ) : (
+                <div className="p-3 bg-orange/5 border border-orange/20 rounded-lg">
+                  <p className="text-xs text-text-secondary">Click &quot;Trigger AI Evaluation&quot; to analyze submitted progress, blockers, and delivery risk.</p>
+                </div>
+              )}
             </Card>
 
             <Card>
