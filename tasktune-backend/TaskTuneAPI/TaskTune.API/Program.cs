@@ -1,10 +1,14 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using System.IdentityModel.Tokens.Jwt;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -14,6 +18,8 @@ using TaskTune.Infrastructure.Models;
 using TaskTune.Infrastructure.Services;
 using TaskTune.API.Tenancy;
 using TaskTune.API.Support;
+using TaskTune.API.Support.Knowledge;
+using TaskTune.API.Support.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -74,8 +80,51 @@ builder.Host.UseSerilog();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
 
+var tunedConnectionString = connectionString;
+try
+{
+    var csb = new SqlConnectionStringBuilder(connectionString);
+    if (csb.ConnectRetryCount < 4) csb.ConnectRetryCount = 4;
+    if (csb.ConnectRetryInterval < 5) csb.ConnectRetryInterval = 5;
+    if (csb.MaxPoolSize < 200) csb.MaxPoolSize = 200;
+    tunedConnectionString = csb.ConnectionString;
+}
+catch
+{
+    tunedConnectionString = connectionString;
+}
+
+var enableEfRetryingStrategy = builder.Configuration.GetValue<bool>("Database:EnableEfRetryingStrategy");
 builder.Services.AddDbContext<TaskTuneDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(tunedConnectionString, sql =>
+    {
+        sql.CommandTimeout(30);
+        sql.MaxBatchSize(64);
+        if (enableEfRetryingStrategy)
+        {
+            sql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorNumbersToAdd: null);
+        }
+    }));
+
+builder.Services.AddSingleton<MembershipValidationCache>();
+builder.Services.AddSingleton<TotpMfaService>();
+builder.Services.AddSingleton<ThreatGuardService>();
+builder.Services.AddSingleton<TenantAiConcurrencyGate>();
+
+builder.Services.AddScoped<KnowledgeBlobStorageService>();
+builder.Services.AddScoped<DocumentTextExtractor>();
+builder.Services.AddScoped<KnowledgeEmbeddingService>();
+builder.Services.AddScoped<KnowledgeVectorStore>();
+builder.Services.AddScoped<KnowledgeAccessService>();
+
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITransactionalEmailSender, SmtpTransactionalEmailSender>();
@@ -89,6 +138,8 @@ builder.Services.AddScoped<TenantEntitlementService>();
 builder.Services.AddScoped<TenantSubscriptionAdministrationService>();
 builder.Services.AddScoped<TenantUsageMeterService>();
 builder.Services.AddScoped<TenantStorageCapacityService>();
+builder.Services.AddScoped<TenantAiQuotaReservationService>();
+builder.Services.AddHttpClient("AgentClient");
 builder.Services.AddHostedService<CommunicationOutboxWorker>();
 
 builder.Services.AddRateLimiter(options =>
@@ -101,6 +152,26 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 8,
                 Window = TimeSpan.FromMinutes(5),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("ai", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.FindFirst("sub")?.Value ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("upload", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.FindFirst("sub")?.Value ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 12,
+                Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
@@ -171,6 +242,7 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        options.JsonSerializerOptions.MaxDepth = 32;
     });
 
 builder.Services.AddEndpointsApiExplorer();
@@ -199,7 +271,31 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
 app.UseMiddleware<GlobalExceptionHandler>();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+    context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-site";
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.Headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+        context.Response.Headers["Cache-Control"] = "no-store";
+    }
+    await next();
+});
+app.UseResponseCompression();
 
 if (app.Environment.IsDevelopment())
 {
@@ -208,11 +304,14 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
-app.UseRateLimiter();
 app.UseCors("ReactFrontend");
+app.UseMiddleware<ThreatGuardMiddleware>();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<TenantMembershipMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

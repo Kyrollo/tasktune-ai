@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using TaskTune.Infrastructure.Models;
+using TaskTune.Infrastructure.Services;
 using Task = System.Threading.Tasks.Task;
 
 namespace TaskTune.API.Support;
@@ -19,17 +20,20 @@ public sealed class AccountSecurityWorkflowService
     private readonly ITransactionalEmailSender _email;
     private readonly IConfiguration _configuration;
     private readonly TenantSeatCapacityService _seatCapacity;
+    private readonly MembershipValidationCache? _membershipCache;
 
     public AccountSecurityWorkflowService(
         TaskTuneDbContext db,
         ITransactionalEmailSender email,
         IConfiguration configuration,
-        TenantSeatCapacityService seatCapacity)
+        TenantSeatCapacityService seatCapacity,
+        MembershipValidationCache? membershipCache = null)
     {
         _db = db;
         _email = email;
         _configuration = configuration;
         _seatCapacity = seatCapacity;
+        _membershipCache = membershipCache;
     }
 
     public async Task<AccountWorkflowResult> CreateInvitationAsync(
@@ -154,6 +158,11 @@ public sealed class AccountSecurityWorkflowService
 
         if (await _db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == normalizedEmail, cancellationToken))
             return new(false, "The invitation is no longer available.");
+
+        var companyActive = await _db.Companies.IgnoreQueryFilters()
+            .AnyAsync(c => c.CompanyId == invitation.CompanyId && c.Status == "Active", cancellationToken);
+        if (!companyActive)
+            return new(false, "This workspace is currently suspended and cannot accept invitations.");
 
         if (invitation.InvitedRole == null || invitation.InvitedRole > 5 ||
             (invitation.DepartmentId.HasValue && !await _db.Departments.IgnoreQueryFilters().AnyAsync(
@@ -296,6 +305,7 @@ public sealed class AccountSecurityWorkflowService
         {
             await _db.SaveChangesAsync(cancellationToken);
             if (relational) await _db.Database.CommitTransactionAsync(cancellationToken);
+            _membershipCache?.InvalidateUser(user.UserId);
             return new(true);
         }
         catch (DbUpdateConcurrencyException)

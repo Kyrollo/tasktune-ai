@@ -17,6 +17,8 @@ public class AuthService : IAuthService
 {
     private readonly TaskTuneDbContext _context;
     private readonly IConfiguration _configuration;
+    private readonly MembershipValidationCache? _membershipCache;
+    private readonly TotpMfaService? _mfaService;
 
     private static readonly Dictionary<byte, string> RoleMap = new()
     {
@@ -28,33 +30,91 @@ public class AuthService : IAuthService
         { 5, "Admin" }
     };
 
-    public AuthService(TaskTuneDbContext context, IConfiguration configuration)
+    public AuthService(
+        TaskTuneDbContext context,
+        IConfiguration configuration,
+        MembershipValidationCache? membershipCache = null,
+        TotpMfaService? mfaService = null)
     {
         _context = context;
         _configuration = configuration;
+        _membershipCache = membershipCache;
+        _mfaService = mfaService;
     }
 
     public async Task<TokenResponseDto?> LoginAsync(LoginRequestDto request, string? userAgent = null, string? ipAddress = null)
     {
-        var normalizedEmail = request.Email?.Trim();
+        var attempt = await LoginWithMfaAsync(request, userAgent, ipAddress);
+        return attempt.Outcome == LoginOutcome.Succeeded ? attempt.Tokens : null;
+    }
+
+    public async Task<LoginAttemptResult> LoginWithMfaAsync(LoginRequestDto request, string? userAgent = null, string? ipAddress = null)
+    {
+        var normalizedEmail = request.Email?.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(normalizedEmail) || string.IsNullOrEmpty(request.Password))
-            return null;
+            return new(LoginOutcome.InvalidCredentials);
 
         var user = await _context.Users.IgnoreQueryFilters().FirstOrDefaultAsync(
-            u => u.Email == normalizedEmail && u.IsActive);
+            u => u.Email.ToLower() == normalizedEmail && u.IsActive);
         if (user == null || string.IsNullOrWhiteSpace(user.PasswordHash))
-            return null;
+            return new(LoginOutcome.InvalidCredentials);
 
         var tenantActive = await _context.Companies.IgnoreQueryFilters()
             .AnyAsync(company => company.CompanyId == user.CompanyId && company.Status == "Active");
-        if (!tenantActive && !IsConfiguredPlatformAdmin(user.UserId))
-            return null;
+        if (!tenantActive && !IsConfiguredPlatformAdmin(user))
+            return new(LoginOutcome.InvalidCredentials);
 
         bool passwordValid;
         try { passwordValid = BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash); }
         catch { passwordValid = false; }
-        if (!passwordValid) return null;
+        if (!passwordValid) return new(LoginOutcome.InvalidCredentials);
 
+        var mfa = await _context.UserMfaSettings.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(m => m.UserId == user.UserId && m.CompanyId == user.CompanyId && m.IsEnabled);
+        if (mfa != null)
+        {
+            if (string.IsNullOrWhiteSpace(request.TotpCode) && string.IsNullOrWhiteSpace(request.RecoveryCode))
+                return new(LoginOutcome.MfaRequired);
+
+            var mfaHelper = _mfaService ?? new TotpMfaService(_configuration);
+            var secret = mfaHelper.UnprotectSecret(mfa.SecretProtected);
+            var valid = !string.IsNullOrWhiteSpace(request.TotpCode) && TotpMfaService.VerifyCode(secret, request.TotpCode);
+            if (!valid && !string.IsNullOrWhiteSpace(request.RecoveryCode))
+            {
+                if (TotpMfaService.TryConsumeRecoveryCode(mfa.RecoveryCodesHashesJson, request.RecoveryCode, out var updatedJson))
+                {
+                    mfa.RecoveryCodesHashesJson = updatedJson;
+                    valid = true;
+                }
+            }
+
+            if (!valid)
+            {
+                await SecurityEventLogger.AppendAsync(
+                    _context, user.CompanyId, user.UserId,
+                    "MfaVerificationFailed", "Warning", ipAddress, userAgent,
+                    "/api/auth/login", "Rejected", new { email = user.Email });
+                return new(LoginOutcome.InvalidMfaCode);
+            }
+
+            mfa.LastVerifiedAt = DateTime.UtcNow;
+            mfa.UpdatedAt = DateTime.UtcNow;
+        }
+
+        var tokens = await IssueSessionAsync(user, userAgent, ipAddress);
+        return new(LoginOutcome.Succeeded, tokens);
+    }
+
+    public async Task<TokenResponseDto?> IssueSessionForUserAsync(int userId, string? userAgent = null, string? ipAddress = null)
+    {
+        var user = await _context.Users.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.UserId == userId && u.IsActive);
+        if (user == null) return null;
+        return await IssueSessionAsync(user, userAgent, ipAddress);
+    }
+
+    public async Task<TokenResponseDto> IssueSessionAsync(User user, string? userAgent = null, string? ipAddress = null)
+    {
         var now = DateTime.UtcNow;
         var sessionId = Guid.NewGuid();
         var familyId = Guid.NewGuid();
@@ -100,6 +160,10 @@ public class AuthService : IAuthService
             // Reuse of an already-rotated token is a replay signal. Revoke every session
             // in the family, including the most recently issued replacement.
             await RevokeFamilyAsync(session.UserId, session.FamilyId);
+            await SecurityEventLogger.AppendAsync(
+                _context, null, session.UserId,
+                "RefreshTokenReuseDetected", "Critical", ipAddress, userAgent,
+                "/api/auth/refresh-token", "RevokedSessionFamily", new { familyId = session.FamilyId });
             return null;
         }
 
@@ -116,7 +180,7 @@ public class AuthService : IAuthService
 
         var tenantActive = await _context.Companies.IgnoreQueryFilters()
             .AnyAsync(company => company.CompanyId == user.CompanyId && company.Status == "Active");
-        if (!tenantActive && !IsConfiguredPlatformAdmin(user.UserId))
+        if (!tenantActive && !IsConfiguredPlatformAdmin(user))
         {
             await RevokeFamilyAsync(session.UserId, session.FamilyId);
             return null;
@@ -196,6 +260,8 @@ public class AuthService : IAuthService
         user.RefreshTokenExpiry = null;
         user.UpdatedAt = now;
         await _context.SaveChangesAsync();
+        if (sessionId.HasValue) _membershipCache?.InvalidateSession(sessionId.Value);
+        else _membershipCache?.InvalidateUser(userId);
         return true;
     }
 
@@ -206,7 +272,11 @@ public class AuthService : IAuthService
             .Where(s => s.UserId == userId && s.FamilyId == familyId && s.RevokedAt == null)
             .ToListAsync();
         foreach (var session in sessions)
+        {
             session.RevokedAt = now;
+            _membershipCache?.InvalidateSession(session.SessionId);
+        }
+        _membershipCache?.InvalidateUser(userId);
         await _context.SaveChangesAsync();
     }
 
@@ -251,7 +321,7 @@ public class AuthService : IAuthService
             new("role", RoleMap.GetValueOrDefault(user.Role, "Employee")),
             new("companyId", user.CompanyId.ToString())
         };
-        if (IsConfiguredPlatformAdmin(user.UserId))
+        if (IsConfiguredPlatformAdmin(user))
             claims.Add(new Claim("platform_admin", "true"));
 
         var token = new JwtSecurityToken(
@@ -265,12 +335,21 @@ public class AuthService : IAuthService
         return (new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
     }
 
-    private bool IsConfiguredPlatformAdmin(int userId)
+    private bool IsConfiguredPlatformAdmin(User user)
     {
         var configuredIds = _configuration["PlatformAdmin:UserIdsCsv"];
-        return !string.IsNullOrWhiteSpace(configuredIds) &&
+        if (!string.IsNullOrWhiteSpace(configuredIds) &&
             configuredIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Any(value => int.TryParse(value, out var configuredId) && configuredId == userId);
+                .Any(value => int.TryParse(value, out var configuredId) && configuredId == user.UserId))
+        {
+            return true;
+        }
+
+        var configuredEmails = _configuration["PlatformAdmin:EmailsCsv"];
+        return !string.IsNullOrWhiteSpace(configuredEmails) &&
+            !string.IsNullOrWhiteSpace(user.Email) &&
+            configuredEmails.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Any(email => string.Equals(email, user.Email.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     private int GetAccessTokenExpirationMinutes()
