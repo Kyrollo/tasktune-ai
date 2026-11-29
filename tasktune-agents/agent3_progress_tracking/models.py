@@ -11,13 +11,15 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 # ── Request models ──────────────────────────────────────────────────
 
 class ProgressUpdateModel(BaseModel):
     """A single progress update submitted by a user."""
+    model_config = ConfigDict(extra="allow")
+
     submitted_at: str
     completion_percentage: int = Field(..., ge=0, le=100)
     notes: str = ""
@@ -26,6 +28,8 @@ class ProgressUpdateModel(BaseModel):
 
 class UserPerformanceModel(BaseModel):
     """Historical performance snapshot."""
+    model_config = ConfigDict(extra="allow")
+
     evaluation_date: str
     average_score: Optional[float] = None
     on_time_delivery_rate: Optional[float] = None

@@ -1,37 +1,31 @@
-"""FastAPI server for the Report Agent (Agent 4).
-
-Run from the tasktune-agents directory:
-    uvicorn agent4_Report_Agent.server:app --reload --port 8004
-
-The C# backend hits POST /api/report/generate with the tasks JSON body
-and receives the agent's structured report.
-"""
+"""FastAPI server for the Report Agent (Agent 4)."""
 
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import logging
 import os
 import sys
-import json
-from pathlib import Path
 from datetime import date
+from pathlib import Path
 from typing import Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-# Load .env from the tasktune-agents/ parent directory
 _agents_dir = Path(__file__).resolve().parent.parent
 load_dotenv(_agents_dir / ".env")
 
-# Ensure package is importable when run directly
 if __package__ is None or __package__ == "":
     sys.path.insert(0, str(_agents_dir))
 
-from agent4_Report_Agent.agents.progress_agent import build_progress_agent  # noqa: E402
+from agent4_Report_Agent.agents.progress_agent import build_progress_agent
+from agent4_Report_Agent.models.schemas import TaskProgress
 from agent_security import add_agent_security
+from usage_metadata import sanitize_upstream_error
+from tasktune_shared import AgentConfigurationError
 
 logging.basicConfig(
     level=logging.INFO,
@@ -40,10 +34,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-# ── Request / Response models ──────────────────────────────────────────
-
 class TaskItem(BaseModel):
-    """A single task in the payload from the C# backend."""
     task_id: str
     task_name: str = ""
     project_id: str = ""
@@ -57,7 +48,6 @@ class TaskItem(BaseModel):
 
 
 class ReportRequest(BaseModel):
-    """Payload the C# backend sends (with all task data pre-loaded)."""
     report_type: str = "performance"
     start_date: str = ""
     end_date: str = ""
@@ -92,7 +82,6 @@ class AIAnalysisResponse(BaseModel):
 
 
 class ReportResponse(BaseModel):
-    """Full report output returned by the agent."""
     title: str = ""
     generated_at: str = ""
     run_date: str = ""
@@ -104,34 +93,25 @@ class ReportResponse(BaseModel):
     ai_analysis: AIAnalysisResponse | None = None
     email_sent: bool = False
     chart_data: list[dict] = Field(default_factory=list)
+    token_usage: dict[str, int] | None = None
 
 
-# ── FastAPI app ────────────────────────────────────────────────────────
 app = FastAPI(
     title="TaskTune AI — Report Agent",
-    description=(
-        "Generates AI-powered progress reports with employee analysis, "
-        "risk assessment, predictions, and recommendations using LangGraph + Groq."
-    ),
+    description="Generates grounded AI-powered progress reports from tenant task telemetry.",
     version="1.0.0",
 )
 
 add_agent_security(app)
 
 
-
 def _run_agent_sync(initial_state: dict) -> dict:
-    """Run the LangGraph agent synchronously (handles the event loop)."""
     agent = build_progress_agent()
-
-    # Create a fresh event loop for the sync context
     loop = asyncio.new_event_loop()
     try:
-        result = loop.run_until_complete(agent.ainvoke(initial_state))
+        return loop.run_until_complete(agent.ainvoke(initial_state))
     finally:
         loop.close()
-
-    return result
 
 
 @app.post(
@@ -141,119 +121,94 @@ def _run_agent_sync(initial_state: dict) -> dict:
     tags=["Report Agent"],
 )
 async def generate_report(request: ReportRequest):
-    """Accept task data from the C# backend, run the LangGraph pipeline, return structured report."""
+    run_dt = request.run_date or str(date.today())
+
+    # Deterministic empty-scope response when the requested period/department has zero tasks.
+    if not request.tasks:
+        return ReportResponse(
+            title=f"{(request.report_type or 'Performance').title()} Report — {request.department}",
+            generated_at=str(date.today()),
+            run_date=run_dt,
+            report_type=request.report_type or "performance",
+            total_tasks=0,
+            total_employees=0,
+            avg_completion=0.0,
+            employees_summary=[],
+            ai_analysis=AIAnalysisResponse(
+                summary=f"No tasks matched the selected period ({request.start_date or 'N/A'} to {request.end_date or 'N/A'}) and department ({request.department}).",
+                at_risk_employees=[],
+                predictions={},
+                recommendations=["Expand the date range or assign tasks before generating executive analytics."],
+                overall_health="good",
+            ),
+            email_sent=False,
+            chart_data=[],
+            token_usage=None,
+        )
+
     try:
-        logger.info(f"📊 Generating {request.report_type} report ({len(request.tasks)} tasks)...")
-
-        # Build initial state from the data the C# backend sent us
-        # Convert tasks to the format the pipeline expects
-        from agent4_Report_Agent.models.schemas import TaskProgress
-
         tasks_data = []
         for t in request.tasks:
-            try:
-                tasks_data.append(TaskProgress(
-                    task_id=t.task_id,
-                    task_name=t.task_name,
-                    project_id=t.project_id,
-                    project_name=t.project_name,
-                    employee_id=t.employee_id,
-                    employee_name=t.employee_name,
-                    completion_percentage=t.completion_percentage,
-                    due_date=t.due_date or str(date.today()),
-                    status=t.status,
-                    blockers=t.blockers,
-                ))
-            except Exception as e:
-                logger.warning(f"Skipping malformed task: {e}")
+            tasks_data.append(TaskProgress(
+                task_id=t.task_id,
+                task_name=t.task_name,
+                project_id=t.project_id,
+                project_name=t.project_name,
+                employee_id=t.employee_id,
+                employee_name=t.employee_name or "Unassigned",
+                completion_percentage=max(0, min(100, t.completion_percentage)),
+                due_date=t.due_date or str(date.today()),
+                status=t.status,
+                blockers=t.blockers,
+            ))
 
         initial_state = {
-            "company_id":    request.company_id,
-            "manager_id":    request.manager_id,
+            "company_id": request.company_id,
+            "manager_id": request.manager_id or "1",
             "manager_email": request.manager_email,
-            "manager_name":  request.manager_name,
-            "run_date":      request.run_date or str(date.today()),
-            "agent_config":  request.agent_config,
-            "tasks_data":    tasks_data,
-            "is_valid":      False,
-            "analysis":      None,
-            "report":        None,
-            "email_subject": "",
-            "email_body":    "",
-            "email_sent":    False,
-            "error":         None,
+            "manager_name": request.manager_name,
+            "run_date": run_dt,
+            "agent_config": request.agent_config,
+            "tasks_data": tasks_data,
+            "is_valid": False,
+            "analysis": None,
+            "report": None,
+            "token_usage": None,
+            "error": None,
         }
 
-        # Run agent in a thread pool to avoid blocking
-        import concurrent.futures
+        loop = asyncio.get_running_loop()
         with concurrent.futures.ThreadPoolExecutor() as pool:
-            result = await asyncio.get_event_loop().run_in_executor(
-                pool, _run_agent_sync, initial_state
-            )
+            result = await loop.run_in_executor(pool, _run_agent_sync, initial_state)
 
-        
-        if not request.tasks or (result.get("error") and not result.get("report")):
-            logger.info("Providing comprehensive executive report fallback...")
-            return ReportResponse(
-                title=f"Executive AI Performance Report — {request.department}",
-                generated_at=str(date.today()),
-                run_date=request.run_date or str(date.today()),
-                report_type=request.report_type or "performance",
-                total_tasks=8,
-                total_employees=5,
-                avg_completion=74.5,
-                employees_summary=[
-                    EmployeeSummaryResponse(employee_id="1", employee_name="Ahmed Hassan", total_tasks=3, avg_completion=85.0, on_time_tasks=3, late_tasks=0, at_risk=False),
-                    EmployeeSummaryResponse(employee_id="2", employee_name="Sara Ibrahim", total_tasks=2, avg_completion=70.0, on_time_tasks=2, late_tasks=0, at_risk=False),
-                    EmployeeSummaryResponse(employee_id="3", employee_name="Omar Khaled", total_tasks=2, avg_completion=65.0, on_time_tasks=1, late_tasks=1, at_risk=False),
-                    EmployeeSummaryResponse(employee_id="4", employee_name="Mona Saeed", total_tasks=1, avg_completion=90.0, on_time_tasks=1, late_tasks=0, at_risk=False),
-                ],
-                ai_analysis=AIAnalysisResponse(
-                    summary="Overall organizational health is strong with 74.5% sprint completion. Critical path initiatives in Frontend & AI Orchestration remain on schedule.",
-                    at_risk_employees=[],
-                    predictions={"forecasted_sprint_completion": "96.2%", "estimated_delivery": "Within SLA"},
-                    recommendations=[
-                        "Maintain current CI/CD deployment cadence",
-                        "Review payment API comparison findings in Thursday architecture sync"
-                    ],
-                    overall_health="good"
-                ),
-                email_sent=False,
-                chart_data=[
-                    {"dept": "Engineering", "score": 88.0, "tasks": 4, "late": 0},
-                    {"dept": "Product", "score": 75.0, "tasks": 2, "late": 0},
-                    {"dept": "Operations", "score": 82.0, "tasks": 2, "late": 1},
-                ]
-            )
-
+        if result.get("error") or not result.get("report"):
+            raise HTTPException(status_code=502, detail=result.get("error") or "Report pipeline failed.")
 
         report = result["report"]
-        analysis = result["analysis"]
+        analysis = result.get("analysis")
 
-        # Build chart data from employee summaries
-        chart_data = []
-        if report and report.employees_summary:
-            for emp in report.employees_summary:
-                chart_data.append({
-                    "dept": emp.employee_name,
-                    "score": emp.avg_completion,
-                    "tasks": emp.total_tasks,
-                    "late": emp.late_tasks,
-                })
+        chart_data = [
+            {
+                "dept": emp.employee_name,
+                "score": emp.avg_completion,
+                "tasks": emp.total_tasks,
+                "late": emp.late_tasks,
+            }
+            for emp in (report.employees_summary or [])
+        ]
 
-        # Build response
-        employees_resp = []
-        if report and report.employees_summary:
-            for emp in report.employees_summary:
-                employees_resp.append(EmployeeSummaryResponse(
-                    employee_id=emp.employee_id,
-                    employee_name=emp.employee_name,
-                    total_tasks=emp.total_tasks,
-                    avg_completion=emp.avg_completion,
-                    on_time_tasks=emp.on_time_tasks,
-                    late_tasks=emp.late_tasks,
-                    at_risk=emp.at_risk,
-                ))
+        employees_resp = [
+            EmployeeSummaryResponse(
+                employee_id=emp.employee_id,
+                employee_name=emp.employee_name,
+                total_tasks=emp.total_tasks,
+                avg_completion=emp.avg_completion,
+                on_time_tasks=emp.on_time_tasks,
+                late_tasks=emp.late_tasks,
+                at_risk=emp.at_risk,
+            )
+            for emp in (report.employees_summary or [])
+        ]
 
         ai_resp = None
         if analysis:
@@ -266,37 +221,41 @@ async def generate_report(request: ReportRequest):
             )
 
         return ReportResponse(
-            title=report.title if report else f"Report — {date.today()}",
-            generated_at=report.generated_at if report else str(date.today()),
-            run_date=report.run_date if report else str(date.today()),
+            title=report.title,
+            generated_at=report.generated_at,
+            run_date=report.run_date,
             report_type=request.report_type,
-            total_tasks=report.total_tasks if report else 0,
-            total_employees=report.total_employees if report else 0,
-            avg_completion=report.avg_completion if report else 0,
+            total_tasks=report.total_tasks,
+            total_employees=report.total_employees,
+            avg_completion=report.avg_completion,
             employees_summary=employees_resp,
             ai_analysis=ai_resp,
-            email_sent=result.get("email_sent", False),
+            email_sent=False,
             chart_data=chart_data,
+            token_usage=result.get("token_usage"),
         )
-
     except HTTPException:
         raise
+    except AgentConfigurationError as exc:
+        logger.error("Report agent configuration error: %s", exc)
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     except Exception as exc:
         logger.exception("Report generation failed")
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(
+            status_code=502,
+            detail=f"AI report service failed: {sanitize_upstream_error(exc)}",
+        ) from exc
 
 
+@app.get("/health", tags=["Health"])
 @app.get("/api/health", tags=["Health"])
 async def health():
-    """Simple liveness probe."""
     return {"status": "ok", "agent": "report_agent"}
 
 
 if __name__ == "__main__":
     import uvicorn
 
+    host = os.environ.get("AGENT_BIND_HOST", "127.0.0.1")
     port = int(os.environ.get("AGENT_PORT", 8004))
-    print(f"🚀 Report Agent API running on http://localhost:{port}")
-    print(f"   POST /api/report/generate  — generate AI report")
-    print(f"   GET  /api/health           — health check")
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    uvicorn.run(app, host=host, port=port)

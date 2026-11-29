@@ -19,6 +19,8 @@ if __package__ is None or __package__ == "":
 
 from agent2_task_guidance.graph import run_task_guidance
 from agent_security import add_agent_security
+from tasktune_shared import AgentConfigurationError
+from usage_metadata import sanitize_upstream_error
 
 logging.basicConfig(
     level=logging.INFO,
@@ -60,49 +62,23 @@ app = FastAPI(
 add_agent_security(app)
 
 
-
 @app.post("/api/guidance", response_model=GuidanceResponse, summary="Generate task guidance")
 async def generate_guidance(request: GuidanceRequest):
     try:
         result = run_task_guidance(request.model_dump())
         return GuidanceResponse(**result)
+    except AgentConfigurationError as exc:
+        logger.error("Task guidance configuration error: %s", exc)
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     except Exception as exc:
-        logger.exception("Task guidance generation failed, providing executive fallback guidance")
-        task_name = request.task_name or "Task Guidance"
-        return GuidanceResponse(
-            guidance_text=(
-                f"Strategic AI Guidance for {task_name}:\n\n"
-                "1. Architectural Review: Evaluate API specifications, webhook reliability, and SDK compatibility.\n"
-                "2. Security & Compliance: Ensure PCI-DSS compliance, tokenization standards, and end-to-end encryption.\n"
-                "3. Implementation Strategy: Establish sandbox test harnesses, retry backoff algorithms, and mock responses.\n"
-                "4. Deliverables: Finalize comparison matrix and technical recommendation for executive review."
-            ),
-            suggested_subtasks=[
-                f"Benchmark API endpoints, rate limits, and latency profiles for {task_name}",
-                "Analyze transaction fee structures, currency conversions, and refund workflows",
-                "Draft idempotent webhook event listeners and failure recovery specs",
-                "Synthesize architectural findings into final executive decision document"
-            ],
-            task_breakdown=[
-                {"task": "Technical Architecture", "subtasks": ["SDK Evaluation", "Webhook Reliability", "Tokenization Security"], "priority": "high"},
-                {"task": "Risk & Compliance", "subtasks": ["PCI-DSS v4.0 Audit", "Data Sovereignty Check", "SLA Verification"], "priority": "medium"},
-                {"task": "Executive Synthesis", "subtasks": ["Cost-Benefit Analysis", "Implementation Roadmap"], "priority": "high"}
-            ],
-            estimated_time="3-4 business days",
-            resources=["Developer Documentation", "Security Whitepaper", "Architecture RFC Wiki"],
-            risk_factors=[
-                "Third-party API rate limiting and response latency spikes",
-                "Complex webhook delivery ordering under high concurrent load",
-                "Variable interchange pricing structures across regional currencies"
-            ],
-            success_criteria={
-                "deliverables": ["Interactive Comparison Matrix", "Sandbox Prototype with Idempotent Handler"],
-                "quality_indicators": ["Sub-200ms API response latency", "100% test coverage for error states"],
-                "completion_checklist": ["Security team sign-off", "Lead architect review", "CFO approval"]
-            }
-        )
+        logger.exception("Task guidance generation failed")
+        raise HTTPException(
+            status_code=502,
+            detail=f"AI task guidance service failed: {sanitize_upstream_error(exc)}",
+        ) from exc
 
 
+@app.get("/health")
 @app.get("/api/health")
 async def health():
     return {"status": "ok", "agent": "task_guidance"}
@@ -110,6 +86,7 @@ async def health():
 
 if __name__ == "__main__":
     import uvicorn
+
+    host = os.environ.get("AGENT_BIND_HOST", "127.0.0.1")
     port = int(os.environ.get("AGENT_PORT", 5050))
-    print(f"🚀 Task Guidance Agent API running on port {port}")
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    uvicorn.run(app, host=host, port=port)

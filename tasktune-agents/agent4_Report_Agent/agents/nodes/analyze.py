@@ -1,21 +1,15 @@
-from langchain_groq import ChatGroq
-from langchain_core.messages import HumanMessage, SystemMessage
-from agent4_Report_Agent.models.state import ProgressReportState
-from agent4_Report_Agent.models.schemas import AIAnalysis, EmployeeSummary
-from agent4_Report_Agent.config import get_settings
+from __future__ import annotations
+
 from datetime import date
 import json
-settings = get_settings()
 
+from langchain_core.messages import HumanMessage, SystemMessage
 
-def _get_llm(state: ProgressReportState) -> ChatGroq:
-    config = state.get("agent_config", {}) or {}
-    return ChatGroq(
-        model=config.get("model") or settings.ai_model,
-        api_key=config.get("api_key") or settings.groq_api_key,
-        max_tokens=config.get("max_tokens") or settings.max_tokens,
-        temperature=config.get("temperature", 0.2),
-    )
+from agent4_Report_Agent.config import get_settings
+from agent4_Report_Agent.models.schemas import AIAnalysis, EmployeeSummary
+from agent4_Report_Agent.models.state import ProgressReportState
+from tasktune_shared import UNTRUSTED_DATA_POLICY, build_chat_llm, wrap_untrusted
+from usage_metadata import extract_json_object, extract_token_usage
 
 
 def _build_employee_summaries(state: ProgressReportState) -> list[EmployeeSummary]:
@@ -24,26 +18,23 @@ def _build_employee_summaries(state: ProgressReportState) -> list[EmployeeSummar
 
     employees: dict[str, list] = {}
     for task in tasks:
-        emp_id = task.employee_id
-        if emp_id not in employees:
-            employees[emp_id] = []
-        employees[emp_id].append(task)
+        employees.setdefault(task.employee_id, []).append(task)
 
     summaries = []
     for emp_id, emp_tasks in employees.items():
         avg_completion = sum(t.completion_percentage for t in emp_tasks) / len(emp_tasks)
-        late_tasks     = sum(1 for t in emp_tasks if t.due_date < today)
-        on_time_tasks  = len(emp_tasks) - late_tasks
-        at_risk        = avg_completion < 50 or late_tasks > 0
+        late_tasks = sum(1 for t in emp_tasks if t.due_date < today and t.status != "completed")
+        on_time_tasks = len(emp_tasks) - late_tasks
+        at_risk = avg_completion < 50 or late_tasks > 0
 
         summaries.append(EmployeeSummary(
-            employee_id    = emp_id,
-            employee_name  = emp_tasks[0].employee_name,
-            total_tasks    = len(emp_tasks),
-            avg_completion = round(avg_completion, 1),
-            on_time_tasks  = on_time_tasks,
-            late_tasks     = late_tasks,
-            at_risk        = at_risk,
+            employee_id=emp_id,
+            employee_name=emp_tasks[0].employee_name,
+            total_tasks=len(emp_tasks),
+            avg_completion=round(avg_completion, 1),
+            on_time_tasks=on_time_tasks,
+            late_tasks=late_tasks,
+            at_risk=at_risk,
         ))
 
     return summaries
@@ -55,86 +46,77 @@ def _build_prompt(state: ProgressReportState, summaries: list[EmployeeSummary]) 
 
     tasks_text = ""
     for t in tasks:
-        overdue = f"OVERDUE by {(today - t.due_date).days} days" if t.due_date < today else f"due in {(t.due_date - today).days} days"
+        overdue = (
+            "COMPLETED"
+            if t.status == "completed"
+            else f"OVERDUE by {(today - t.due_date).days} days"
+            if t.due_date < today
+            else f"due in {(t.due_date - today).days} days"
+        )
         blocker = f"| Blocker: {t.blockers}" if t.blockers else ""
         tasks_text += f"- [{t.completion_percentage}%] {t.employee_name} | {t.task_name} | {overdue} {blocker}\n"
 
-    summary_text = ""
-    for s in summaries:
-        risk = "⚠️ AT RISK" if s.at_risk else "✅ OK"
-        summary_text += f"- {s.employee_name}: avg {s.avg_completion}% | {s.late_tasks} late tasks | {risk}\n"
+    summary_rows = [
+        {
+            "employee_name": s.employee_name,
+            "avg_completion": s.avg_completion,
+            "late_tasks": s.late_tasks,
+            "at_risk": s.at_risk,
+        }
+        for s in summaries
+    ]
 
-    return f"""
-You are analyzing employee task progress for a manager's daily report.
-Today: {today}
-Report date: {state['run_date']}
-
-EMPLOYEE SUMMARIES:
-{summary_text}
-
-TASK DETAILS:
-{tasks_text}
-
-Your job:
-1. Write a clear executive summary (2-3 sentences)
-2. List employees who are at risk (overdue or below 50% with deadline soon)
-3. Predict when each at-risk employee will finish their tasks
-4. Give 3 actionable recommendations for the manager
-
-Respond ONLY with a valid JSON object in this exact format:
-{{
-    "summary": "...",
-    "at_risk_employees": ["name1", "name2"],
-    "predictions": {{
-        "employee name": "expected completion date or note"
-    }},
-    "recommendations": ["action 1", "action 2", "action 3"],
-    "overall_health": "good" or "warning" or "critical"
-}}
-"""
+    return (
+        f"Today: {today}\n"
+        f"Report date: {state['run_date']}\n\n"
+        f"{wrap_untrusted('employee_summaries', summary_rows)}\n\n"
+        f"{wrap_untrusted('task_details', tasks_text)}\n\n"
+        "Your job:\n"
+        "1. Write a clear executive summary grounded strictly in the provided tasks (2-3 sentences)\n"
+        "2. List only employees who are actually at risk from the summaries\n"
+        "3. Predict expected completion notes for at-risk employees\n"
+        "4. Give 3 actionable manager recommendations\n\n"
+        "Respond ONLY with a valid JSON object matching:\n"
+        '{\n'
+        '  "summary": "...",\n'
+        '  "at_risk_employees": ["name"],\n'
+        '  "predictions": {"employee name": "expected completion date or note"},\n'
+        '  "recommendations": ["action 1", "action 2", "action 3"],\n'
+        '  "overall_health": "good" | "warning" | "critical"\n'
+        '}'
+    )
 
 
 async def analyze_with_ai(state: ProgressReportState) -> ProgressReportState:
-    print("🤖 [analyze_with_ai] Sending data to Groq for analysis...")
+    settings = get_settings()
+    summaries = _build_employee_summaries(state)
+    prompt = _build_prompt(state, summaries)
+    llm = build_chat_llm(
+        state.get("agent_config"),
+        default_model=settings.ai_model,
+        default_temperature=0.2,
+        default_max_tokens=settings.max_tokens,
+    )
 
-    try:
-        summaries = _build_employee_summaries(state)
-        prompt    = _build_prompt(state, summaries)
+    messages = [
+        SystemMessage(
+            content=(
+                "You are TaskTune Report Analyst. Respond strictly with valid JSON matching the schema. "
+                + UNTRUSTED_DATA_POLICY
+            )
+        ),
+        HumanMessage(content=prompt),
+    ]
 
-        messages = [
-            SystemMessage(content="You are a professional project management assistant. Always respond with valid JSON only, no extra text."),
-            HumanMessage(content=prompt),
-        ]
+    response = await llm.ainvoke(messages)
+    token_usage = extract_token_usage(response)
+    data = extract_json_object(str(response.content))
+    analysis = AIAnalysis(
+        summary=data["summary"],
+        at_risk_employees=data.get("at_risk_employees", []),
+        predictions=data.get("predictions", {}),
+        recommendations=data.get("recommendations", []),
+        overall_health=data.get("overall_health", "warning"),
+    )
 
-        response = await _get_llm(state).ainvoke(messages)
-        raw = response.content.strip()
-
-        # Clean response if wrapped in ```json
-        if raw.startswith("```"):
-            raw = raw.split("```")[1]
-            if raw.startswith("json"):
-                raw = raw[4:]
-        raw = raw.strip()
-
-        data = json.loads(raw)
-
-        analysis = AIAnalysis(
-            summary           = data["summary"],
-            at_risk_employees = data["at_risk_employees"],
-            predictions       = data["predictions"],
-            recommendations   = data["recommendations"],
-            overall_health    = data["overall_health"],
-        )
-
-        print(f"✅ [analyze_with_ai] Analysis done — overall health: {analysis.overall_health}")
-        print(f"   At risk: {analysis.at_risk_employees}")
-
-        return {**state, "analysis": analysis, "error": None}
-
-    except json.JSONDecodeError as e:
-        print(f"❌ [analyze_with_ai] JSON parse error: {e}")
-        return {**state, "error": f"AI response parse error: {e}"}
-
-    except Exception as e:
-        print(f"❌ [analyze_with_ai] Error: {e}")
-        return {**state, "error": str(e)}
+    return {**state, "analysis": analysis, "token_usage": token_usage, "error": None}

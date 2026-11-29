@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -50,15 +52,62 @@ def merge_token_usage(
     return {key: int(current.get(key, 0)) + int(incoming.get(key, 0)) for key in keys}
 
 
+def extract_json_object(raw_text: str) -> dict[str, Any]:
+    """Extract a JSON object from LLM output, stripping <think> blocks and markdown fences."""
+    cleaned = re.sub(r"<think>.*?</think>", "", str(raw_text or ""), flags=re.DOTALL | re.IGNORECASE).strip()
+    fence_match = re.search(r"```(?:json)?\s*(.*?)```", cleaned, flags=re.DOTALL | re.IGNORECASE)
+    if fence_match:
+        cleaned = fence_match.group(1).strip()
+
+    try:
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end > start:
+        parsed = json.loads(cleaned[start : end + 1])
+        if isinstance(parsed, dict):
+            return parsed
+
+    raise ValueError("LLM response did not contain a valid JSON object.")
+
+
+def sanitize_upstream_error(exc: Exception) -> str:
+    """Redact potential API key substrings from upstream error messages."""
+    text = re.sub(r"\b(gsk_[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{8,})\b", "[REDACTED_KEY]", str(exc))
+    text = " ".join(text.split())
+    return text[:300] if len(text) > 300 else text
+
+
 def invoke_structured_with_usage(llm: Any, schema: Any, prompt: Any) -> tuple[Any, dict[str, int] | None]:
-    """Invoke structured output and retain the raw provider message."""
-    response = llm.with_structured_output(schema, include_raw=True).invoke(prompt)
-    if not isinstance(response, Mapping):
-        raise TypeError("Structured LLM response did not contain raw/parsed fields.")
-    parsed = response.get("parsed")
-    if parsed is None:
-        error = response.get("parsing_error")
+    """Invoke structured output with automatic JSON-mode fallback on tool-calling/parsing failure."""
+    try:
+        response = llm.with_structured_output(schema, include_raw=True).invoke(prompt)
+        if isinstance(response, Mapping) and response.get("parsed") is not None:
+            return response["parsed"], extract_token_usage(response.get("raw"))
+        error = response.get("parsing_error") if isinstance(response, Mapping) else None
         if error is not None:
             raise error
-        raise ValueError("Structured LLM response could not be parsed.")
-    return parsed, extract_token_usage(response.get("raw"))
+    except Exception:
+        # Fallback for providers/models that fail strict tool calling (e.g., Groq tool_use_failed or reasoning tags)
+        schema_json = json.dumps(schema.model_json_schema(), ensure_ascii=False)
+        instruction = (
+            f"\n\nRespond ONLY with a valid JSON object strictly matching this JSON schema:\n{schema_json}"
+        )
+        if isinstance(prompt, list):
+            from langchain_core.messages import HumanMessage
+
+            fallback_prompt = [*prompt, HumanMessage(content=instruction)]
+        else:
+            fallback_prompt = f"{prompt}{instruction}"
+
+        raw_msg = llm.invoke(fallback_prompt)
+        data = extract_json_object(str(getattr(raw_msg, "content", raw_msg)))
+        parsed = schema.model_validate(data)
+        return parsed, extract_token_usage(raw_msg)
+
+    raise ValueError("Structured LLM response could not be parsed.")

@@ -21,6 +21,7 @@ class EmployeeSummary(BaseModel):
     employee_id: str
     employee_name: str
     total_tasks: int
+    completed_tasks: int = 0
     avg_completion: float
     on_time_tasks: int
     late_tasks: int

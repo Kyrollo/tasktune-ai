@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-import json
+import os
 
-from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from .state import EmailRecommendationState
+from tasktune_shared import UNTRUSTED_DATA_POLICY, build_chat_llm, wrap_untrusted
 from usage_metadata import invoke_structured_with_usage
 
-import os
-MODEL_NAME = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
+from .state import EmailRecommendationState
+
+MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 
 class EmailRecommendationResult(BaseModel):
@@ -23,20 +23,13 @@ class EmailRecommendationResult(BaseModel):
     rationale: str = ""
 
 
-def _get_llm(request) -> ChatGroq:
+def _get_llm(request):
     config = request.agent_config if isinstance(request.agent_config, dict) else {}
-    kwargs = {
-        "model": config.get("model") or MODEL_NAME,
-        "temperature": config.get("temperature", 0.3),
-    }
-
-    if config.get("api_key"):
-        kwargs["api_key"] = config["api_key"]
-
-    if config.get("max_tokens"):
-        kwargs["max_tokens"] = config["max_tokens"]
-
-    return ChatGroq(**kwargs)
+    return build_chat_llm(
+        config,
+        default_model=MODEL_NAME,
+        default_temperature=0.3,
+    )
 
 
 def generate_recommendation(state: EmailRecommendationState) -> dict:
@@ -46,20 +39,19 @@ def generate_recommendation(state: EmailRecommendationState) -> dict:
 
     system_prompt = (
         "You are TaskTune Agent 5, an internal email recommendation assistant.\n"
-        "Create professional internal communications.\n"
-        "Use the actual recipients and template provided.\n"
-        "Keep the email practical, polished, and ready to send.\n"
+        f"{UNTRUSTED_DATA_POLICY}\n"
+        "Create professional internal communications using ONLY the provided recipients and template context.\n"
         "Return only structured data."
     )
     user_prompt = (
-        f"Sender:\n{json.dumps(request.sender.model_dump(), ensure_ascii=False, indent=2)}\n\n"
         f"Recipient type: {request.recipient_type}\n"
-        f"Communication type: {request.communication_type}\n"
-        f"Recipients:\n{json.dumps(recipients, ensure_ascii=False, indent=2)}\n\n"
-        f"Selected template:\n{json.dumps(template, ensure_ascii=False, indent=2)}\n\n"
-        f"Current subject:\n{request.current_subject}\n\n"
-        f"Current body:\n{request.current_body}\n\n"
-        f"User instructions:\n{request.prompt}\n\n"
+        f"Communication type: {request.communication_type}\n\n"
+        f"{wrap_untrusted('sender', request.sender.model_dump())}\n\n"
+        f"{wrap_untrusted('recipients', recipients)}\n\n"
+        f"{wrap_untrusted('template', template)}\n\n"
+        f"{wrap_untrusted('current_subject', request.current_subject, max_len=500)}\n\n"
+        f"{wrap_untrusted('current_body', request.current_body, max_len=6000)}\n\n"
+        f"{wrap_untrusted('instructions', request.prompt, max_len=4000)}\n\n"
         "Return subject, body, cc, send_to, and a short rationale."
     )
 

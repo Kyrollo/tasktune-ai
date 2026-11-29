@@ -1,26 +1,17 @@
-from pydantic_settings import BaseSettings
 from functools import lru_cache
-from dotenv import load_dotenv
+from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    # Groq
-    groq_api_key: str
-
-    # Email
-    smtp_host: str = "smtp.gmail.com"
-    smtp_port: int = 587
-    smtp_user: str = ""
-    smtp_password: str = ""
-    email_from: str = "ya805817@tasktune.ai"
-
-    # Agent settings
-    ai_model: str = "qwen/qwen3.8-27b"
+    groq_api_key: str = ""
+    openai_api_key: str = ""
+    ai_model: str = "openai/gpt-oss-120b"
     max_tokens: int = 2000
 
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
+        extra = "ignore"
 
 
 @lru_cache

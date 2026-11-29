@@ -20,7 +20,12 @@ def _build_employee_summaries(state: ProgressReportState) -> list[EmployeeSummar
     summaries = []
     for emp_id, emp_tasks in employees.items():
         avg_completion = sum(t.completion_percentage for t in emp_tasks) / len(emp_tasks)
-        late_tasks     = sum(1 for t in emp_tasks if t.due_date < today)
+        completed_tasks = sum(
+            1 for t in emp_tasks if t.status == "completed" or t.completion_percentage >= 100
+        )
+        late_tasks = sum(
+            1 for t in emp_tasks if t.due_date < today and t.status != "completed" and t.completion_percentage < 100
+        )
         on_time_tasks  = len(emp_tasks) - late_tasks
         at_risk        = avg_completion < 50 or late_tasks > 0
 
@@ -28,6 +33,7 @@ def _build_employee_summaries(state: ProgressReportState) -> list[EmployeeSummar
             employee_id    = emp_id,
             employee_name  = emp_tasks[0].employee_name,
             total_tasks    = len(emp_tasks),
+            completed_tasks = completed_tasks,
             avg_completion = round(avg_completion, 1),
             on_time_tasks  = on_time_tasks,
             late_tasks     = late_tasks,

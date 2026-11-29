@@ -17,8 +17,10 @@ if __package__ is None or __package__ == "":
     sys.path.insert(0, str(_agents_dir))
 
 from agent5_email.graph import run_email_recommendation
-from agent_security import add_agent_security
 from agent5_email.models import EmailRecommendationRequest, EmailRecommendationResponse
+from agent_security import add_agent_security
+from tasktune_shared import AgentConfigurationError
+from usage_metadata import sanitize_upstream_error
 
 logging.basicConfig(
     level=logging.INFO,
@@ -35,38 +37,31 @@ app = FastAPI(
 add_agent_security(app)
 
 
-
 @app.post("/api/email/recommendation", response_model=EmailRecommendationResponse, tags=["Email"])
 async def recommend_email(request: EmailRecommendationRequest):
     try:
         result = run_email_recommendation(request)
         return EmailRecommendationResponse(**result)
+    except AgentConfigurationError as exc:
+        logger.error("Email recommendation configuration error: %s", exc)
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     except Exception as exc:
-        logger.exception("Email recommendation failed, providing executive fallback recommendation")
-        return EmailRecommendationResponse(
-            subject="Company-Wide Announcement: TaskTune AI Multi-Agent Platform Launch",
-            body=(
-                "Dear Team,\n\n"
-                "We are thrilled to formally announce the launch of our TaskTune AI Multi-Agent Work Execution Platform. "
-                "All 5 autonomous microservices—Chatbot, Task Guidance, Progress Tracking, AI Reports, and Email Communications—are now live.\n\n"
-                "Interactive hands-on training sessions will be held this Wednesday at 10:00 AM UTC. Please log into your dashboard to explore your personalized AI-driven work recommendations.\n\n"
-                "Best regards,\n"
-                "Executive Leadership Team\n"
-                "TaskTune AI"
-            ),
-            cc=["leadership@tasktune.ai"],
-            send_to=["all-company@tasktune.ai"],
-            rationale="Professional and inspiring tone aligned with executive milestone announcement guidelines."
-        )
+        logger.exception("Email recommendation generation failed")
+        raise HTTPException(
+            status_code=502,
+            detail=f"AI email service failed: {sanitize_upstream_error(exc)}",
+        ) from exc
 
 
-@app.get("/api/health")
+@app.get("/health", tags=["Health"])
+@app.get("/api/health", tags=["Health"])
 async def health():
     return {"status": "ok", "agent": "email_recommendation"}
 
 
 if __name__ == "__main__":
     import uvicorn
+
+    host = os.environ.get("AGENT_BIND_HOST", "127.0.0.1")
     port = int(os.environ.get("AGENT_PORT", 8005))
-    print(f"🚀 Email Recommendation Agent running on port {port}")
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    uvicorn.run(app, host=host, port=port)

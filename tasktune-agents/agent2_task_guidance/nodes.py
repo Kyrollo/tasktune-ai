@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from langchain_groq import ChatGroq
+from tasktune_shared import build_chat_llm, sanitize_untrusted_text
 
 from .models import (
     DetailedGuidance,
@@ -26,10 +26,10 @@ from .prompts import (
     SUCCESS_CRITERIA_PROMPT,
 )
 from .state import TaskGuidanceState
-from usage_metadata import extract_token_usage
+from usage_metadata import invoke_structured_with_usage
 
 import os
-MODEL_NAME = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
+MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 
 def _get_agent_config(state: TaskGuidanceState) -> dict[str, Any]:
@@ -38,34 +38,41 @@ def _get_agent_config(state: TaskGuidanceState) -> dict[str, Any]:
     return config if isinstance(config, dict) else {}
 
 
-def _get_llm(state: TaskGuidanceState, temperature: float = 0.4) -> ChatGroq:
+def _get_llm(state: TaskGuidanceState, temperature: float = 0.4):
     config = _get_agent_config(state)
-    kwargs: dict[str, Any] = {
-        "model": config.get("model") or MODEL_NAME,
-        "temperature": config.get("temperature", temperature),
-    }
+    return build_chat_llm(
+        config,
+        default_model=MODEL_NAME,
+        default_temperature=temperature,
+    )
 
-    if config.get("api_key"):
-        kwargs["api_key"] = config["api_key"]
 
-    if config.get("max_tokens"):
-        kwargs["max_tokens"] = config["max_tokens"]
-
-    return ChatGroq(**kwargs)
+def _invoke_prompt_structured(
+    state: TaskGuidanceState,
+    prompt_template: Any,
+    schema: Any,
+    variables: dict[str, Any],
+    *,
+    temperature: float = 0.4,
+) -> tuple[Any, dict[str, int]]:
+    llm = _get_llm(state, temperature=temperature)
+    messages = prompt_template.format_messages(**variables)
+    parsed, usage = invoke_structured_with_usage(llm, schema, messages)
+    return parsed, usage or {}
 
 
 def _task_vars(state: TaskGuidanceState) -> dict[str, Any]:
-    """Extract prompt variables from state, serialising lists to JSON."""
+    """Extract sanitized prompt variables from state, serialising lists to JSON."""
     task = state["task"]
     return {
-        "task_name": task.get("task_name", "Untitled Task"),
-        "description": task.get("description", "No description provided."),
-        "subtasks": json.dumps(task.get("subtasks", []), indent=2),
-        "definition_of_done": task.get("definition_of_done", "N/A"),
-        "due_date": task.get("due_date", "N/A"),
-        "dependencies": json.dumps(task.get("dependencies", []), indent=2),
-        "industry": task.get("industry", "General"),
-        "user_role": task.get("user_role", "Employee"),
+        "task_name": sanitize_untrusted_text(task.get("task_name", "Untitled Task"), 300),
+        "description": sanitize_untrusted_text(task.get("description", "No description provided."), 4000),
+        "subtasks": sanitize_untrusted_text(json.dumps(task.get("subtasks", []), indent=2), 4000),
+        "definition_of_done": sanitize_untrusted_text(task.get("definition_of_done", "N/A"), 2000),
+        "due_date": sanitize_untrusted_text(task.get("due_date", "N/A"), 64),
+        "dependencies": sanitize_untrusted_text(json.dumps(task.get("dependencies", []), indent=2), 2000),
+        "industry": sanitize_untrusted_text(task.get("industry", "General"), 200),
+        "user_role": sanitize_untrusted_text(task.get("user_role", "Employee"), 64),
         "completion_percentage": task.get("completion_percentage", 0),
     }
 
@@ -74,18 +81,12 @@ def _task_vars(state: TaskGuidanceState) -> dict[str, Any]:
 
 def analyze_task(state: TaskGuidanceState) -> dict[str, Any]:
     """Determine whether the task is simple or complex."""
-    llm = _get_llm(state, temperature=0.2)
-    chain = ANALYZE_TASK_PROMPT | llm.with_structured_output(TaskComplexityAnalysis, include_raw=True)
-    response = chain.invoke(_task_vars(state))
-    result = response["parsed"]
-    if result is None:
-        if response.get("parsing_error") is not None:
-            raise response["parsing_error"]
-        raise ValueError("Task complexity response could not be parsed.")
-
+    result, usage = _invoke_prompt_structured(
+        state, ANALYZE_TASK_PROMPT, TaskComplexityAnalysis, _task_vars(state), temperature=0.2
+    )
     return {
         "complexity": result.complexity.lower(),
-        "token_usage": extract_token_usage(response.get("raw")) or {},
+        "token_usage": usage,
         "messages": [f"[analyze] complexity={result.complexity}: {result.reasoning}"],
     }
 
@@ -95,19 +96,13 @@ def analyze_task(state: TaskGuidanceState) -> dict[str, Any]:
 
 def quick_guidance(state: TaskGuidanceState) -> dict[str, Any]:
     """Generate concise guidance for a simple task."""
-    llm = _get_llm(state)
-    chain = QUICK_GUIDANCE_PROMPT | llm.with_structured_output(QuickGuidance, include_raw=True)
-    response = chain.invoke(_task_vars(state))
-    result = response["parsed"]
-    if result is None:
-        if response.get("parsing_error") is not None:
-            raise response["parsing_error"]
-        raise ValueError("Quick guidance response could not be parsed.")
-
+    result, usage = _invoke_prompt_structured(
+        state, QUICK_GUIDANCE_PROMPT, QuickGuidance, _task_vars(state), temperature=0.4
+    )
     breakdown = [item.model_dump() for item in result.task_breakdown]
     return {
         "guidance_text": result.guidance_text,
-        "token_usage": extract_token_usage(response.get("raw")) or {},
+        "token_usage": usage,
         "suggested_steps": result.suggested_steps,
         "task_breakdown": breakdown,
         "estimated_time": result.estimated_time,
@@ -121,19 +116,13 @@ def quick_guidance(state: TaskGuidanceState) -> dict[str, Any]:
 
 def detailed_guidance(state: TaskGuidanceState) -> dict[str, Any]:
     """Generate in-depth guidance for a complex task."""
-    llm = _get_llm(state, temperature=0.5)
-    chain = DETAILED_GUIDANCE_PROMPT | llm.with_structured_output(DetailedGuidance, include_raw=True)
-    response = chain.invoke(_task_vars(state))
-    result = response["parsed"]
-    if result is None:
-        if response.get("parsing_error") is not None:
-            raise response["parsing_error"]
-        raise ValueError("Detailed guidance response could not be parsed.")
-
+    result, usage = _invoke_prompt_structured(
+        state, DETAILED_GUIDANCE_PROMPT, DetailedGuidance, _task_vars(state), temperature=0.5
+    )
     breakdown = [item.model_dump() for item in result.task_breakdown]
     return {
         "guidance_text": result.guidance_text,
-        "token_usage": extract_token_usage(response.get("raw")) or {},
+        "token_usage": usage,
         "suggested_steps": result.suggested_steps,
         "task_breakdown": breakdown,
         "estimated_time": result.estimated_time,
@@ -147,17 +136,11 @@ def detailed_guidance(state: TaskGuidanceState) -> dict[str, Any]:
 
 def assess_risks(state: TaskGuidanceState) -> dict[str, Any]:
     """Identify risk factors and mitigation tips."""
-    llm = _get_llm(state, temperature=0.3)
     variables = _task_vars(state)
     variables["complexity"] = state.get("complexity", "unknown")
-    chain = RISK_ASSESSMENT_PROMPT | llm.with_structured_output(RiskAssessment, include_raw=True)
-    response = chain.invoke(variables)
-    result = response["parsed"]
-    if result is None:
-        if response.get("parsing_error") is not None:
-            raise response["parsing_error"]
-        raise ValueError("Risk assessment response could not be parsed.")
-
+    result, usage = _invoke_prompt_structured(
+        state, RISK_ASSESSMENT_PROMPT, RiskAssessment, variables, temperature=0.3
+    )
     combined = [
         f"{risk} — Mitigation: {tip}"
         for risk, tip in zip(result.risk_factors, result.mitigation_tips)
@@ -167,7 +150,7 @@ def assess_risks(state: TaskGuidanceState) -> dict[str, Any]:
 
     return {
         "risk_factors": combined,
-        "token_usage": extract_token_usage(response.get("raw")) or {},
+        "token_usage": usage,
         "messages": [f"[assess_risks] found {len(result.risk_factors)} risk(s)"],
     }
 
@@ -177,20 +160,14 @@ def assess_risks(state: TaskGuidanceState) -> dict[str, Any]:
 
 def define_success_criteria(state: TaskGuidanceState) -> dict[str, Any]:
     """Define what to deliver and how to know the work is done well."""
-    llm = _get_llm(state, temperature=0.3)
     variables = _task_vars(state)
     variables["complexity"] = state.get("complexity", "unknown")
-    chain = SUCCESS_CRITERIA_PROMPT | llm.with_structured_output(SuccessCriteria, include_raw=True)
-    response = chain.invoke(variables)
-    result = response["parsed"]
-    if result is None:
-        if response.get("parsing_error") is not None:
-            raise response["parsing_error"]
-        raise ValueError("Success criteria response could not be parsed.")
-
+    result, usage = _invoke_prompt_structured(
+        state, SUCCESS_CRITERIA_PROMPT, SuccessCriteria, variables, temperature=0.3
+    )
     return {
         "success_criteria": result.model_dump(),
-        "token_usage": extract_token_usage(response.get("raw")) or {},
+        "token_usage": usage,
         "messages": [
             f"[success_criteria] deliverables={len(result.deliverables)}, "
             f"checks={len(result.completion_checklist)}"

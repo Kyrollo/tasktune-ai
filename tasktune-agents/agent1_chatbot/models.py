@@ -28,34 +28,29 @@ class ChatbotHistoryItem(BaseModel):
 
 
 class ChatbotAgentConfig(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     provider: str = "groq"
-    model: str = "llama-3.3-70b-versatile"
+    model: str = "openai/gpt-oss-120b"
     api_key: str | None = None
+    provider_base_url: str | None = None
     temperature: float | None = None
     max_tokens: int | None = None
 
 
-class ChatbotSqlContext(BaseModel):
-    phase: str | None = None
-    view_schema: str | None = Field(default=None, alias="viewSchema")
-    role_rules: str | None = Field(default=None, alias="roleRules")
-    generated_sql: str | None = Field(default=None, alias="generatedSql")
-    executed_sql: str | None = Field(default=None, alias="executedSql")
-    sql_error: str | None = Field(default=None, alias="sqlError")
-    rows: list[dict[str, Any]] = Field(default_factory=list)
-
-    model_config = ConfigDict(populate_by_name=True)
-
-
 class ChatbotRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     message: str
+    current_date: str | None = None
+    scope_only: bool = True
     user: ChatbotUser
     thread: ChatbotThread
     history: list[ChatbotHistoryItem] = Field(default_factory=list)
     scope: dict[str, Any] = Field(default_factory=dict)
     focus: dict[str, Any] = Field(default_factory=dict)
     available_data: dict[str, Any] = Field(default_factory=dict)
-    sql_context: ChatbotSqlContext | None = None
+    sql_context: Any = None
     agent_config: ChatbotAgentConfig | None = None
 
 
@@ -67,8 +62,6 @@ class ChatbotTokenUsage(BaseModel):
 
 class ChatbotResponse(BaseModel):
     reply: str
-    sql_query: str | None = Field(default=None, alias="sqlQuery")
-    mode_used: str | None = Field(default=None, alias="modeUsed")
+    sql_query: str | None = None
+    mode_used: str | None = None
     token_usage: ChatbotTokenUsage | None = None
-
-    model_config = ConfigDict(populate_by_name=True)

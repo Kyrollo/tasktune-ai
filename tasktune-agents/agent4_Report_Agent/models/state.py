@@ -1,8 +1,8 @@
-from typing import TypedDict, Optional
+from typing import TypedDict, Optional, Any
 from .schemas import TaskProgress, AIAnalysis, ReportOutput
 
 
-class ProgressReportState(TypedDict):
+class ProgressReportState(TypedDict, total=False):
     company_id: str
     manager_id: str
     manager_email: str
@@ -13,7 +13,5 @@ class ProgressReportState(TypedDict):
     is_valid: bool
     analysis: Optional[AIAnalysis]
     report: Optional[ReportOutput]
-    email_subject: str
-    email_body: str
-    email_sent: bool
+    token_usage: Optional[dict[str, int]]
     error: Optional[str]

@@ -1,3 +1,3 @@
-from .email_agent import build_email_subgraph
+from .progress_agent import build_progress_agent
 
-__all__ = ["build_email_subgraph"]
+__all__ = ["build_progress_agent"]
