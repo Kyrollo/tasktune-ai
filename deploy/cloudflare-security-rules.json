@@ -1,0 +1,77 @@
+{
+  "platform": "Cloudflare",
+  "target": "TaskTune AI Production Edge (5,000+ Concurrent Users, OWASP ASVS L2)",
+  "ssl": {
+    "mode": "strict",
+    "minTlsVersion": "1.2",
+    "alwaysUseHttps": true,
+    "hsts": {
+      "enabled": true,
+      "maxAge": 31536000,
+      "includeSubdomains": true,
+      "preload": true
+    }
+  },
+  "waf": {
+    "owaspCoreRuleset": true,
+    "cloudflareManagedRuleset": true,
+    "botFightMode": true,
+    "turnstileProtectedRoutes": [
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/onboarding"
+    ]
+  },
+  "rateLimitingRules": [
+    {
+      "name": "auth-endpoints-per-ip",
+      "expression": "(http.request.uri.path in {\"/api/auth/login\" \"/api/auth/forgot-password\" \"/api/auth/reset-password\" \"/api/auth/register\"})",
+      "characteristics": ["ip.src"],
+      "requestsPerPeriod": 15,
+      "periodSeconds": 300,
+      "action": "managed_challenge",
+      "mitigationTimeoutSeconds": 900
+    },
+    {
+      "name": "ai-agent-endpoints-per-ip",
+      "expression": "(starts_with(http.request.uri.path, \"/api/chatbot\") or starts_with(http.request.uri.path, \"/api/reports/generate\") or starts_with(http.request.uri.path, \"/api/communications/recommend\"))",
+      "characteristics": ["ip.src"],
+      "requestsPerPeriod": 60,
+      "periodSeconds": 60,
+      "action": "block",
+      "mitigationTimeoutSeconds": 120
+    },
+    {
+      "name": "knowledge-uploads-per-ip",
+      "expression": "(starts_with(http.request.uri.path, \"/api/knowledge\") and http.request.method eq \"POST\")",
+      "characteristics": ["ip.src"],
+      "requestsPerPeriod": 20,
+      "periodSeconds": 60,
+      "action": "block",
+      "mitigationTimeoutSeconds": 300
+    },
+    {
+      "name": "block-exploit-probes",
+      "expression": "(contains(lower(http.request.uri.full), \"../\") or contains(lower(http.request.uri.full), \"union select\") or contains(lower(http.request.uri.full), \"<script\") or http.request.uri.path in {\"/.env\" \"/.git/config\" \"/wp-login.php\"})",
+      "action": "block"
+    }
+  ],
+  "cacheRules": [
+    {
+      "name": "immutable-vite-assets",
+      "expression": "(starts_with(http.request.uri.path, \"/assets/\"))",
+      "edgeTtlSeconds": 31536000,
+      "browserTtlSeconds": 31536000
+    },
+    {
+      "name": "bypass-authenticated-api",
+      "expression": "(starts_with(http.request.uri.path, \"/api/\"))",
+      "cache": false
+    }
+  ],
+  "threatGuardSync": {
+    "endpoint": "https://api.cloudflare.com/client/v4/zones/{zone_id}/firewall/access_rules/rules",
+    "configKeys": ["Cloudflare:ZoneId", "Cloudflare:ApiToken"]
+  }
+}

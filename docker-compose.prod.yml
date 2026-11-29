@@ -1,0 +1,153 @@
+services:
+  api:
+    build:
+      context: ./tasktune-backend/TaskTuneAPI
+      dockerfile: TaskTune.API/Dockerfile
+    deploy:
+      replicas: 4
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: ${TASKTUNE_SQL_CONNECTION:?Required SQL Server connection string}
+      JwtSettings__SecretKey: ${JWT_SECRET_KEY:?Required 32+ byte JWT signing key}
+      JwtSettings__Issuer: ${JWT_ISSUER:-TaskTune}
+      JwtSettings__Audience: ${JWT_AUDIENCE:-TaskTuneClient}
+      JwtSettings__AccessTokenExpirationMinutes: 15
+      JwtSettings__RefreshTokenExpirationDays: 7
+      AISecrets__EncryptionKey: ${AI_ENCRYPTION_KEY:?Required base64 32-byte encryption key}
+      AgentServices__ServiceApiKey: ${TASKTUNE_SERVICE_API_KEY:?Required 32+ char agent service secret}
+      AgentServices__ChatbotUrl: http://agent-chatbot:8001
+      AgentServices__TaskGuidanceUrl: http://agent-guidance:5050
+      AgentServices__ProgressTrackingUrl: http://agent-progress:8003
+      AgentServices__ReportAgentUrl: http://agent-report:8004
+      AgentServices__EmailAgentUrl: http://agent-email:8005
+      VectorStore__Provider: Qdrant
+      VectorStore__QdrantUrl: http://qdrant:6333
+      CloudflareR2__Endpoint: ${R2_ENDPOINT:-}
+      CloudflareR2__Bucket: ${R2_BUCKET:-tasktune-knowledge}
+      CloudflareR2__AccessKeyId: ${R2_ACCESS_KEY_ID:-}
+      CloudflareR2__SecretAccessKey: ${R2_SECRET_ACCESS_KEY:-}
+      Cloudflare__ZoneId: ${CLOUDFLARE_ZONE_ID:-}
+      Cloudflare__ApiToken: ${CLOUDFLARE_API_TOKEN:-}
+      Cors__AllowedOrigins__0: ${PUBLIC_WEB_ORIGIN:-https://app.tasktune.ai}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - edge
+      - internal
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+      - /app/logs
+      - /app/App_Data
+
+  agent-chatbot:
+    build:
+      context: ./tasktune-agents
+    command: uvicorn agent1_chatbot.server:app --host 0.0.0.0 --port 8001 --workers 2
+    environment:
+      AGENT_PORT: "8001"
+      AGENT_MAX_CONCURRENCY: "24"
+      TASKTUNE_SERVICE_API_KEY: ${TASKTUNE_SERVICE_API_KEY:?Required}
+    networks:
+      - internal
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  agent-guidance:
+    build:
+      context: ./tasktune-agents
+    command: uvicorn agent2_task_guidance.server:app --host 0.0.0.0 --port 5050 --workers 2
+    environment:
+      AGENT_PORT: "5050"
+      AGENT_MAX_CONCURRENCY: "24"
+      TASKTUNE_SERVICE_API_KEY: ${TASKTUNE_SERVICE_API_KEY:?Required}
+    networks:
+      - internal
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  agent-progress:
+    build:
+      context: ./tasktune-agents
+    command: uvicorn agent3_progress_tracking.server:app --host 0.0.0.0 --port 8003 --workers 2
+    environment:
+      AGENT_PORT: "8003"
+      AGENT_MAX_CONCURRENCY: "24"
+      TASKTUNE_SERVICE_API_KEY: ${TASKTUNE_SERVICE_API_KEY:?Required}
+    networks:
+      - internal
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  agent-report:
+    build:
+      context: ./tasktune-agents
+    command: uvicorn agent4_Report_Agent.server:app --host 0.0.0.0 --port 8004 --workers 2
+    environment:
+      AGENT_PORT: "8004"
+      AGENT_MAX_CONCURRENCY: "16"
+      TASKTUNE_SERVICE_API_KEY: ${TASKTUNE_SERVICE_API_KEY:?Required}
+    networks:
+      - internal
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  agent-email:
+    build:
+      context: ./tasktune-agents
+    command: uvicorn agent5_email.server:app --host 0.0.0.0 --port 8005 --workers 2
+    environment:
+      AGENT_PORT: "8005"
+      AGENT_MAX_CONCURRENCY: "16"
+      TASKTUNE_SERVICE_API_KEY: ${TASKTUNE_SERVICE_API_KEY:?Required}
+    networks:
+      - internal
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - internal
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal
+    restart: unless-stopped
+
+networks:
+  edge:
+    driver: bridge
+  internal:
+    internal: true
+
+volumes:
+  qdrant_data:
+  redis_data:
