@@ -1,0 +1,24 @@
+name: Feature / Engineering Task
+description: Propose a scoped TaskTune AI SaaS capability or vertical slice
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem & Goal
+      description: Clear user/tenant value and acceptance criteria
+    validations:
+      required: true
+  - type: textarea
+    id: schema_and_api
+    attributes:
+      label: Schema, API & Tenant Scope
+      description: Migrations, endpoints, permissions, and entitlements impacted
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification Plan
+      description: Automated backend, agent, and frontend checks required
+    validations:
+      required: true

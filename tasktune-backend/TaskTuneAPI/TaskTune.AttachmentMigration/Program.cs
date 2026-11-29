@@ -120,7 +120,11 @@ public static class Program
         await using var reader = await command.ExecuteReaderAsync();
         var rows = new List<LegacyAttachmentRow>();
         while (await reader.ReadAsync())
-            rows.Add(new LegacyAttachmentRow(reader.GetInt32(0), reader.GetInt32(1), reader.GetString(2), reader.GetInt32(3)));
+            rows.Add(new LegacyAttachmentRow(
+                reader.GetInt32(0),
+                reader.GetInt32(1),
+                reader.GetString(2),
+                reader.IsDBNull(3) ? 0L : Convert.ToInt64(reader.GetValue(3))));
         return rows;
     }
 
@@ -203,7 +207,7 @@ public static class Program
             WHERE AttachmentId = @AttachmentId AND TaskId = @TaskId AND FilePath = @OldPath;
             """, connection, transaction);
         command.Parameters.Add("@NewPath", SqlDbType.NVarChar, 500).Value = storageKey;
-        command.Parameters.Add("@FileSize", SqlDbType.Int).Value = checked((int)fileSize);
+        command.Parameters.Add("@FileSize", SqlDbType.BigInt).Value = fileSize;
         command.Parameters.Add("@AttachmentId", SqlDbType.Int).Value = row.AttachmentId;
         command.Parameters.Add("@TaskId", SqlDbType.Int).Value = row.TaskId;
         command.Parameters.Add("@OldPath", SqlDbType.NVarChar, 500).Value = row.FilePath;
@@ -417,7 +421,7 @@ public static class Program
             """);
     }
 
-    private sealed record LegacyAttachmentRow(int AttachmentId, int TaskId, string FilePath, int FileSize);
+    private sealed record LegacyAttachmentRow(int AttachmentId, int TaskId, string FilePath, long FileSize);
 
     private sealed record ManifestRecord
     {

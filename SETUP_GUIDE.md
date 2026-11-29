@@ -17,9 +17,9 @@ The seed script creates BCrypt-hashed demo accounts. The shared development pass
 
 ## 2. Backend API (.NET 10)
 
-The active API project is tasktune-backend/TaskTuneAPI/TaskTune.API/TaskTune.API.csproj. The older TaskTuneAPI.csproj project at the TaskTuneAPI directory root targets .NET Framework 4.8 and is not the modern API entry point.
+The active API project is `tasktune-backend/TaskTuneAPI/TaskTune.API/TaskTune.API.csproj` inside `TaskTune.slnx`.
 
-Install the .NET 10 SDK, then open PowerShell and move to the active API directory:
+Install the .NET 10 SDK (or compatible roll-forward SDK configured in `global.json`), then open PowerShell and move to the active API directory:
 
 ~~~powershell
 cd tasktune-backend/TaskTuneAPI/TaskTune.API

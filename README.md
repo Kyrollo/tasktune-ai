@@ -38,29 +38,30 @@ flowchart TD
 ~~~
 
 The modern backend projects are under tasktune-backend/TaskTuneAPI:
-- TaskTune.API — HTTP API and application startup.
+- TaskTune.API — HTTP API and application startup (.NET 10).
 - TaskTune.Application — application contracts and DTOs.
 - TaskTune.Infrastructure — EF Core data access and service implementations.
-- TaskTune.Tests — authentication regression tests.
-
-The older TaskTuneAPI.csproj project at the backend directory root targets .NET Framework 4.8 and is retained as a legacy project. It is not the API target used by the current CI pipeline.
+- TaskTune.AttachmentMigration — standalone attachment migration CLI.
+- TaskTune.Tests — unit, authorization, and SQL Server integration tests.
 
 ## Repository layout
 
 ~~~text
 tasktune-ai/
 ├── docs/                         # Product and engineering documentation
-├── tasktune-agents/              # Python agent services
+├── tasktune-agents/              # Python FastAPI agent services
 ├── tasktune-backend/
-│   ├── Script Database/          # SQL Server setup and seed scripts
+│   ├── Script Database/          # SQL Server setup, migrations, and seed scripts
 │   └── TaskTuneAPI/
 │       ├── TaskTune.API/         # ASP.NET Core API (.NET 10)
 │       ├── TaskTune.Application/ # Application interfaces and DTOs
 │       ├── TaskTune.Infrastructure/
-│       └── TaskTune.Tests/       # Auth regression tests
+│       ├── TaskTune.AttachmentMigration/
+│       └── TaskTune.Tests/       # Unit & SQL Server integration tests
 ├── tasktune-frontend/            # React / Vite application
-├── global.json                  # .NET SDK selection
-└── SETUP_GUIDE.md               # Local development instructions
+├── AGENTS.md                     # Engineering rules and quality gates
+├── global.json                   # .NET SDK selection
+└── SETUP_GUIDE.md                # Local development instructions
 ~~~
 
 ## Local development

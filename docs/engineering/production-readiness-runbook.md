@@ -31,10 +31,15 @@ Rotate any credential that was ever committed to Git history. Removing a secret 
 1. Confirm the target database and environment with a second operator.
 2. Take a full SQL Server backup and verify that the backup file is readable. Record its location, timestamp, size and checksum.
 3. Restore the backup into an isolated verification database and run basic application schema checks before touching the target.
-4. Apply reviewed scripts in order, using the exact checked-in files:
+4. Apply reviewed scripts in order, using the exact checked-in files (see [MIGRATION_REGISTRY.md](MIGRATION_REGISTRY.md) for the complete `002`–`010` sequence):
    - `20261117_002_account_security.sql`
    - `20261117_003_communication_approval_outbox.sql`
    - `20261117_004_communication_outbox_leases.sql`
+   - `20261118_006_tenant_lifecycle.sql`
+   - `20261118_007_subscription_entitlements.sql`
+   - `20261118_008_usage_metering.sql`
+   - `20261128_009_schema_reconciliation_and_platform_audit.sql`
+   - `20261128_010_ai_quotas_billing_onboarding.sql`
 5. Re-run each script to verify its documented repeatability. Capture SQL output and schema/index verification queries.
 6. Run the API and SQL Server integration tests against a disposable database with the same SQL Server major version as the target.
 7. Do not assume that an EF model or CI test automatically applied these hand-authored SQL migration scripts to production.

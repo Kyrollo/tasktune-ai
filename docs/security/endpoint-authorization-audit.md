@@ -14,6 +14,8 @@ Only the following actions are intentionally anonymous. Each carries an explicit
 | AuthController.ForgotPassword | `POST /api/auth/forgot-password` | IP rate limit; generic account-existence response |
 | AuthController.ResetPassword | `POST /api/auth/reset-password` | IP rate limit; single-use, expiring token |
 | AuthController.Register | `POST /api/auth/register` | IP rate limit; invitation token and email binding; no self-service company creation |
+| BillingWebhooksController.ReceiveWebhook | `POST /api/billing/webhooks` | Constant-time HMAC-SHA256 `X-TaskTune-Webhook-Signature` check (`Billing:WebhookSecret`) and `BillingWebhookEvents` replay deduplication |
+| OnboardingController.CreateWorkspace | `POST /api/onboarding/workspaces` | IP rate limit (`auth` policy); creates tenant workspace, starter trial subscription, default org units, and verified BCrypt owner session |
 | HealthCheckController.Live | `GET /api/health/live` | Liveness only; no dependency call or tenant data |
 | HealthCheckController.Ready | `GET /api/health/ready` | Dependency-aware readiness; no connection details or tenant payload |
 | HealthCheckController.Check | `GET /api/health` | Backward-compatible readiness response; no tenant payload |
@@ -60,8 +62,15 @@ Logout and device-session listing/revocation require authentication. No controll
 |---|---|---|---|
 | PlatformTenantsController.GetTenants | `GET /api/platform/tenants` | PlatformAdmin claim | Cross-tenant inventory; returns only identifiers, names, status and user counts |
 | PlatformTenantsController.GetTenant | `GET /api/platform/tenants/{id}` | PlatformAdmin claim | One tenant summary plus last 100 lifecycle events |
-| PlatformTenantsController.SuspendTenant | `POST /api/platform/tenants/{id}/suspend` | PlatformAdmin claim | Active → Suspended; reason required; immutable lifecycle event |
-| PlatformTenantsController.ReactivateTenant | `POST /api/platform/tenants/{id}/reactivate` | PlatformAdmin claim | Suspended → Active; reason required; immutable lifecycle event |
+| PlatformTenantsController.SuspendTenant | `POST /api/platform/tenants/{id}/suspend` | PlatformAdmin claim | Active → Suspended; reason required; immutable lifecycle event + PlatformAuditLog |
+| PlatformTenantsController.ReactivateTenant | `POST /api/platform/tenants/{id}/reactivate` | PlatformAdmin claim | Suspended → Active; reason required; immutable lifecycle event + PlatformAuditLog |
+| PlatformTenantsController.CreateTenant | `POST /api/platform/tenants` | PlatformAdmin claim | Provisions tenant, initial CEO, org units, subscription, and PlatformAuditLog |
+| PlatformTenantsController.SetAiAccess | `POST /api/platform/tenants/{id}/ai-access` | PlatformAdmin claim | Toggles `Companies.AiSuspended` with reason and PlatformAuditLog |
+| PlatformAuditLogsController.GetLogs | `GET /api/platform/audit-logs` | PlatformAdmin claim | Cross-tenant platform operator audit ledger |
+| BillingController.* | `/api/billing/*` | Authenticated (`CEO,Admin` for mutations) | Current tenant plan catalog, usage meters, sandbox/Stripe checkout sessions, customer details, invoices |
+| OnboardingController.GetState/UpdateState | `GET/PUT /api/onboarding/state` | Authenticated (`CEO,Admin` for PUT) | Current tenant onboarding checklist progress |
+| TenantExportController.* | `/api/tenant-export/*` | CEO/Admin | Current tenant ZIP archive export (redacts password/secret hashes) + `TenantDataExportRequests` audit |
+| TaskDependenciesController.* | `/api/tasks/{taskId}/dependencies` | Authenticated (`Supervisor,Manager,CEO,Admin` for mutations) | Same-tenant task access verified + acyclic DAG check |
 
 ## Controller policy layers
 
