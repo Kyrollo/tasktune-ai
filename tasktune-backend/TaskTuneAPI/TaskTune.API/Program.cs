@@ -108,6 +108,17 @@ builder.Services.AddDbContext<TaskTuneDbContext>(options =>
 
 builder.Services.AddSingleton<MembershipValidationCache>();
 builder.Services.AddSingleton<TotpMfaService>();
+var redisConnection = builder.Configuration["Redis:ConnectionString"];
+if (!string.IsNullOrWhiteSpace(redisConnection))
+{
+    builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(
+        _ => StackExchange.Redis.ConnectionMultiplexer.Connect(redisConnection));
+    builder.Services.AddSingleton<IThreatGuardCounterStore, RedisThreatGuardCounterStore>();
+}
+else
+{
+    builder.Services.AddSingleton<IThreatGuardCounterStore, InMemoryThreatGuardCounterStore>();
+}
 builder.Services.AddSingleton<ThreatGuardService>();
 builder.Services.AddSingleton<TenantAiConcurrencyGate>();
 

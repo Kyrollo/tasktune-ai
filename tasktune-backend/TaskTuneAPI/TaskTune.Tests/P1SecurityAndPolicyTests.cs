@@ -117,6 +117,36 @@ public sealed class P1SecurityAndPolicyTests
         Assert.IsType<NotFoundResult>(result);
     }
 
+    [Fact]
+    public async System.Threading.Tasks.Task ThreatGuard_SharedCounterStore_EnforcesGlobalThresholdAcrossReplicas()
+    {
+        var sharedStore = new InMemoryThreatGuardCounterStore();
+        var cfg = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ThreatGuard:LoginFailureThreshold"] = "3"
+            })
+            .Build();
+        var factory = new StubHttpClientFactory();
+
+        var replica1 = new ThreatGuardService(cfg, factory, sharedStore);
+        var replica2 = new ThreatGuardService(cfg, factory, sharedStore);
+
+        var options = new DbContextOptionsBuilder<TaskTuneDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options;
+        await using var db = new TaskTuneDbContext(options, new FixedTenantContext(null));
+
+        // 2 failures on replica1 + 1 failure on replica2 => reaches global threshold 3
+        Assert.False(await replica1.RecordLoginFailureAndMaybeBlockAsync(db, "198.51.100.42", "UA", "/api/auth/login"));
+        Assert.False(await replica1.RecordLoginFailureAndMaybeBlockAsync(db, "198.51.100.42", "UA", "/api/auth/login"));
+        Assert.True(await replica2.RecordLoginFailureAndMaybeBlockAsync(db, "198.51.100.42", "UA", "/api/auth/login"));
+    }
+
+    private sealed class StubHttpClientFactory : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new();
+    }
+
     private sealed class FixedTenantContext(int? companyId) : ITenantContext
     {
         public int? CompanyId { get; } = companyId;

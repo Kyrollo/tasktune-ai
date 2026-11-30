@@ -26,6 +26,7 @@ services:
       AgentServices__EmailAgentUrl: http://agent-email:8005
       VectorStore__Provider: Qdrant
       VectorStore__QdrantUrl: http://qdrant:6333
+      Redis__ConnectionString: redis:6379
       CloudflareR2__Endpoint: ${R2_ENDPOINT:-}
       CloudflareR2__Bucket: ${R2_BUCKET:-tasktune-knowledge}
       CloudflareR2__AccessKeyId: ${R2_ACCESS_KEY_ID:-}

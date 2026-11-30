@@ -12,13 +12,6 @@ namespace TaskTune.API.Support.Security;
 
 public sealed class ThreatGuardService
 {
-    private sealed class WindowBucket
-    {
-        public readonly object Sync = new();
-        public int Count;
-        public DateTimeOffset WindowStartUtc;
-    }
-
     private static readonly string[] ExploitSignatures =
     [
         "../",
@@ -36,18 +29,20 @@ public sealed class ThreatGuardService
         "/phpmyadmin"
     ];
 
-    private readonly ConcurrentDictionary<string, WindowBucket> _loginFailures = new();
-    private readonly ConcurrentDictionary<string, WindowBucket> _scannerBursts = new();
-    private readonly ConcurrentDictionary<string, WindowBucket> _probeBursts = new();
     private readonly ConcurrentDictionary<string, DateTimeOffset> _blockedIpsCache = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly IConfiguration _configuration;
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IThreatGuardCounterStore _counterStore;
 
-    public ThreatGuardService(IConfiguration configuration, IHttpClientFactory httpClientFactory)
+    public ThreatGuardService(
+        IConfiguration configuration,
+        IHttpClientFactory httpClientFactory,
+        IThreatGuardCounterStore? counterStore = null)
     {
         _configuration = configuration;
         _httpClientFactory = httpClientFactory;
+        _counterStore = counterStore ?? new InMemoryThreatGuardCounterStore();
     }
 
     public static bool ContainsExploitProbe(string? path, string? query)
@@ -130,7 +125,7 @@ public sealed class ThreatGuardService
         CancellationToken cancellationToken = default)
     {
         var threshold = _configuration.GetValue<int?>("ThreatGuard:LoginFailureThreshold") ?? 8;
-        var count = IncrementWindow(_loginFailures, ipAddress, TimeSpan.FromMinutes(5));
+        var count = await _counterStore.IncrementWindowAsync("login", ipAddress, TimeSpan.FromMinutes(5), cancellationToken);
         if (count < threshold)
             return false;
 
@@ -159,7 +154,7 @@ public sealed class ThreatGuardService
         string? query,
         CancellationToken cancellationToken = default)
     {
-        var count = IncrementWindow(_probeBursts, ipAddress, TimeSpan.FromMinutes(10));
+        var count = await _counterStore.IncrementWindowAsync("probe", ipAddress, TimeSpan.FromMinutes(10), cancellationToken);
         await SecurityEventLogger.AppendAsync(
             db, companyId, userId,
             "ExploitProbeDetected", "High", ipAddress, userAgent, path,
@@ -196,7 +191,7 @@ public sealed class ThreatGuardService
         CancellationToken cancellationToken = default)
     {
         var threshold = _configuration.GetValue<int?>("ThreatGuard:ScannerBurstThreshold") ?? 45;
-        var count = IncrementWindow(_scannerBursts, ipAddress, TimeSpan.FromMinutes(1));
+        var count = await _counterStore.IncrementWindowAsync("scanner", ipAddress, TimeSpan.FromMinutes(1), cancellationToken);
         if (count < threshold)
             return false;
 
@@ -361,28 +356,6 @@ public sealed class ThreatGuardService
         catch
         {
             // Ignore cleanup errors.
-        }
-    }
-
-    private static int IncrementWindow(ConcurrentDictionary<string, WindowBucket> map, string key, TimeSpan window)
-    {
-        if (map.Count > 50_000)
-            map.Clear();
-
-        var now = DateTimeOffset.UtcNow;
-        var bucket = map.GetOrAdd(key, _ => new WindowBucket { Count = 0, WindowStartUtc = now });
-        lock (bucket.Sync)
-        {
-            if (now - bucket.WindowStartUtc > window)
-            {
-                bucket.WindowStartUtc = now;
-                bucket.Count = 1;
-            }
-            else
-            {
-                bucket.Count += 1;
-            }
-            return bucket.Count;
         }
     }
 
