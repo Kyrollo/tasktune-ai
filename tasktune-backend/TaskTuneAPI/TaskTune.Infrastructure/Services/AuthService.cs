@@ -17,7 +17,6 @@ public class AuthService : IAuthService
 {
     private readonly TaskTuneDbContext _context;
     private readonly IConfiguration _configuration;
-    private readonly MembershipValidationCache? _membershipCache;
     private readonly TotpMfaService? _mfaService;
 
     private static readonly Dictionary<byte, string> RoleMap = new()
@@ -33,12 +32,10 @@ public class AuthService : IAuthService
     public AuthService(
         TaskTuneDbContext context,
         IConfiguration configuration,
-        MembershipValidationCache? membershipCache = null,
         TotpMfaService? mfaService = null)
     {
         _context = context;
         _configuration = configuration;
-        _membershipCache = membershipCache;
         _mfaService = mfaService;
     }
 
@@ -71,6 +68,7 @@ public class AuthService : IAuthService
 
         var mfa = await _context.UserMfaSettings.IgnoreQueryFilters()
             .FirstOrDefaultAsync(m => m.UserId == user.UserId && m.CompanyId == user.CompanyId && m.IsEnabled);
+        var mfaAuthenticated = false;
         if (mfa != null)
         {
             if (string.IsNullOrWhiteSpace(request.TotpCode) && string.IsNullOrWhiteSpace(request.RecoveryCode))
@@ -99,9 +97,10 @@ public class AuthService : IAuthService
 
             mfa.LastVerifiedAt = DateTime.UtcNow;
             mfa.UpdatedAt = DateTime.UtcNow;
+            mfaAuthenticated = true;
         }
 
-        var tokens = await IssueSessionAsync(user, userAgent, ipAddress);
+        var tokens = await IssueSessionAsync(user, userAgent, ipAddress, mfaAuthenticated);
         return new(LoginOutcome.Succeeded, tokens);
     }
 
@@ -113,7 +112,7 @@ public class AuthService : IAuthService
         return await IssueSessionAsync(user, userAgent, ipAddress);
     }
 
-    public async Task<TokenResponseDto> IssueSessionAsync(User user, string? userAgent = null, string? ipAddress = null)
+    public async Task<TokenResponseDto> IssueSessionAsync(User user, string? userAgent = null, string? ipAddress = null, bool mfaAuthenticated = false)
     {
         var now = DateTime.UtcNow;
         var sessionId = Guid.NewGuid();
@@ -135,11 +134,12 @@ public class AuthService : IAuthService
             TokenHash = HashRefreshToken(refreshToken),
             CreatedAt = now,
             ExpiresAt = expiresAt,
+            MfaAuthenticated = mfaAuthenticated,
             UserAgent = NormalizeUserAgent(userAgent),
             IpAddress = NormalizeIpAddress(ipAddress)
         });
 
-        var (accessToken, accessExpiresAt) = GenerateJwtToken(user, sessionId);
+        var (accessToken, accessExpiresAt) = GenerateJwtToken(user, sessionId, mfaAuthenticated);
         await _context.SaveChangesAsync();
         return BuildResponse(user, accessToken, refreshToken, accessExpiresAt);
     }
@@ -198,6 +198,7 @@ public class AuthService : IAuthService
             TokenHash = HashRefreshToken(nextRefreshToken),
             CreatedAt = now,
             ExpiresAt = nextExpiry,
+            MfaAuthenticated = session.MfaAuthenticated,
             UserAgent = NormalizeUserAgent(userAgent),
             IpAddress = NormalizeIpAddress(ipAddress)
         };
@@ -211,7 +212,7 @@ public class AuthService : IAuthService
         user.UpdatedAt = now;
         _context.UserSessions.Add(nextSession);
 
-        var (accessToken, accessExpiresAt) = GenerateJwtToken(user, nextSessionId);
+        var (accessToken, accessExpiresAt) = GenerateJwtToken(user, nextSessionId, session.MfaAuthenticated);
         try
         {
             await _context.SaveChangesAsync();
@@ -260,8 +261,6 @@ public class AuthService : IAuthService
         user.RefreshTokenExpiry = null;
         user.UpdatedAt = now;
         await _context.SaveChangesAsync();
-        if (sessionId.HasValue) _membershipCache?.InvalidateSession(sessionId.Value);
-        else _membershipCache?.InvalidateUser(userId);
         return true;
     }
 
@@ -274,9 +273,7 @@ public class AuthService : IAuthService
         foreach (var session in sessions)
         {
             session.RevokedAt = now;
-            _membershipCache?.InvalidateSession(session.SessionId);
         }
-        _membershipCache?.InvalidateUser(userId);
         await _context.SaveChangesAsync();
     }
 
@@ -298,7 +295,7 @@ public class AuthService : IAuthService
                 user.Email,
                 RoleMap.GetValueOrDefault(user.Role, "Employee")));
 
-    private (string Token, DateTime ExpiresAt) GenerateJwtToken(User user, Guid sessionId)
+    private (string Token, DateTime ExpiresAt) GenerateJwtToken(User user, Guid sessionId, bool mfaAuthenticated)
     {
         var jwtSettings = _configuration.GetRequiredSection("JwtSettings");
         var secretKey = jwtSettings["SecretKey"]
@@ -319,7 +316,8 @@ public class AuthService : IAuthService
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new("sid", sessionId.ToString()),
             new("role", RoleMap.GetValueOrDefault(user.Role, "Employee")),
-            new("companyId", user.CompanyId.ToString())
+            new("companyId", user.CompanyId.ToString()),
+            new("mfa", mfaAuthenticated ? "true" : "false")
         };
         if (IsConfiguredPlatformAdmin(user))
             claims.Add(new Claim("platform_admin", "true"));

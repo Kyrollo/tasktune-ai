@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
+using TaskTune.API.Support;
 using TaskTune.Infrastructure.Models;
 
 namespace TaskTune.API.Support.Knowledge;
@@ -12,7 +13,7 @@ public sealed record EmbeddingVectorResult(
     float[] Vector,
     string Provider,
     string Model,
-    long InputTokens);
+    long? InputTokens);
 
 public sealed class KnowledgeEmbeddingService
 {
@@ -20,11 +21,16 @@ public sealed class KnowledgeEmbeddingService
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
+    private readonly TenantAiQuotaReservationService? _quota;
 
-    public KnowledgeEmbeddingService(IHttpClientFactory httpClientFactory, IConfiguration configuration)
+    public KnowledgeEmbeddingService(
+        IHttpClientFactory httpClientFactory,
+        IConfiguration configuration,
+        TenantAiQuotaReservationService? quota = null)
     {
         _httpClientFactory = httpClientFactory;
         _configuration = configuration;
+        _quota = quota;
     }
 
     public async Task<EmbeddingVectorResult> EmbedTextAsync(
@@ -217,9 +223,23 @@ public sealed class KnowledgeEmbeddingService
             _ => "text-embedding-3-small"
         };
 
+        AiQuotaReservationResult? reservation = null;
         try
         {
-            var client = _httpClientFactory.CreateClient();
+            if (_quota != null)
+            {
+                reservation = await _quota.TryReserveAsync(
+                    companyId,
+                    userId,
+                    "knowledge_embeddings",
+                    featureCode: null,
+                    reserveTokens: Math.Max(1L, (text.Length + 3L) / 4L),
+                    cancellationToken: cancellationToken);
+                if (reservation.Status != AiQuotaReservationStatus.Reserved || !reservation.ReservationId.HasValue)
+                    return null;
+            }
+
+            var client = _httpClientFactory.CreateClient(AIProviderHttpHandlerFactory.HttpClientName);
             client.Timeout = TimeSpan.FromSeconds(15);
             HttpResponseMessage response;
 
@@ -252,7 +272,7 @@ public sealed class KnowledgeEmbeddingService
 
                 using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
                 float[]? vec = null;
-                long inputTokens = Math.Max(1, text.Length / 4);
+                long? inputTokens = null;
 
                 if (desc.Provider == "gemini")
                 {
@@ -261,6 +281,12 @@ public sealed class KnowledgeEmbeddingService
                         vals.ValueKind == JsonValueKind.Array)
                     {
                         vec = vals.EnumerateArray().Select(v => v.GetSingle()).ToArray();
+                    }
+                    if (doc.RootElement.TryGetProperty("usageMetadata", out var usageMetadata) &&
+                        usageMetadata.TryGetProperty("promptTokenCount", out var promptTokenCount) &&
+                        promptTokenCount.TryGetInt64(out var geminiTokens))
+                    {
+                        inputTokens = geminiTokens;
                     }
                 }
                 else
@@ -281,28 +307,27 @@ public sealed class KnowledgeEmbeddingService
                     }
                 }
 
+                if (reservation?.ReservationId is long reservationId)
+                {
+                    await _quota!.SettleAsync(
+                        reservationId,
+                        companyId,
+                        userId,
+                        "knowledge_embeddings",
+                        desc.Provider,
+                        embedModel,
+                        inputTokens,
+                        outputTokens: 0,
+                        totalTokens: inputTokens,
+                        latencyMs: 0,
+                        apiKeyId: key.KeyId,
+                        apiKeyLabel: key.Label,
+                        apiKeyMasked: key.MaskedHint,
+                        cancellationToken: cancellationToken);
+                }
+
                 if (vec == null || vec.Length == 0)
                     return null;
-
-                db.AiProviderCostLedgers.Add(new AiProviderCostLedger
-                {
-                    CompanyId = companyId,
-                    UserId = userId,
-                    AgentCode = "knowledge_embeddings",
-                    Provider = desc.Provider,
-                    Model = embedModel,
-                    InputTokens = inputTokens,
-                    OutputTokens = 0,
-                    TotalTokens = inputTokens,
-                    EstimatedCostMicrosUsd = 0,
-                    LatencyMs = 0,
-                    Succeeded = true,
-                    ApiKeyId = key.KeyId,
-                    ApiKeyLabel = key.Label,
-                    ApiKeyMasked = key.MaskedHint,
-                    CreatedAt = DateTime.UtcNow
-                });
-                await db.SaveChangesAsync(cancellationToken);
 
                 return new EmbeddingVectorResult(vec, desc.Provider, embedModel, inputTokens);
             }

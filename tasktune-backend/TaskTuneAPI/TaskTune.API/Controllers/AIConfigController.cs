@@ -356,7 +356,7 @@ public class AIConfigController : BaseApiController
         };
 
         string? lastError = null;
-        var client = _httpClientFactory.CreateClient("AgentClient");
+        var client = _httpClientFactory.CreateClient(AIProviderHttpHandlerFactory.HttpClientName);
         client.Timeout = TimeSpan.FromSeconds(8);
 
         foreach (var apiKey in candidateKeys)

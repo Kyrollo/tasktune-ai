@@ -1,0 +1,271 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="2cbe4e49-4bda-4882-b65f-7668e947ba41" name="Kero@WARMACHINE 2026-11-30 20:54:21" runUser="WARMACHINE\Kero" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-30T20:54:21.0534803+02:00" queuing="2026-11-30T20:54:21.0534806+02:00" start="2026-11-30T20:54:20.4044477+02:00" finish="2026-11-30T20:54:21.0565252+02:00" />
+  <TestSettings name="default" id="b12b9aa8-9e1e-4ee1-b15d-04df55a81e68">
+    <Deployment runDeploymentRoot="Kero_WARMACHINE_2026-11-30_20_54_21" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="5ab72e1f-0d2f-44d7-a1b4-35d23f7568f1" testId="d805715c-1851-82a1-84f0-cf96dd3e372e" testName="TaskTune.Tests.ControllerAuthorizationMetadataTests.EmitsRouteAndAuthorizationMetadataInventoryForEveryApiAction" computerName="WARMACHINE" duration="00:00:00.0364831" startTime="2026-11-30T20:54:20.9232770+02:00" endTime="2026-11-30T20:54:20.9652139+02:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5ab72e1f-0d2f-44d7-a1b4-35d23f7568f1">
+      <Output>
+        <StdOut>AUTHZ_MATRIX|controller|action|http_methods|controller_route|action_route|authorize_policy|authorize_roles|requires_authentication|allow_anonymous&#xD;
+AUTHZ_MATRIX|AIConfigController|DiscoverProviderModels|POST|api/ai|models/discover|||True|False&#xD;
+AUTHZ_MATRIX|AIConfigController|GetAILogs|GET|api/ai|logs|||True|False&#xD;
+AUTHZ_MATRIX|AIConfigController|GetConfig|GET|api/ai|config|||True|False&#xD;
+AUTHZ_MATRIX|AIConfigController|GetModels|GET|api/ai|models|||True|False&#xD;
+AUTHZ_MATRIX|AIConfigController|GetUsageByKey|GET|api/ai|usage-by-key|||True|False&#xD;
+AUTHZ_MATRIX|AIConfigController|UpdateConfig|PUT|api/ai|config|||True|False&#xD;
+AUTHZ_MATRIX|AttachmentsController|DeleteAttachment|DELETE|api/tasks/{taskId:int}/attachments|{attachmentId:int}|||True|False&#xD;
+AUTHZ_MATRIX|AttachmentsController|DownloadAttachment|GET|api/tasks/{taskId:int}/attachments|{attachmentId:int}|||True|False&#xD;
+AUTHZ_MATRIX|AttachmentsController|GetAttachments|GET|api/tasks/{taskId:int}/attachments||||True|False&#xD;
+AUTHZ_MATRIX|AttachmentsController|UploadAttachment|POST|api/tasks/{taskId:int}/attachments||||True|False&#xD;
+AUTHZ_MATRIX|AttendanceController|AdjustAttendance|POST|api/attendance|records/{attendanceRecordId:int}/adjust|;|;HR,Manager,CEO,Admin,Supervisor|True|False&#xD;
+AUTHZ_MATRIX|AttendanceController|ClockIn|POST|api/attendance|clock-in|||True|False&#xD;
+AUTHZ_MATRIX|AttendanceController|ClockOut|POST|api/attendance|clock-out|||True|False&#xD;
+AUTHZ_MATRIX|AttendanceController|GenerateSchedule|POST|api/attendance|schedule/generate|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|AttendanceController|GetMyTimesheet|GET|api/attendance|me/timesheet|||True|False&#xD;
+AUTHZ_MATRIX|AttendanceController|GetMyToday|GET|api/attendance|me/today|||True|False&#xD;
+AUTHZ_MATRIX|AttendanceController|GetTeamAttendance|GET|api/attendance|team|;|;HR,Manager,CEO,Admin,Supervisor|True|False&#xD;
+AUTHZ_MATRIX|AttendanceController|ReconcileMissedAttendance|POST|api/attendance|schedule/reconcile-missed|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|AuditLogsController|Export|GET|api/audit-logs|export|;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|AuditLogsController|GetLogs|GET|api/audit-logs||;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|AuthController|DisableMfa|POST|api/[controller]|mfa/disable|||True|False&#xD;
+AUTHZ_MATRIX|AuthController|EnableMfa|POST|api/[controller]|mfa/enable|||True|False&#xD;
+AUTHZ_MATRIX|AuthController|ForgotPassword|POST|api/[controller]|forgot-password|||False|True&#xD;
+AUTHZ_MATRIX|AuthController|GetMfaStatus|GET|api/[controller]|mfa/status|||True|False&#xD;
+AUTHZ_MATRIX|AuthController|GetSessions|GET|api/[controller]|sessions|||True|False&#xD;
+AUTHZ_MATRIX|AuthController|Login|POST|api/[controller]|login|||False|True&#xD;
+AUTHZ_MATRIX|AuthController|Logout|POST|api/[controller]|logout|||True|False&#xD;
+AUTHZ_MATRIX|AuthController|RefreshToken|POST|api/[controller]|refresh-token|||False|True&#xD;
+AUTHZ_MATRIX|AuthController|Register|POST|api/[controller]|register|||False|True&#xD;
+AUTHZ_MATRIX|AuthController|ResetPassword|POST|api/[controller]|reset-password|||False|True&#xD;
+AUTHZ_MATRIX|AuthController|RevokeAllOtherSessions|DELETE|api/[controller]|sessions|||True|False&#xD;
+AUTHZ_MATRIX|AuthController|RevokeSession|DELETE|api/[controller]|sessions/{sessionId:guid}|||True|False&#xD;
+AUTHZ_MATRIX|AuthController|SetupMfa|POST|api/[controller]|mfa/setup|||True|False&#xD;
+AUTHZ_MATRIX|BillingController|CancelAtPeriodEnd|POST|api/billing|cancel|;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|BillingController|CompleteSandboxCheckout|POST|api/billing|checkout-session/{sessionToken}/complete|;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|BillingController|CreateCheckoutSession|POST|api/billing|checkout-session|;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|BillingController|GetPlans|GET|api/billing|plans|||True|False&#xD;
+AUTHZ_MATRIX|BillingController|GetSummary|GET|api/billing|summary|||True|False&#xD;
+AUTHZ_MATRIX|BillingController|ReactivateSubscription|POST|api/billing|reactivate|;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|BillingController|UpsertCustomer|PUT|api/billing|customer|;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|BillingWebhooksController|ReceiveWebhook|POST|api/billing/webhooks||||False|True&#xD;
+AUTHZ_MATRIX|BugsController|CreateBug|POST|api/[controller]||||True|False&#xD;
+AUTHZ_MATRIX|BugsController|DeleteBug|DELETE|api/[controller]|{id:int}|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|BugsController|GetBugs|GET|api/[controller]||||True|False&#xD;
+AUTHZ_MATRIX|BugsController|UpdateBug|PUT|api/[controller]|{id:int}|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|ChatbotController|CreateThread|POST|api/chatbot|threads|||True|False&#xD;
+AUTHZ_MATRIX|ChatbotController|GetThread|GET|api/chatbot|threads/{threadId:int}|||True|False&#xD;
+AUTHZ_MATRIX|ChatbotController|GetThreads|GET|api/chatbot|threads|||True|False&#xD;
+AUTHZ_MATRIX|ChatbotController|SendMessage|POST|api/chatbot|threads/{threadId:int}/messages|||True|False&#xD;
+AUTHZ_MATRIX|CommentsController|CreateComment|POST|api/tasks/{taskId:int}/comments||||True|False&#xD;
+AUTHZ_MATRIX|CommentsController|GetComments|GET|api/tasks/{taskId:int}/comments||||True|False&#xD;
+AUTHZ_MATRIX|CommunicationsController|ApproveCommunication|POST|api/communications|approvals/{approvalId:int}/approve|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|CommunicationsController|CreateCommunication|POST|api/communications||;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|CommunicationsController|GenerateRecommendation|POST|api/communications|recommendation|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|CommunicationsController|GetApprovals|GET|api/communications|approvals|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|CommunicationsController|GetCommunications|GET|api/communications||;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|CommunicationsController|GetDeadLetterOutbox|GET|api/communications|outbox/dead-letter|;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|CommunicationsController|GetOutboxMetrics|GET|api/communications|outbox/metrics|;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|CommunicationsController|GetOverview|GET|api/communications|overview|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|CommunicationsController|RejectCommunication|POST|api/communications|approvals/{approvalId:int}/reject|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|CommunicationsController|ReplayDeadLetter|POST|api/communications|outbox/{outboxId:long}/replay|;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|CompaniesController|GetCurrentCompany|GET|api/[controller]|current|||True|False&#xD;
+AUTHZ_MATRIX|CompaniesController|UpdateCurrentCompany|PUT|api/[controller]|current|;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|DashboardsController|AdminDashboard|GET|api/[controller]|admin|;|;Admin|True|False&#xD;
+AUTHZ_MATRIX|DashboardsController|EmployeeDashboard|GET|api/[controller]|employee|||True|False&#xD;
+AUTHZ_MATRIX|DashboardsController|ExecutiveDashboard|GET|api/[controller]|executive|;|;Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|DashboardsController|HRDashboard|GET|api/[controller]|hr|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|DashboardsController|SupervisorDashboard|GET|api/[controller]|supervisor|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|DepartmentsController|CreateDepartment|POST|api/[controller]||;|;Admin,CEO,HR,Manager|True|False&#xD;
+AUTHZ_MATRIX|DepartmentsController|DeleteDepartment|DELETE|api/[controller]|{id:int}|;|;Admin|True|False&#xD;
+AUTHZ_MATRIX|DepartmentsController|GetDepartment|GET|api/[controller]|{id:int}|||True|False&#xD;
+AUTHZ_MATRIX|DepartmentsController|GetDepartments|GET|api/[controller]||||True|False&#xD;
+AUTHZ_MATRIX|DepartmentsController|UpdateDepartment|PUT|api/[controller]|{id:int}|;|;Admin,CEO,HR,Manager|True|False&#xD;
+AUTHZ_MATRIX|EvaluationsController|CreateEvaluation|POST|api/[controller]||;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|EvaluationsController|GetEvaluation|GET|api/[controller]|{id:int}|||True|False&#xD;
+AUTHZ_MATRIX|EvaluationsController|GetMyEvaluations|GET|api/[controller]|my|||True|False&#xD;
+AUTHZ_MATRIX|EvaluationsController|GetTaskEvaluations|GET|api/[controller]|task/{taskId:int}|||True|False&#xD;
+AUTHZ_MATRIX|EvaluationsController|GetUserEvaluations|GET|api/[controller]|user/{userId:int}|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|AssignAsset|POST|api/hr-workforce|assets/{id:int}/assign|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|CompleteOnboardingTask|PUT|api/hr-workforce|onboarding/{id:int}/complete|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|CreateApplicant|POST|api/hr-workforce|applicants|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|CreateAsset|POST|api/hr-workforce|assets|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|CreateBenefitPlan|POST|api/hr-workforce|benefits/plans|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|CreateExpense|POST|api/hr-workforce|expenses|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|CreateGoal|POST|api/hr-workforce|goals|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|CreateOnboardingTask|POST|api/hr-workforce|onboarding|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|DecideBenefitEnrollment|POST|api/hr-workforce|benefits/enrollments/{id:int}/decision|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|DecideExpense|POST|api/hr-workforce|expenses/{id:int}/decision|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|EnrollBenefit|POST|api/hr-workforce|benefits/enrollments|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|GetApplicants|GET|api/hr-workforce|applicants|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|GetAssets|GET|api/hr-workforce|assets|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|GetBenefitEnrollments|GET|api/hr-workforce|benefits/enrollments|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|GetBenefitPlans|GET|api/hr-workforce|benefits/plans|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|GetExpenses|GET|api/hr-workforce|expenses|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|GetGoals|GET|api/hr-workforce|goals|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|GetOnboarding|GET|api/hr-workforce|onboarding|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|GetSummary|GET|api/hr-workforce|summary|||True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|ReturnAsset|POST|api/hr-workforce|assets/{id:int}/return|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|UpdateApplicantStage|PUT|api/hr-workforce|applicants/{id:int}/stage|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|HRWorkforceController|UpdateGoalProgress|PUT|api/hr-workforce|goals/{id:int}/progress|||True|False&#xD;
+AUTHZ_MATRIX|HealthCheckController|Check|GET|api/health||||False|True&#xD;
+AUTHZ_MATRIX|HealthCheckController|Live|GET|api/health|live|||False|True&#xD;
+AUTHZ_MATRIX|HealthCheckController|Ready|GET|api/health|ready|||False|True&#xD;
+AUTHZ_MATRIX|KnowledgeBaseController|CreateCollection|POST|api/knowledge|collections|||True|False&#xD;
+AUTHZ_MATRIX|KnowledgeBaseController|DeleteCollection|DELETE|api/knowledge|collections/{collectionId:int}|||True|False&#xD;
+AUTHZ_MATRIX|KnowledgeBaseController|DeleteDocument|DELETE|api/knowledge|documents/{documentId:int}|||True|False&#xD;
+AUTHZ_MATRIX|KnowledgeBaseController|GetAssignees|GET|api/knowledge|assignees|||True|False&#xD;
+AUTHZ_MATRIX|KnowledgeBaseController|GetCollections|GET|api/knowledge|collections|||True|False&#xD;
+AUTHZ_MATRIX|KnowledgeBaseController|GetDocuments|GET|api/knowledge|collections/{collectionId:int}/documents|||True|False&#xD;
+AUTHZ_MATRIX|KnowledgeBaseController|Query|POST|api/knowledge|query|||True|False&#xD;
+AUTHZ_MATRIX|KnowledgeBaseController|UpdateCollection|PUT|api/knowledge|collections/{collectionId:int}|||True|False&#xD;
+AUTHZ_MATRIX|KnowledgeBaseController|UploadDocument|POST|api/knowledge|collections/{collectionId:int}/documents|||True|False&#xD;
+AUTHZ_MATRIX|LeaveController|CancelRequest|POST|api/leave|requests/{leaveRequestId:int}/cancel|||True|False&#xD;
+AUTHZ_MATRIX|LeaveController|CreateHoliday|POST|api/leave|holidays|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|LeaveController|CreateLeaveType|POST|api/leave|types|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|LeaveController|CreateRequest|POST|api/leave|requests|||True|False&#xD;
+AUTHZ_MATRIX|LeaveController|DecideRequest|POST|api/leave|requests/{leaveRequestId:int}/decision|;|;HR,Manager,CEO,Admin,Supervisor|True|False&#xD;
+AUTHZ_MATRIX|LeaveController|GetApprovalInbox|GET|api/leave|requests/inbox|;|;HR,Manager,CEO,Admin,Supervisor|True|False&#xD;
+AUTHZ_MATRIX|LeaveController|GetCalendarSettings|GET|api/leave|calendar-settings|||True|False&#xD;
+AUTHZ_MATRIX|LeaveController|GetEmployeeBalances|GET|api/leave|balances/{employeeUserId:int}|;|;HR,Manager,CEO,Admin,Supervisor|True|False&#xD;
+AUTHZ_MATRIX|LeaveController|GetHolidays|GET|api/leave|holidays|||True|False&#xD;
+AUTHZ_MATRIX|LeaveController|GetLeaveTypes|GET|api/leave|types|||True|False&#xD;
+AUTHZ_MATRIX|LeaveController|GetMyBalances|GET|api/leave|balances/me|||True|False&#xD;
+AUTHZ_MATRIX|LeaveController|GetMyRequests|GET|api/leave|requests/me|||True|False&#xD;
+AUTHZ_MATRIX|LeaveController|SetBalance|PUT|api/leave|balances/{employeeUserId:int}/{leaveTypeId:int}/{year:int}|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|LeaveController|UpdateCalendarSettings|PUT|api/leave|calendar-settings|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|LeaveController|UpdateLeaveType|PUT|api/leave|types/{leaveTypeId:int}|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|NotificationsController|DeleteNotification|DELETE|api/[controller]|{id:int}|||True|False&#xD;
+AUTHZ_MATRIX|NotificationsController|GetNotifications|GET|api/[controller]||||True|False&#xD;
+AUTHZ_MATRIX|NotificationsController|MarkAllRead|POST|api/[controller]|mark-all-read|||True|False&#xD;
+AUTHZ_MATRIX|NotificationsController|MarkRead|PUT|api/[controller]|{id:int}/mark-read|||True|False&#xD;
+AUTHZ_MATRIX|OnboardingController|CreateWorkspace|POST|api/onboarding|workspaces|||False|True&#xD;
+AUTHZ_MATRIX|OnboardingController|GetAvailablePlans|GET|api/onboarding|plans|||False|True&#xD;
+AUTHZ_MATRIX|OnboardingController|GetState|GET|api/onboarding|state|||True|False&#xD;
+AUTHZ_MATRIX|OnboardingController|UpdateState|PUT|api/onboarding|state||CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|OrgChartController|GetOrgChart|GET|api/org-chart||||True|False&#xD;
+AUTHZ_MATRIX|PayrollController|AddPayslip|POST|api/payroll|periods/{periodId:int}/payslips|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|PayrollController|ApprovePeriod|POST|api/payroll|periods/{periodId:int}/approve|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|PayrollController|CreatePeriod|POST|api/payroll|periods|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|PayrollController|GetMyPayslips|GET|api/payroll|me/payslips|||True|False&#xD;
+AUTHZ_MATRIX|PayrollController|GetPeriodPayslips|GET|api/payroll|periods/{periodId:int}/payslips|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|PayrollController|GetPeriods|GET|api/payroll|periods|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|PayrollController|MarkPaid|POST|api/payroll|payslips/{payslipId:int}/mark-paid|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|PlatformAuditLogsController|GetLogs|GET|api/platform/audit-logs||PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformPlansController|GetPlans|GET|api/platform/plans||PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformPlansController|SetFeature|PUT|api/platform/plans|{planId:int}/features/{featureCode}|PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformSubscriptionsController|AssignTenantSubscription|PUT|api/platform/subscriptions|tenants/{companyId:int}|PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformSubscriptionsController|GetTenantSubscription|GET|api/platform/subscriptions|tenants/{companyId:int}|PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformTenantsController|CreateTenant|POST|api/platform/tenants||PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformTenantsController|GetTenant|GET|api/platform/tenants|{companyId:int}|PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformTenantsController|GetTenantUsage|GET|api/platform/tenants|{companyId:int}/usage|PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformTenantsController|GetTenants|GET|api/platform/tenants||PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformTenantsController|ReactivateTenant|POST|api/platform/tenants|{companyId:int}/reactivate|PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformTenantsController|SetAiAccess|POST|api/platform/tenants|{companyId:int}/ai-access|PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PlatformTenantsController|SuspendTenant|POST|api/platform/tenants|{companyId:int}/suspend|PlatformAdmin||True|False&#xD;
+AUTHZ_MATRIX|PositionsController|CreatePosition|POST|api/[controller]||;|;Admin,CEO,HR,Manager|True|False&#xD;
+AUTHZ_MATRIX|PositionsController|DeletePosition|DELETE|api/[controller]|{id:int}|;|;Admin|True|False&#xD;
+AUTHZ_MATRIX|PositionsController|GetPosition|GET|api/[controller]|{id:int}|||True|False&#xD;
+AUTHZ_MATRIX|PositionsController|GetPositions|GET|api/[controller]||||True|False&#xD;
+AUTHZ_MATRIX|PositionsController|UpdatePosition|PUT|api/[controller]|{id:int}|;|;Admin,CEO,HR,Manager|True|False&#xD;
+AUTHZ_MATRIX|ProjectsController|CreateProject|POST|api/[controller]||;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|ProjectsController|DeleteProject|DELETE|api/[controller]|{id:int}|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|ProjectsController|GetProject|GET|api/[controller]|{id:int}|||True|False&#xD;
+AUTHZ_MATRIX|ProjectsController|GetProjects|GET|api/[controller]||||True|False&#xD;
+AUTHZ_MATRIX|ProjectsController|UpdateProject|PUT|api/[controller]|{id:int}|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|ReportingLinesController|CloseReportingLine|POST|api/reporting-lines|{reportingLineId:int}/close|;|;HR,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|ReportingLinesController|CreateReportingLine|POST|api/reporting-lines||;|;HR,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|ReportingLinesController|GetEmployeeReportingLines|GET|api/reporting-lines|employee/{employeeUserId:int}|||True|False&#xD;
+AUTHZ_MATRIX|ReportingLinesController|GetMyDirectReports|GET|api/reporting-lines|me/direct-reports|||True|False&#xD;
+AUTHZ_MATRIX|ReportsController|CreateReport|POST|api/[controller]||;|;CEO,HR,Admin|True|False&#xD;
+AUTHZ_MATRIX|ReportsController|GenerateAIReport|POST|api/[controller]|ai-generate|;|;Supervisor,Manager,CEO,HR,Admin|True|False&#xD;
+AUTHZ_MATRIX|ReportsController|GenerateReport|POST|api/[controller]|generate|;|;CEO,HR,Admin|True|False&#xD;
+AUTHZ_MATRIX|ReportsController|GetAiHealth|GET|api/[controller]|ai-health|;|;Supervisor,Manager,CEO,HR,Admin|True|False&#xD;
+AUTHZ_MATRIX|ReportsController|GetReport|GET|api/[controller]|{id:int}|;|;Supervisor,Manager,CEO,HR,Admin|True|False&#xD;
+AUTHZ_MATRIX|ReportsController|GetReports|GET|api/[controller]||;|;Supervisor,Manager,CEO,HR,Admin|True|False&#xD;
+AUTHZ_MATRIX|RolePermissionsController|GetMyPermissions|GET|api/role-permissions|me|||True|False&#xD;
+AUTHZ_MATRIX|RolePermissionsController|GetPermissions|GET|api/role-permissions||;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|RolePermissionsController|UpdatePermissions|PUT|api/role-permissions||;|;CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|SearchController|Search|GET|api/[controller]||||True|False&#xD;
+AUTHZ_MATRIX|SecurityCenterController|BlockTarget|POST|api/security|blocks|||True|False&#xD;
+AUTHZ_MATRIX|SecurityCenterController|GetEvents|GET|api/security|events|||True|False&#xD;
+AUTHZ_MATRIX|SecurityCenterController|GetOverview|GET|api/security|overview|||True|False&#xD;
+AUTHZ_MATRIX|SecurityCenterController|GetTenantSessions|GET|api/security|tenant-sessions|||True|False&#xD;
+AUTHZ_MATRIX|SecurityCenterController|RevokeTenantSession|DELETE|api/security|tenant-sessions/{sessionId:guid}|||True|False&#xD;
+AUTHZ_MATRIX|SecurityCenterController|UnblockTarget|DELETE|api/security|blocks/{blockId:long}|||True|False&#xD;
+AUTHZ_MATRIX|SecurityCenterController|VerifyChain|POST|api/security|verify-chain|||True|False&#xD;
+AUTHZ_MATRIX|SettingsController|GetSettings|GET|api/settings||||True|False&#xD;
+AUTHZ_MATRIX|SettingsController|UpsertSettings|PUT|api/settings||||True|False&#xD;
+AUTHZ_MATRIX|SubtasksController|CreateSubtask|POST|api/tasks/{taskId:int}/subtasks||;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|SubtasksController|DeleteSubtask|DELETE|api/tasks/{taskId:int}/subtasks|{id:int}|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|SubtasksController|GetSubtasks|GET|api/tasks/{taskId:int}/subtasks||||True|False&#xD;
+AUTHZ_MATRIX|SubtasksController|ToggleSubtaskStatus|PATCH|api/tasks/{taskId:int}/subtasks|{id:int}/toggle|||True|False&#xD;
+AUTHZ_MATRIX|SubtasksController|UpdateSubtask|PUT|api/tasks/{taskId:int}/subtasks|{id:int}|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|TaskDependenciesController|AddDependency|POST|api/tasks/{taskId:int}/dependencies||;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|TaskDependenciesController|DeleteDependency|DELETE|api/tasks/{taskId:int}/dependencies|{dependencyId:int}|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|TaskDependenciesController|GetDependencies|GET|api/tasks/{taskId:int}/dependencies||||True|False&#xD;
+AUTHZ_MATRIX|TasksController|AnalyzeProgress|POST|api/[controller]|{id:int}/progress/ai-analyze|||True|False&#xD;
+AUTHZ_MATRIX|TasksController|CreateTask|POST|api/[controller]||;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|TasksController|DeleteTask|DELETE|api/[controller]|{id:int}|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|TasksController|GenerateGuidance|POST|api/[controller]|{id:int}/guidance/generate|||True|False&#xD;
+AUTHZ_MATRIX|TasksController|GenerateTaskRecommendation|POST|api/[controller]|ai-recommendation|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|TasksController|GetGuidance|GET|api/[controller]|{id:int}/guidance|||True|False&#xD;
+AUTHZ_MATRIX|TasksController|GetLatestProgressAnalysis|GET|api/[controller]|{id:int}/progress/ai-analysis|||True|False&#xD;
+AUTHZ_MATRIX|TasksController|GetProgress|GET|api/[controller]|{id:int}/progress|||True|False&#xD;
+AUTHZ_MATRIX|TasksController|GetTask|GET|api/[controller]|{id:int}|||True|False&#xD;
+AUTHZ_MATRIX|TasksController|GetTasks|GET|api/[controller]||||True|False&#xD;
+AUTHZ_MATRIX|TasksController|SubmitProgress|POST|api/[controller]|{id:int}/progress|||True|False&#xD;
+AUTHZ_MATRIX|TasksController|UpdateGuidance|PUT|api/[controller]|{id:int}/guidance|||True|False&#xD;
+AUTHZ_MATRIX|TasksController|UpdateTask|PUT|api/[controller]|{id:int}|;|;Supervisor,Manager,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|TenantEntitlementsController|GetMyEntitlements|GET|api/tenant/entitlements||||True|False&#xD;
+AUTHZ_MATRIX|TenantExportController|DownloadExport|POST|api/tenant-export|download||CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|TenantExportController|GetHistory|GET|api/tenant-export|history||CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|TenantUsageController|GetCurrentMonth|GET|api/tenant/usage||||True|False&#xD;
+AUTHZ_MATRIX|UserPermissionsController|DeleteOverride|DELETE|api/user-permissions|users/{userId:int}/{overrideId:int}||Admin,CEO|True|False&#xD;
+AUTHZ_MATRIX|UserPermissionsController|GetUserOverrides|GET|api/user-permissions|users/{userId:int}||Admin,CEO|True|False&#xD;
+AUTHZ_MATRIX|UserPermissionsController|UpsertUserOverrides|PUT|api/user-permissions|users/{userId:int}||Admin,CEO|True|False&#xD;
+AUTHZ_MATRIX|UsersController|CreateInvitation|POST|api/[controller]|invitations|;|;Admin,CEO,HR|True|False&#xD;
+AUTHZ_MATRIX|UsersController|CreateUser|POST|api/[controller]||;|;Admin|True|False&#xD;
+AUTHZ_MATRIX|UsersController|DeactivateUser|DELETE|api/[controller]|{id:int}|;|;Admin|True|False&#xD;
+AUTHZ_MATRIX|UsersController|GetAssignableUsers|GET|api/[controller]|assignable|;|;Admin,CEO,Manager,Supervisor|True|False&#xD;
+AUTHZ_MATRIX|UsersController|GetInvitations|GET|api/[controller]|invitations|;|;Admin,CEO,HR|True|False&#xD;
+AUTHZ_MATRIX|UsersController|GetUser|GET|api/[controller]|{id:int}|||True|False&#xD;
+AUTHZ_MATRIX|UsersController|GetUsers|GET|api/[controller]||;|;Admin,CEO,HR|True|False&#xD;
+AUTHZ_MATRIX|UsersController|ReactivateUser|POST|api/[controller]|{id:int}/reactivate|;|;Admin|True|False&#xD;
+AUTHZ_MATRIX|UsersController|RevokeInvitation|DELETE|api/[controller]|invitations/{tokenId:long}|;|;Admin,CEO,HR|True|False&#xD;
+AUTHZ_MATRIX|UsersController|UpdateUser|PUT|api/[controller]|{id:int}|;|;Admin,CEO,HR|True|False&#xD;
+AUTHZ_MATRIX|WorkShiftsController|AssignShift|POST|api/attendance|assignments|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|WorkShiftsController|CloseAssignment|POST|api/attendance|assignments/{assignmentId:int}/close|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|WorkShiftsController|CreateShift|POST|api/attendance|shifts|;|;HR,CEO,Admin|True|False&#xD;
+AUTHZ_MATRIX|WorkShiftsController|GetEmployeeAssignments|GET|api/attendance|assignments/{employeeUserId:int}|;|;HR,Manager,CEO,Admin,Supervisor|True|False&#xD;
+AUTHZ_MATRIX|WorkShiftsController|GetMyAssignments|GET|api/attendance|assignments/me|||True|False&#xD;
+AUTHZ_MATRIX|WorkShiftsController|GetShifts|GET|api/attendance|shifts|||True|False&#xD;
+AUTHZ_MATRIX|WorkShiftsController|UpdateShift|PUT|api/attendance|shifts/{workShiftId:int}|;|;HR,CEO,Admin|True|False</StdOut>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="TaskTune.Tests.ControllerAuthorizationMetadataTests.EmitsRouteAndAuthorizationMetadataInventoryForEveryApiAction" storage="e:\tasktune\tasktune-ai-remediation\tasktune-backend\tasktuneapi\tasktune.tests\bin\release\net10.0\tasktune.tests.dll" id="d805715c-1851-82a1-84f0-cf96dd3e372e">
+      <Execution id="5ab72e1f-0d2f-44d7-a1b4-35d23f7568f1" />
+      <TestMethod codeBase="E:\TaskTune\tasktune-ai-remediation\tasktune-backend\TaskTuneAPI\TaskTune.Tests\bin\Release\net10.0\TaskTune.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="TaskTune.Tests.ControllerAuthorizationMetadataTests" name="EmitsRouteAndAuthorizationMetadataInventoryForEveryApiAction" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="d805715c-1851-82a1-84f0-cf96dd3e372e" executionId="5ab72e1f-0d2f-44d7-a1b4-35d23f7568f1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="1" executed="1" passed="1" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 11.0.0-rc.1.26425.128)&#xD;
+[xUnit.net 00:00:00.08]   Discovering: TaskTune.Tests&#xD;
+[xUnit.net 00:00:00.14]   Discovered:  TaskTune.Tests&#xD;
+[xUnit.net 00:00:00.16]   Starting:    TaskTune.Tests&#xD;
+[xUnit.net 00:00:00.24]   Finished:    TaskTune.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

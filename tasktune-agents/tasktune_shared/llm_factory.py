@@ -10,6 +10,8 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
+from tasktune_shared.provider_egress import build_safe_httpx_client, get_shared_safe_httpx_client
+
 
 class AgentConfigurationError(RuntimeError):
     """Raised when provider credentials or configuration are missing or invalid."""
@@ -89,7 +91,7 @@ class AnthropicMessagesChatModel(BaseChatModel):
         if stop:
             payload["stop_sequences"] = stop
 
-        with httpx.Client(timeout=90.0) as client:
+        with build_safe_httpx_client() as client:
             resp = client.post(
                 endpoint,
                 headers={
@@ -225,5 +227,11 @@ def build_chat_llm(
         kwargs["max_completion_tokens" if is_reasoning_model else "max_tokens"] = int(max_tokens)
     if provider == "azure_openai":
         kwargs["default_headers"] = {"api-key": resolved_key}
+
+    # The endpoint can be tenant-configured. Pin DNS answers at socket connect
+    # time so a hostname rebinding cannot redirect the provider key/prompt to an
+    # internal service. The async client is also used by LangChain async paths.
+    kwargs["http_client"] = get_shared_safe_httpx_client()
+    kwargs["http_async_client"] = get_shared_safe_httpx_client(asynchronous=True)
 
     return ChatOpenAI(**kwargs)

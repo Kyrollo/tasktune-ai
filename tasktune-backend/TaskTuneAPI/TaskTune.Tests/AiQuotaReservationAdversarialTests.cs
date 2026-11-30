@@ -9,6 +9,63 @@ namespace TaskTune.Tests;
 public sealed class AiQuotaReservationAdversarialTests
 {
     [Fact]
+    public async System.Threading.Tasks.Task SettleAsync_MissingProviderUsageRemainsNotReportedAndReservesConservativeQuota()
+    {
+        var options = new DbContextOptionsBuilder<TaskTuneDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options;
+        int companyId;
+        int userId;
+
+        await using (var seed = new TaskTuneDbContext(options, new FixedTenantContext(null)))
+        {
+            var plan = new SubscriptionPlan
+            {
+                Code = "small-ai", Name = "Small AI", MaxUsers = 10, MaxStorageBytes = 1024,
+                MonthlyAiTokenLimit = 1000, MonthlyPriceCents = 0, AnnualPriceCents = 0,
+                Currency = "USD", IsActive = true, CreatedAt = DateTime.UtcNow
+            };
+            seed.SubscriptionPlans.Add(plan);
+            await seed.SaveChangesAsync();
+            var company = new Company { CompanyName = "Quota Co", Status = "Active", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+            seed.Companies.Add(company);
+            await seed.SaveChangesAsync();
+            companyId = company.CompanyId;
+            var user = new User
+            {
+                CompanyId = companyId, Email = "quota@test.invalid", PasswordHash = "hash",
+                FirstName = "Quota", LastName = "User", FullName = "Quota User", Role = 1,
+                IsActive = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
+            };
+            seed.Users.Add(user);
+            seed.TenantSubscriptions.Add(new TenantSubscription
+            {
+                CompanyId = companyId, PlanId = plan.PlanId, Status = "Active",
+                StartsAt = DateTime.UtcNow.AddDays(-1), EndsAt = DateTime.UtcNow.AddDays(30),
+                CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
+            });
+            await seed.SaveChangesAsync();
+            userId = user.UserId;
+        }
+
+        await using var db = new TaskTuneDbContext(options, new FixedTenantContext(companyId));
+        var service = CreateService(db);
+        var reservation = await service.TryReserveAsync(companyId, userId, "knowledge_embeddings", null, 800);
+        Assert.Equal(AiQuotaReservationStatus.Reserved, reservation.Status);
+
+        await service.SettleAsync(reservation.ReservationId!.Value, companyId, userId,
+            "knowledge_embeddings", "test-provider", "embedding-model", null, null, null, 15);
+
+        var ledger = await db.AiProviderCostLedgers.SingleAsync();
+        Assert.Null(ledger.InputTokens);
+        Assert.Null(ledger.OutputTokens);
+        Assert.Null(ledger.TotalTokens);
+        Assert.Null((await db.TenantAiUsageReservations.SingleAsync()).SettledTokens);
+
+        var next = await service.TryReserveAsync(companyId, userId, "knowledge_embeddings", null, 300);
+        Assert.Equal(AiQuotaReservationStatus.QuotaExceeded, next.Status);
+    }
+
+    [Fact]
     public async System.Threading.Tasks.Task TryReserveAsync_EnforcesTenantContextSuspendedAiAndMonthlyCap()
     {
         var options = new DbContextOptionsBuilder<TaskTuneDbContext>()

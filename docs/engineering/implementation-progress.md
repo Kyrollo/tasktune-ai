@@ -1,5 +1,7 @@
 # TaskTune implementation progress
 
+> **Historical engineering diary:** entries below record prior implementation work and may describe branches, CI runs, runtime data, or verification states that are no longer current. Use [IMPLEMENTATION_STATE.md](IMPLEMENTATION_STATE.md) for the current release status and exact audit baseline.
+
 **Repository:** Kyrollo/tasktune-ai  
 **Target branch:** main-reindex  
 **Phase 1 baseline:** `0874d70c332b0e4220bca36f2a099ba9a9d42785`  

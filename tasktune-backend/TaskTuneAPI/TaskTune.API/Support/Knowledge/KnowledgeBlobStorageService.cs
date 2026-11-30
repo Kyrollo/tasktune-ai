@@ -22,6 +22,9 @@ public sealed record StoredKnowledgeBlob(
 public sealed class KnowledgeBlobStorageService
 {
     public const long MaxDocumentBytes = 25 * 1024 * 1024;
+    public const long MaxOfficeArchiveExpandedBytes = 100 * 1024 * 1024;
+    public const long MaxOfficeXmlEntryBytes = 16 * 1024 * 1024;
+    public const int MaxOfficeArchiveEntries = 2048;
 
     private static readonly IReadOnlyDictionary<string, string> AllowedExtensions =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -94,6 +97,9 @@ public sealed class KnowledgeBlobStorageService
                     if (archive.GetEntry(requiredEntry) == null)
                         return (false, safeName, ext, canonicalMime,
                             $"The uploaded {ext.ToUpperInvariant()} archive is missing '{requiredEntry}'.");
+                    var archiveError = GetOfficeArchiveExpansionError(archive);
+                    if (archiveError != null)
+                        return (false, safeName, ext, canonicalMime, archiveError);
                 }
                 catch
                 {
@@ -110,6 +116,50 @@ public sealed class KnowledgeBlobStorageService
         }
 
         return (true, safeName, ext, canonicalMime, null);
+    }
+
+    public static string? ValidateOfficeArchiveExpansion(ReadOnlyMemory<byte> bytes)
+    {
+        try
+        {
+            using var ms = new MemoryStream(bytes.ToArray(), writable: false);
+            using var archive = new ZipArchive(ms, ZipArchiveMode.Read, leaveOpen: false);
+            return GetOfficeArchiveExpansionError(archive);
+        }
+        catch
+        {
+            return "The Office archive is invalid.";
+        }
+    }
+
+    private static string? GetOfficeArchiveExpansionError(ZipArchive archive)
+    {
+        if (archive.Entries.Count > MaxOfficeArchiveEntries)
+            return $"Office archive contains more than {MaxOfficeArchiveEntries} entries.";
+
+        long expandedBytes = 0;
+        foreach (var entry in archive.Entries)
+        {
+            if (entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) &&
+                entry.Length > MaxOfficeXmlEntryBytes)
+            {
+                return "Office archive contains an XML entry that exceeds the expanded-content limit.";
+            }
+
+            try
+            {
+                expandedBytes = checked(expandedBytes + entry.Length);
+            }
+            catch (OverflowException)
+            {
+                return "Office archive expanded content exceeds the supported limit.";
+            }
+
+            if (expandedBytes > MaxOfficeArchiveExpandedBytes)
+                return "Office archive expanded content exceeds the supported limit.";
+        }
+
+        return null;
     }
 
     public async Task<(bool Allowed, string? Error)> CheckTenantQuotaAsync(

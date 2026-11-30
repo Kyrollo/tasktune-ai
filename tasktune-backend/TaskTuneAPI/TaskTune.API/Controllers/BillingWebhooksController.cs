@@ -1,9 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Data;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using TaskTune.API.Support;
 using TaskTune.Infrastructure.Models;
 
@@ -15,15 +18,18 @@ public sealed class BillingWebhooksController : ControllerBase
 {
     private readonly TaskTuneDbContext _db;
     private readonly IConfiguration _configuration;
+    private readonly IWebHostEnvironment _environment;
 
-    public BillingWebhooksController(TaskTuneDbContext db, IConfiguration configuration)
+    public BillingWebhooksController(TaskTuneDbContext db, IConfiguration configuration, IWebHostEnvironment environment)
     {
         _db = db;
         _configuration = configuration;
+        _environment = environment;
     }
 
     [HttpPost]
     [AllowAnonymous]
+    [RequestSizeLimit(256 * 1024)]
     public async Task<IActionResult> ReceiveWebhook(CancellationToken cancellationToken)
     {
         var secret = _configuration["Billing:WebhookSecret"];
@@ -58,40 +64,104 @@ public sealed class BillingWebhooksController : ControllerBase
             return BadRequest(new { message = "EventId and EventType are required." });
 
         var provider = string.IsNullOrWhiteSpace(payload.Provider) ? "sandbox" : payload.Provider.Trim().ToLowerInvariant();
-        var duplicate = await _db.BillingWebhookEvents
-            .AnyAsync(e => e.Provider == provider && e.ExternalEventId == payload.EventId.Trim(), cancellationToken);
-        if (duplicate)
-            return Ok(new { received = true, deduplicated = true });
+        var configuredProvider = _configuration["Billing:Provider"];
+        if (string.IsNullOrWhiteSpace(configuredProvider))
+        {
+            if (!_environment.IsDevelopment())
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Billing provider is not configured." });
+            configuredProvider = "sandbox";
+        }
 
+        configuredProvider = configuredProvider.Trim().ToLowerInvariant();
+        if (!string.Equals(provider, configuredProvider, StringComparison.Ordinal))
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Webhook provider does not match the configured billing provider." });
+
+        var sandboxAllowed = _environment.IsDevelopment() ||
+            (_environment.IsStaging() && _configuration.GetValue<bool>("Billing:EnableSandboxInStaging"));
+        if (provider == "sandbox" && !sandboxAllowed)
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Sandbox webhooks are disabled in this environment." });
+
+        IDbContextTransaction? transaction = null;
+        if (_db.Database.IsRelational())
+            transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+
+        var eventId = payload.EventId.Trim();
         var payloadHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawBody)));
-        var webhookEvent = new BillingWebhookEvent
+        var webhookEvent = await _db.BillingWebhookEvents
+            .SingleOrDefaultAsync(e => e.Provider == provider && e.ExternalEventId == eventId, cancellationToken);
+        if (webhookEvent?.Status == "Processed")
+        {
+            if (transaction != null) await transaction.CommitAsync(cancellationToken);
+            if (transaction != null) await transaction.DisposeAsync();
+            return Ok(new { received = true, deduplicated = true });
+        }
+
+        webhookEvent ??= new BillingWebhookEvent
         {
             Provider = provider,
-            ExternalEventId = payload.EventId.Trim(),
-            EventType = payload.EventType.Trim(),
-            CompanyId = payload.CompanyId,
-            PayloadHash = payloadHash,
-            Status = "Processed",
-            ReceivedAt = DateTime.UtcNow,
-            ProcessedAt = DateTime.UtcNow
+            ExternalEventId = eventId,
+            ReceivedAt = DateTime.UtcNow
         };
+        webhookEvent.EventType = payload.EventType.Trim();
+        webhookEvent.CompanyId = payload.CompanyId;
+        webhookEvent.PayloadHash = payloadHash;
+        webhookEvent.Status = "Processing";
+        webhookEvent.ErrorMessage = null;
+        webhookEvent.ProcessedAt = null;
+        if (_db.Entry(webhookEvent).State == EntityState.Detached)
+            _db.BillingWebhookEvents.Add(webhookEvent);
 
         try
         {
             await ApplyEventAsync(payload, cancellationToken);
+            webhookEvent.Status = "Processed";
+            webhookEvent.ProcessedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync(cancellationToken);
+            if (transaction != null) await transaction.CommitAsync(cancellationToken);
+            return Ok(new { received = true, eventId = webhookEvent.ExternalEventId });
         }
         catch (Exception ex)
         {
-            webhookEvent.Status = "Failed";
-            webhookEvent.ErrorMessage = ex.Message.Length > 900 ? ex.Message[..900] : ex.Message;
+            if (transaction != null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                await transaction.DisposeAsync();
+                transaction = null;
+                _db.ChangeTracker.Clear();
+            }
+
+            var failedEvent = transaction == null && _db.Entry(webhookEvent).State != EntityState.Detached
+                ? webhookEvent
+                : await _db.BillingWebhookEvents
+                    .SingleOrDefaultAsync(e => e.Provider == provider && e.ExternalEventId == eventId, cancellationToken);
+            if (failedEvent == null)
+            {
+                failedEvent = new BillingWebhookEvent
+                {
+                    Provider = provider,
+                    ExternalEventId = eventId,
+                    ReceivedAt = DateTime.UtcNow
+                };
+                _db.BillingWebhookEvents.Add(failedEvent);
+            }
+            failedEvent.EventType = payload.EventType.Trim();
+            failedEvent.CompanyId = payload.CompanyId;
+            failedEvent.PayloadHash = payloadHash;
+            failedEvent.Status = "Failed";
+            failedEvent.ErrorMessage = ex.Message.Length > 900 ? ex.Message[..900] : ex.Message;
+            failedEvent.ProcessedAt = null;
+            await _db.SaveChangesAsync(cancellationToken);
+            Response.Headers.RetryAfter = "60";
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                code = "webhook_processing_failed",
+                message = "Webhook processing failed and can be retried."
+            });
         }
-
-        _db.BillingWebhookEvents.Add(webhookEvent);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        return webhookEvent.Status == "Processed"
-            ? Ok(new { received = true, eventId = webhookEvent.ExternalEventId })
-            : UnprocessableEntity(new { message = webhookEvent.ErrorMessage });
+        finally
+        {
+            if (transaction != null) await transaction.DisposeAsync();
+        }
     }
 
     private async System.Threading.Tasks.Task ApplyEventAsync(BillingWebhookPayload payload, CancellationToken cancellationToken)

@@ -6,6 +6,8 @@
 **Scope:** Base schema (`setup_database.sql`) + all 19 checked-in migrations (`002`–`004`, `006`–`021`)  
 **Verdict:** **PASS** (Clean install, upgrade from `010` with synthetic tenant data, and double-run idempotency all exited `0`)
 
+> Historical rehearsal artifact: the `dev` branch label above records where this report was produced, not the current GitHub default or remediation branch. Current branch/SHA facts and the additional local migration rerun evidence are in [IMPLEMENTATION_STATE.md](IMPLEMENTATION_STATE.md) and [RELEASE_EVIDENCE.md](RELEASE_EVIDENCE.md). This report is not evidence of a fresh restore from backup during the current remediation.
+
 ---
 
 ## 1. Rehearsal Paths Executed
@@ -57,8 +59,26 @@
 
 *(Full SHA-256 checksums for all scripts are recorded in [MIGRATION_REGISTRY.md](MIGRATION_REGISTRY.md).)*
 
+The registry checksums cover each SQL file's bytes. `dbo.SchemaMigrations.Sha256Hex` instead stores SHA-256 of each migration name for tracked rows `011`–`022`; that column is not evidence that the applied script bytes match the current files. Compare release artifact checksums to the registry before execution. A content-hash-aware migration runner remains a design decision.
+
 ---
 
-## 3. Pre-Deployment Note
+## 3. Remediation Rehearsal — Migration `022` and Restore (2026-11-30)
+
+This automated rehearsal ran on the local SQL Server 2025 instance using uniquely named disposable databases. It did not run `setup_database.sql`'s destructive database drop/create header and did not access the existing `TaskTuneAIDatabase`.
+
+- **Fresh-schema path:** applied the base schema DDL and migrations `002`–`022`, reran the ordered migration set, injected a failure during migration `022` history-row insertion, observed the column present with no `022` history row, removed the synthetic trigger, and reran successfully.
+- **Upgrade path:** started from the base schema plus migrations through `010`, inserted a synthetic tenant, user, and refresh-token session, then applied `011`–`022`.
+- **Invariants:** tenant and user rows remained present; the pre-existing session received `MfaAuthenticated = 0`; all 12 tracked rows (`011`–`014`, `015`–`021`, and `022`) were present.
+- **Restore path:** took a `WITH CHECKSUM` backup, ran `RESTORE VERIFYONLY WITH CHECKSUM`, restored to a second unique database, and verified schema, migration history, tenant row, and user row. The test cleans up both databases and its backup file.
+- **Observed duration:** 1,122 ms from before disposable database creation through migration, invariant, backup, verify, and restore checks. The timing excludes compilation and final database/backup cleanup; it is a local test measurement, not a production RTO commitment.
+
+The focused test output is retained at [migration-upgrade-022.trx](artifacts/migration-upgrade-022.trx); the latest full backend suite report is [remediation-backend-final.trx](artifacts/remediation-backend-final.trx). The earlier full suite remains at [remediation-backend-full.trx](artifacts/remediation-backend-full.trx).
+
+Production SQL Server 2022 compatibility, off-host and combined SQL/files/Qdrant/Redis restore, owner-approved RTO/RPO, and database-owner sign-off remain open.
+
+---
+
+## 4. Pre-Deployment Note
 
 This rehearsal satisfies the **development SQL Server** gate on `MSSQL$SQLEXPRESS`. Before production deployment, repeat this exact rehearsal against the target Docker container image (`mcr.microsoft.com/mssql/server:2022-latest`) and against a restored copy of the target backup.

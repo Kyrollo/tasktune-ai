@@ -1,6 +1,8 @@
 # TaskTune HR SaaS — implementation status
 
-## Added on `implementation/secure-saas-foundation`
+## Feature inventory
+
+This file summarizes implemented HR/SaaS features; it is not the current release-status source. See [IMPLEMENTATION_STATE.md](engineering/IMPLEMENTATION_STATE.md) for the current checkout, verification evidence and open release gates.
 
 - Employee-specific permission overrides, effective-dated reporting lines, and tenant-scoped employee visibility.
 - Leave types/balances/requests/holidays and company time-zone settings.
@@ -23,12 +25,7 @@ All component amounts must be non-negative and deductions cannot exceed gross pa
 
 ## Database migration order
 
-Apply the migration sequence in `HR_SAAS_DEPLOYMENT_NOTES.md`, including the new final scripts:
-
-1. `20261117_AddHRWorkforceLifecycle.sql`
-2. `20261117_AddPayrollFoundation.sql`
-
-Back up and test on a restored database before production.
+Use the authoritative [SQL Migration Registry](engineering/MIGRATION_REGISTRY.md) for the complete current sequence, exact filenames, prerequisites, checksums and safety notes. The legacy filenames previously listed here are not present in the repository and must not be used. Back up and rehearse on a separate disposable or restored database before any deployment.
 
 ## Verification boundaries
 

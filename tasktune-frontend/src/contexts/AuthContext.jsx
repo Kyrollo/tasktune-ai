@@ -10,7 +10,7 @@ const AuthContext = createContext(null);
 const normalizeRole = (role) =>
   typeof role === 'number' ? (ROLE_NAME_MAP[role] || 'Employee') : (role || 'Employee');
 
-const hasPlatformAdminClaim = (token) => {
+const readTokenClaims = (token) => {
   try {
     const encoded = token?.split('.')?.[1];
     if (!encoded) return false;
@@ -19,22 +19,29 @@ const hasPlatformAdminClaim = (token) => {
     const binary = atob(padded);
     const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
     const claims = JSON.parse(new TextDecoder().decode(bytes));
-    return claims.platform_admin === true || claims.platform_admin === 'true';
+    return claims;
   } catch {
-    return false;
+    return {};
   }
 };
 
-const normalizeAuthUser = (u, token = getAccessToken()) => {
+export const normalizeAuthUser = (u, token = getAccessToken()) => {
   if (!u) return null;
+  const role = normalizeRole(u.role);
+  const claims = readTokenClaims(token);
+  const isPlatformAdmin = claims.platform_admin === true || claims.platform_admin === 'true';
+  const mfaAuthenticated = claims.mfa === true || claims.mfa === 'true';
+  const requiresMfaSetup = isPlatformAdmin || (['HR', 'CEO', 'Admin'].includes(role) && !mfaAuthenticated);
   return {
     id: u.userId ?? u.id,
     companyId: u.companyId ?? null,
     name: u.fullName || u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'User',
     email: u.email || '',
-    role: normalizeRole(u.role),
+    role,
     avatar: u.avatar || null,
-    isPlatformAdmin: hasPlatformAdminClaim(token),
+    isPlatformAdmin,
+    mfaAuthenticated,
+    requiresMfaSetup,
   };
 };
 
@@ -405,6 +412,9 @@ export function AuthProvider({ children }) {
 
   const getNav = useCallback(() => {
     if (!user) return [];
+    if (user.requiresMfaSetup) {
+      return [{ label: 'Account Settings', path: '/settings', icon: 'Settings' }];
+    }
     if (user.isPlatformAdmin) {
       return [
         { label: 'Platform Console', path: '/platform', icon: 'Building2' },
@@ -452,12 +462,13 @@ export function AuthProvider({ children }) {
   }, [user, permissions]);
 
   const getDefaultRoute = useCallback(
-    () => (user ? (user.isPlatformAdmin ? '/platform' : DEFAULT_ROUTE[user.role] || '/dashboard') : '/login'),
+    () => (user ? (user.requiresMfaSetup ? '/settings' : user.isPlatformAdmin ? '/platform' : DEFAULT_ROUTE[user.role] || '/dashboard') : '/login'),
     [user]
   );
 
   const canAccessRoute = useCallback((pathname) => {
     if (!user) return false;
+    if (user.requiresMfaSetup) return pathname === '/settings';
     if (user.isPlatformAdmin) {
       return pathname === '/platform' || pathname.startsWith('/platform/') || pathname === '/settings';
     }

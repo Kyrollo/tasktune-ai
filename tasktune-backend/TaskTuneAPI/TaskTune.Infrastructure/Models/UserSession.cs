@@ -13,6 +13,7 @@ public partial class UserSession
     public Guid? ReplacedBySessionId { get; set; }
     public string? UserAgent { get; set; }
     public string? IpAddress { get; set; }
+    public bool MfaAuthenticated { get; set; }
     public byte[] RowVersion { get; set; } = [];
     public virtual User User { get; set; } = null!;
 }

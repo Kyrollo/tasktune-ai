@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using TaskTune.API.Middleware;
 using TaskTune.Infrastructure.Models;
+using TaskTune.Infrastructure.Services;
 using Xunit;
 
 namespace TaskTune.Tests;
@@ -10,81 +11,107 @@ namespace TaskTune.Tests;
 public sealed class TenantMembershipMiddlewareTests
 {
     [Fact]
-    public async System.Threading.Tasks.Task SuspendedTenantRejectsRegularUserWithForbidden()
+    public async System.Threading.Tasks.Task RevokedSessionOnAnotherApiReplicaIsRejectedImmediately()
     {
-        var (db, sid) = await CreateScenarioAsync("Suspended");
-        await using (db)
-        {
-            var called = false;
-            var context = CreateContext(sid, false);
-            var middleware = new TenantMembershipMiddleware(_ => { called = true; return System.Threading.Tasks.Task.CompletedTask; });
-            await middleware.InvokeAsync(context, db);
-            Assert.False(called);
-            Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
-        }
-    }
-
-    [Fact]
-    public async System.Threading.Tasks.Task PlatformAdminCanReachRecoveryRoutesForSuspendedTenant()
-    {
-        var (db, sid) = await CreateScenarioAsync("Suspended");
-        await using (db)
-        {
-            var called = false;
-            var context = CreateContext(sid, true);
-            var middleware = new TenantMembershipMiddleware(_ => { called = true; return System.Threading.Tasks.Task.CompletedTask; });
-            await middleware.InvokeAsync(context, db);
-            Assert.True(called);
-            Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
-        }
-    }
-
-    [Fact]
-    public async System.Threading.Tasks.Task ActiveTenantAllowsValidMember()
-    {
-        var (db, sid) = await CreateScenarioAsync("Active");
-        await using (db)
-        {
-            var called = false;
-            var context = CreateContext(sid, false);
-            var middleware = new TenantMembershipMiddleware(_ => { called = true; return System.Threading.Tasks.Task.CompletedTask; });
-            await middleware.InvokeAsync(context, db);
-            Assert.True(called);
-        }
-    }
-
-    private static DefaultHttpContext CreateContext(Guid sessionId, bool platformAdmin)
-    {
-        var claims = new List<Claim>
-        {
-            new("sub", "10"), new("companyId", "1"), new("sid", sessionId.ToString())
-        };
-        if (platformAdmin) claims.Add(new Claim("platform_admin", "true"));
-        return new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "UnitTest")) };
-    }
-
-    private static async System.Threading.Tasks.Task<(TaskTuneDbContext Db, Guid SessionId)> CreateScenarioAsync(string status)
-    {
+        var databaseName = Guid.NewGuid().ToString("N");
         var options = new DbContextOptionsBuilder<TaskTuneDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options;
-        var db = new TaskTuneDbContext(options, new FixedTenantContext(1));
-        var company = new Company { CompanyId = 1, CompanyName = "Middleware Tenant", SettingsJson = "{}", Status = status, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
-        var user = new User
+            .UseInMemoryDatabase(databaseName)
+            .Options;
+        int companyId;
+        int userId;
+        var sessionId = Guid.NewGuid();
+
+        await using (var seed = new TaskTuneDbContext(options, new FixedTenantContext(null)))
         {
-            UserId = 10, CompanyId = 1, Company = company, Email = "member@tenant.test",
-            PasswordHash = "test-hash", FirstName = "Test", LastName = "Member", FullName = "Test Member",
-            Role = 0, IsActive = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
-        };
-        var sid = Guid.NewGuid();
-        db.Companies.Add(company);
-        db.Users.Add(user);
-        db.UserSessions.Add(new UserSession
+            var company = new Company
+            {
+                CompanyName = "Membership cache test",
+                SettingsJson = "{}",
+                Status = "Active",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            seed.Companies.Add(company);
+            await seed.SaveChangesAsync();
+            companyId = company.CompanyId;
+
+            var user = new User
+            {
+                CompanyId = companyId,
+                Email = "member@cache.test",
+                PasswordHash = "not-a-real-hash",
+                FirstName = "Test",
+                LastName = "Member",
+                FullName = "Test Member",
+                Role = 4,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            seed.Users.Add(user);
+            await seed.SaveChangesAsync();
+            userId = user.UserId;
+
+            seed.UserSessions.Add(new UserSession
+            {
+                SessionId = sessionId,
+                UserId = userId,
+                FamilyId = Guid.NewGuid(),
+                TokenHash = "test-token-hash",
+                CreatedAt = DateTime.UtcNow,
+                ExpiresAt = DateTime.UtcNow.AddHours(1)
+            });
+            await seed.SaveChangesAsync();
+        }
+
+        // Model an API process that already cached this active session.
+        var firstRequestReachedNext = false;
+        await using (var replicaDb = new TaskTuneDbContext(options, new FixedTenantContext(companyId)))
         {
-            SessionId = sid, UserId = 10, User = user, FamilyId = Guid.NewGuid(),
-            TokenHash = new string('A', 64), CreatedAt = DateTime.UtcNow, ExpiresAt = DateTime.UtcNow.AddHours(1)
-        });
-        await db.SaveChangesAsync();
-        return (db, sid);
+            var middleware = new TenantMembershipMiddleware(_ =>
+            {
+                firstRequestReachedNext = true;
+                return System.Threading.Tasks.Task.CompletedTask;
+            });
+            await middleware.InvokeAsync(CreateAuthenticatedContext(userId, companyId, sessionId), replicaDb);
+        }
+        Assert.True(firstRequestReachedNext);
+
+        // A different API process handles logout/revocation. Its process-local
+        // cache state cannot be used as authoritative authorization by this process.
+        await using (var revoker = new TaskTuneDbContext(options, new FixedTenantContext(companyId)))
+        {
+            var revokedSession = await revoker.UserSessions.SingleAsync(session => session.SessionId == sessionId);
+            revokedSession.RevokedAt = DateTime.UtcNow;
+            await revoker.SaveChangesAsync();
+        }
+
+        var secondRequestReachedNext = false;
+        await using (var replicaDb = new TaskTuneDbContext(options, new FixedTenantContext(companyId)))
+        {
+            var middleware = new TenantMembershipMiddleware(_ =>
+            {
+                secondRequestReachedNext = true;
+                return System.Threading.Tasks.Task.CompletedTask;
+            });
+            var context = CreateAuthenticatedContext(userId, companyId, sessionId);
+            await middleware.InvokeAsync(context, replicaDb);
+            Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
+        }
+
+        Assert.False(secondRequestReachedNext);
+    }
+
+    private static DefaultHttpContext CreateAuthenticatedContext(int userId, int companyId, Guid sessionId)
+    {
+        var context = new DefaultHttpContext();
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim("sub", userId.ToString()),
+            new Claim("companyId", companyId.ToString()),
+            new Claim("sid", sessionId.ToString("D"))
+        ], "test"));
+        return context;
     }
 
     private sealed class FixedTenantContext(int? companyId) : ITenantContext

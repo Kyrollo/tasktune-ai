@@ -29,6 +29,13 @@ public sealed class DocumentTextExtractor
         CancellationToken cancellationToken = default)
     {
         var ext = extension.ToLowerInvariant();
+        if (ext is ".docx" or ".xlsx" or ".pptx")
+        {
+            var archiveError = KnowledgeBlobStorageService.ValidateOfficeArchiveExpansion(bytes);
+            if (archiveError != null)
+                throw new InvalidDataException(archiveError);
+        }
+
         return ext switch
         {
             ".docx" => ExtractDocx(bytes),

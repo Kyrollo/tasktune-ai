@@ -18,18 +18,15 @@ public class UsersController : BaseApiController
     private readonly TaskTuneDbContext _db;
     private readonly AccountSecurityWorkflowService _accountWorkflow;
     private readonly TenantSeatCapacityService _seatCapacity;
-    private readonly MembershipValidationCache? _membershipCache;
 
     public UsersController(
         TaskTuneDbContext db,
         AccountSecurityWorkflowService accountWorkflow,
-        TenantSeatCapacityService seatCapacity,
-        MembershipValidationCache? membershipCache = null)
+        TenantSeatCapacityService seatCapacity)
     {
         _db = db;
         _accountWorkflow = accountWorkflow;
         _seatCapacity = seatCapacity;
-        _membershipCache = membershipCache;
     }
 
     [HttpGet]
@@ -321,7 +318,6 @@ public class UsersController : BaseApiController
             token.ConsumedAt = now;
 
         await _db.SaveChangesAsync();
-        _membershipCache?.InvalidateUser(user.UserId);
         await AuditLogWriter.WriteAsync(_db, HttpContext, actorId, action: "DEACTIVATE",
             resourceType: "User", resourceId: user.UserId, before: before, after: new { user.IsActive });
         return NoContent();

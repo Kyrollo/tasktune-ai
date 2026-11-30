@@ -1,6 +1,6 @@
 # HR, SaaS and AI usage deployment notes
 
-This branch adds employee permission/reporting controls, leave and attendance, tenant subscriptions/usage metering, HR workforce lifecycle workflows, country-neutral payroll records, and per-agent AI provider routing. The changes are additive; they do not replace the existing database or collect payments.
+This guide describes the HR, SaaS and AI usage foundation. Current release status and verification evidence live in [IMPLEMENTATION_STATE.md](engineering/IMPLEMENTATION_STATE.md). These modules do not by themselves indicate that the application is production-ready or that payment collection is enabled.
 
 ## 1. Before deployment
 
@@ -8,10 +8,10 @@ This branch adds employee permission/reporting controls, leave and attendance, t
 2. Deploy the .NET 10 API build and Python/React services from the same release commit.
 3. Configure the required secrets in the API host's secret store. Do not commit real values:
    - `ConnectionStrings__DefaultConnection`
-   - `JWT_SECRET` (at least 32 bytes)
-   - `AI_PROVIDER_ENCRYPTION_KEY` (a separate key, at least 32 bytes; preserve it across restarts and backups)
-   - `PLATFORM_ADMIN_API_KEY` (a separate key, at least 32 bytes; platform subscription administration)
-   - `AGENT_SERVICE_TOKEN` (same value for the API and the internal Python agent services)
+   - `JwtSettings__SecretKey` (at least 32 bytes)
+   - `AISecrets__EncryptionKey` (a separate base64-encoded 32-byte key; preserve it across restarts and encrypted backups)
+   - `PlatformAdmin__UserIdsCsv` or `PlatformAdmin__EmailsCsv` (server-side platform-operator allowlist; this is not a client API key)
+   - `AgentServices__ServiceApiKey` (same value for the API and the internal Python agent services)
    - `JwtSettings__Issuer`, `JwtSettings__Audience`
    - `Cors__AllowedOrigins__0` and additional exact frontend origins as needed
 4. Configure private persistent storage with enough capacity for `App_Data/private-uploads`. This directory must not be exposed as static web content and must be backed up according to the customer's retention policy.
@@ -19,29 +19,13 @@ This branch adds employee permission/reporting controls, leave and attendance, t
 
 ## 2. SQL migration order
 
-Run these scripts in order, once per database. They are intended to be additive and re-runnable, but every production run still requires a backup and review.
+The authoritative inventory, prerequisites, file checksums, tracking behavior and rerun guidance are in [MIGRATION_REGISTRY.md](engineering/MIGRATION_REGISTRY.md). The current numbered sequence is the base schema for a fresh disposable database followed by migrations `002`–`004` and `006`–`022`; `005` is an intentional historical gap.
 
-1. `20261116_AddEmployeeAccessAndReporting.sql`
-   - Employee-specific permission overrides and effective-dated reporting lines.
-2. `20261117_AddLeaveManagement.sql`
-   - Leave types, annual balances, requests, company holidays, and annual balance allocation ledger.
-   - Seeds generic Annual, Sick and Unpaid leave types with zero allowance. HR must configure entitlement according to the employment contract and jurisdiction.
-3. `20261117_AddSaaSSubscriptionsAndUsage.sql`
-   - Subscription plans, company subscriptions, usage event ledger and Starter assignment for existing companies.
-4. `20261117_AllowStorageUsageDeltas.sql`
-   - Allows negative `storage_bytes` events when a metered file is deleted. Other usage meters must remain positive.
-5. `20261117_AlignReportModuleEntitlements.sql`
-   - Normalizes older plan records to the canonical `reports` module code.
-6. `20261117_AddAttendanceAndShiftManagement.sql`
-   - Work shifts, effective-dated employee shift assignments and UTC attendance punches.
-7. `20261117_AllowSystemAttendanceCaptureSource.sql`
-   - Allows server-generated schedule rows to be marked with capture source `system`.
-8. `20261117_AddHRWorkforceLifecycle.sql`
-   - Recruitment applicant pipeline, onboarding checklist, performance goals, expense claims, company assets, and benefit plans/enrollments.
-9. `20261117_AddPayrollFoundation.sql`
-   - Payroll periods and payslips with explicit pay components, approval and paid states. No country-specific statutory rates are seeded.
+HR-specific schema changes are `015` employee access/reporting, `016` leave, `017` shifts/attendance, `018` system attendance capture, `019` workforce lifecycle, `020` payroll foundation and `021` HR entitlements. Apply them only in the context of the full registry order and the target database's verified schema state.
 
-Do not run the old destructive database setup script against a production database.
+Migration `022` adds persisted MFA assurance to refresh-token sessions. Existing sessions default to not MFA-authenticated and privileged users must complete MFA at sign-in.
+
+Every deployment still requires a verified backup and reviewed rehearsal. `setup_database.sql` drops and recreates `TaskTuneAIDatabase`; use it only for a new disposable database. Never use it as an upgrade or against the existing local/customer database.
 
 ## 3. First-time company setup
 

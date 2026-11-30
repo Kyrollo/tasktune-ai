@@ -19,7 +19,6 @@ public class AuthController : ControllerBase
     private readonly IAuthService _authService;
     private readonly AccountSecurityWorkflowService _accountWorkflow;
     private readonly TaskTuneDbContext _db;
-    private readonly MembershipValidationCache? _membershipCache;
     private readonly TotpMfaService? _mfaService;
     private readonly IConfiguration _configuration;
 
@@ -28,14 +27,12 @@ public class AuthController : ControllerBase
         AccountSecurityWorkflowService accountWorkflow,
         TaskTuneDbContext db,
         IConfiguration configuration,
-        MembershipValidationCache? membershipCache = null,
         TotpMfaService? mfaService = null)
     {
         _authService = authService;
         _accountWorkflow = accountWorkflow;
         _db = db;
         _configuration = configuration;
-        _membershipCache = membershipCache;
         _mfaService = mfaService;
     }
 
@@ -184,7 +181,6 @@ public class AuthController : ControllerBase
         foreach (var item in others)
         {
             item.RevokedAt = now;
-            _membershipCache?.InvalidateSession(item.SessionId);
         }
 
         await _db.SaveChangesAsync();
@@ -206,7 +202,6 @@ public class AuthController : ControllerBase
         foreach (var item in family)
         {
             item.RevokedAt = DateTime.UtcNow;
-            _membershipCache?.InvalidateSession(item.SessionId);
         }
         await _db.SaveChangesAsync();
         return NoContent();
@@ -256,12 +251,15 @@ public class AuthController : ControllerBase
         var user = await _db.Users.FirstOrDefaultAsync(u => u.UserId == userId.Value && u.CompanyId == companyId.Value && u.IsActive);
         if (user == null) return Unauthorized();
 
+        var existing = await _db.UserMfaSettings.FirstOrDefaultAsync(m => m.UserId == user.UserId && m.CompanyId == companyId.Value);
+        if (existing is { IsEnabled: true })
+            return Conflict(new { message = "MFA is already enabled. Verify your current authenticator and password to disable it before setting up a new authenticator." });
+
         var helper = _mfaService ?? new TotpMfaService(_configuration);
         var secret = TotpMfaService.GenerateBase32Secret();
         var protectedSecret = helper.ProtectSecret(secret);
         var otpauthUri = TotpMfaService.BuildOtpAuthUri("TaskTune AI", user.Email, secret);
 
-        var existing = await _db.UserMfaSettings.FirstOrDefaultAsync(m => m.UserId == user.UserId && m.CompanyId == companyId.Value);
         var now = DateTime.UtcNow;
         if (existing == null)
         {
@@ -327,7 +325,10 @@ public class AuthController : ControllerBase
         {
             enabled = true,
             recoveryCodes = plainCodes,
-            message = "Two-factor authentication is now enabled. Store your recovery codes in a safe place."
+            reauthenticationRequired = !User.HasClaim("mfa", "true"),
+            message = User.HasClaim("mfa", "true")
+                ? "Two-factor authentication is now enabled. Store your recovery codes in a safe place."
+                : "Two-factor authentication is enabled. Store your recovery codes, then sign in again with an authenticator code to unlock privileged features."
         });
     }
 

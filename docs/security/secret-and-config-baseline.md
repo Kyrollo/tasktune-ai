@@ -20,6 +20,11 @@
 
 ---
 
+| `AI:AllowedPrivateProviderDestinations` | `TaskTune.API` provider model discovery | Local settings or `dotnet user-secrets` | Host Secret Manager / protected deployment config | Empty by default. Exact `hostname=IP,IP` entries only; no broad networks or tenant-controlled values. |
+| `TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS` | Python agents' outbound LLM clients | Gitignored `tasktune-agents/.env` | Host Secret Manager / protected deployment config | Empty by default. Exact `hostname=IP,IP` pairs only; connection-time DNS pinning remains enforced. |
+| `AI_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS` (mapped to `AI:AllowedPrivateProviderDestinations`) | API live-provider model discovery | Local user-secrets | Host Secret Manager / protected deployment config | Empty by default. `docker-compose.prod.yml` passes it to the API. Exact host-to-IP pairs only. |
+| `AGENT_MAX_BODY_BYTES`, `AGENT_MAX_CONCURRENCY` | Python agents | `.env.example` defaults | Set against container memory limits | Request bodies are buffered to the configured cap before parsing; size multiplied by concurrency bounds this buffer budget. |
+
 ## 2. Non-Secret Environment Configuration Checks
 
 - **`Cors:AllowedOrigins`:** Must contain exact HTTPS frontend origins only (e.g. `https://app.tasktune.ai`). Never `*` in production.
@@ -32,7 +37,7 @@
 
 ## 3. Historical Git Exposure & Rotation Policy
 
-- Any credential ever committed to Git history (even if deleted in a later commit) is considered compromised and **must be rotated** before staging/production with real data.
+- Treat any credential found in Git history as **potentially exposed**. The credential owner must determine whether it was real, deployed, or reused, and record provenance and current status without reproducing the value. If it was operational, rotate it and invalidate dependent tokens/sessions only under explicit owner approval, with dependent-service updates and revocation evidence. A scanner match alone does not authorize or prove rotation.
 - Audit `.gitignore` to ensure `.env`, `*.mdf`, `*.ldf`, `logs/`, `App_Data/tasktune-private/`, and `appsettings.Production.json` remain untracked.
 
 ---

@@ -1,21 +1,15 @@
-# TaskTune AI SaaS Roadmap
+﻿# TaskTune AI Production Readiness Roadmap
 
-## Baseline & Governance (`M0`)
-- Clean `.NET 10` solution (`TaskTune.slnx`), remove obsolete `.NET 4.8` web forms/API code and prototype notebooks/mock scripts.
-- Reconcile local `.\SQLEXPRESS` and CI `.NET 10` build/test workflows.
+This roadmap follows the approved remediation plan. Exact evidence and gate status live in [IMPLEMENTATION_STATE.md](IMPLEMENTATION_STATE.md); actionable open items live in [IMPLEMENTATION_BACKLOG.md](IMPLEMENTATION_BACKLOG.md). Implemented foundations are verified before they are marked complete here.
 
-## Security, Tenant Isolation & Schema Parity (`M1`)
-- Remove `TestDataController`, SSRF-capable `BaseUrl` tenant overrides, AES static fallback key reliance without key-ring metadata (`enc:v2:`), and secret-leaking logs.
-- Reconcile EF Core models with live SQL Server (`009` & `010` migrations), atomic AI quota reservation, and `PlatformAuditLogs`.
+| Wave | Goal | Exit evidence | Current state |
+|---|---|---|---|
+| W0 | Reconcile repository state and preserve local data | Current branch/SHA, authoritative status, clean isolated worktree | In progress |
+| W1 | Close P0 CI, branch governance, migration integrity and data preservation | Clean Python 3.12/CI, branch rules, SQL install/upgrade/rerun/restore report | Partially verified |
+| W2 | Complete authorization, tenant and secret boundaries | Current route/data-flow matrix, adversarial SQL tests, key recovery and rotation evidence | Partially verified |
+| W3 | Complete billing, communication and AI metering integrations | Provider-neutral billing lifecycle; outbox staging; quota settlement and all five agent checks | Foundation present; external verification open |
+| W4 | Verify MFA, ThreatGuard, proxies, HR/payroll, file/RAG and browser flows | Privileged MFA policy, shared rate limits, HR checks, clean browser E2E and storage/RAG tests | Partially verified |
+| W5 | Prove production operations | Approved staging topology, alerts/on-call, combined restore, load/ZAP, rollback and independent security review | Not verified |
+| W6 | Release sign-off | Complete evidence package and named approvals; no critical unresolved P0 gate | Blocked by open gates and external decisions |
 
-## Core Work Operations Reliability (`M2`)
-- Full CRUD + cycle/dependency guards (`TaskDependencies`, `Departments`, `Positions`, `Attachments` `DELETE`).
-- Complete manager/supervisor/HR/CEO scoping across projects, tasks, bugs, evaluations, reports, and dashboards.
-
-## AI Microservices & Grounding Hardening (`M3`)
-- Fail closed (`HTTP 502`) on agent/provider failure instead of hardcoded fake `200` replies.
-- Add prompt-injection boundary wrappers, `token_usage` telemetry, deterministic empty-scope report handling, and FastAPI `TestClient` tests.
-
-## Commercial SaaS & Self-Service (`M4`)
-- Self-service workspace onboarding (`/api/onboarding`), Stripe-compatible + sandbox billing checkout/webhooks (`/api/billing`), customer portal invoices, cancel/reactivate, and tenant ZIP data export (`/api/tenant-export`).
-- Real multi-tenant frontend billing, onboarding, active sessions, and platform workspace management UI with Vitest coverage.
+No production deployment, customer-data use, payment activity, email delivery, credential rotation, GitHub ruleset write, or non-disposable database migration is authorized by this roadmap.
