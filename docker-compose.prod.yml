@@ -34,7 +34,7 @@ services:
       Cloudflare__ApiToken: ${CLOUDFLARE_API_TOKEN:-}
       Cors__AllowedOrigins__0: ${PUBLIC_WEB_ORIGIN:-https://app.tasktune.ai}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/api/health/live || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3

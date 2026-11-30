@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TaskTune.API.Support;
 using TaskTune.Infrastructure.Models;
 
 namespace TaskTune.API.Controllers;
@@ -34,8 +35,12 @@ public sealed class BillingWebhooksController : ControllerBase
         if (string.IsNullOrWhiteSpace(rawBody))
             return BadRequest(new { message = "Empty webhook body." });
 
-        var providedSig = Request.Headers["X-TaskTune-Webhook-Signature"].ToString().Trim();
-        if (!VerifyHmacSha256(rawBody, secret, providedSig))
+        var sandboxSig = Request.Headers["X-TaskTune-Webhook-Signature"].ToString().Trim();
+        var stripeSig = Request.Headers["Stripe-Signature"].ToString().Trim();
+        var signatureValid = !string.IsNullOrWhiteSpace(stripeSig)
+            ? BillingWebhookVerifier.VerifyStripeSignature(rawBody, secret, stripeSig)
+            : BillingWebhookVerifier.VerifySandboxSignature(rawBody, secret, sandboxSig);
+        if (!signatureValid)
             return Unauthorized(new { message = "Invalid webhook signature." });
 
         BillingWebhookPayload? payload;
@@ -156,6 +161,17 @@ public sealed class BillingWebhooksController : ControllerBase
                 PaidAt = now
             });
         }
+        else if (string.Equals(payload.EventType, "invoice.payment_failed", StringComparison.OrdinalIgnoreCase) &&
+                 payload.CompanyId is int failedCompanyId)
+        {
+            var sub = await _db.TenantSubscriptions.IgnoreQueryFilters()
+                .SingleOrDefaultAsync(s => s.CompanyId == failedCompanyId, cancellationToken);
+            if (sub != null)
+            {
+                sub.Status = "PastDue";
+                sub.UpdatedAt = now;
+            }
+        }
         else if (string.Equals(payload.EventType, "customer.subscription.deleted", StringComparison.OrdinalIgnoreCase) &&
                  payload.CompanyId is int cid)
         {
@@ -166,21 +182,6 @@ public sealed class BillingWebhooksController : ControllerBase
                 sub.Status = "Cancelled";
                 sub.UpdatedAt = now;
             }
-        }
-    }
-
-    private static bool VerifyHmacSha256(string body, string secret, string providedHex)
-    {
-        if (string.IsNullOrWhiteSpace(providedHex)) return false;
-        var expected = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(body));
-        try
-        {
-            var providedBytes = Convert.FromHexString(providedHex.Replace("sha256=", "", StringComparison.OrdinalIgnoreCase));
-            return CryptographicOperations.FixedTimeEquals(expected, providedBytes);
-        }
-        catch (FormatException)
-        {
-            return false;
         }
     }
 }
