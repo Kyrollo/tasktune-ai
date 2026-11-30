@@ -28,4 +28,13 @@ public sealed class PayrollCalculationPolicyTests
     [InlineData("", false)]
     public void CurrencyMustBeThreeLetters(string currency, bool expected)
         => Assert.Equal(expected, PayrollCalculationPolicy.IsValidCurrency(currency));
+
+    [Fact]
+    public void GrossAndNetCalculationsAreDeterministicWithZeroDeductions()
+    {
+        var gross = PayrollCalculationPolicy.Gross(25000m, 3500m, 1500m);
+        var net = PayrollCalculationPolicy.Net(25000m, 3500m, 1500m, 0m, 0m, 0m);
+        Assert.Equal(30000m, gross);
+        Assert.Equal(gross, net);
+    }
 }
