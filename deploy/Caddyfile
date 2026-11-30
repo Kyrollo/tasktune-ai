@@ -1,0 +1,32 @@
+# TaskTune AI — Production Reverse Proxy & Automatic TLS (Caddy)
+# Replace app.tasktune.ai with your production domain before deploying.
+
+app.tasktune.ai {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    # Route API & health requests to TaskTune.API
+    handle /api/* {
+        reverse_proxy api:8080 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Forwarded-For {remote_host}
+            health_uri /api/health/live
+            health_interval 15s
+            health_timeout 5s
+        }
+    }
+
+    # Serve built React frontend SPA
+    handle {
+        root * /srv/frontend
+        try_files {path} /index.html
+        file_server
+    }
+}
