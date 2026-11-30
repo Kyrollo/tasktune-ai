@@ -14,16 +14,13 @@ public class SecurityCenterController : BaseApiController
 {
     private readonly TaskTuneDbContext _db;
     private readonly ThreatGuardService _threatGuard;
-    private readonly MembershipValidationCache? _membershipCache;
 
     public SecurityCenterController(
         TaskTuneDbContext db,
-        ThreatGuardService threatGuard,
-        MembershipValidationCache? membershipCache = null)
+        ThreatGuardService threatGuard)
     {
         _db = db;
         _threatGuard = threatGuard;
-        _membershipCache = membershipCache;
     }
 
     private bool IsSecurityAdmin()
@@ -265,7 +262,6 @@ public class SecurityCenterController : BaseApiController
         foreach (var item in family)
         {
             item.RevokedAt = now;
-            _membershipCache?.InvalidateSession(item.SessionId);
         }
         await _db.SaveChangesAsync(cancellationToken);
 

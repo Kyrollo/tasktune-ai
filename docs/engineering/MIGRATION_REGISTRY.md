@@ -1,11 +1,11 @@
 # SQL Migration Registry
 
-All scripts live in `tasktune-backend/Script Database/Migrations/` and MUST be idempotent (`IF OBJECT_ID(...) IS NULL`, `COL_LENGTH(...) IS NULL`, `sys.indexes`, etc.) and recorded in `dbo.SchemaMigrations`.
+All numbered scripts live in `tasktune-backend/Script Database/Migrations/`. New migration scripts must be rerunnable, include an appropriate recovery strategy, and record themselves in `dbo.SchemaMigrations` when that registry exists. Historical scripts `002`–`010` predate the registry and are not individually tracked there; migration `021` records `015`–`021` in a batch.
 
 > [!WARNING]
 > **Never run `setup_database.sql` against an existing or production database.** It executes `DROP DATABASE [TaskTuneAIDatabase]` and recreates the database from scratch. Use `setup_database.sql` only for fresh disposable development/rehearsal initialization, followed by all numbered migrations in order.
 
-## Authoritative Migration Sequence (`000`, `002`–`021`)
+## Authoritative Migration Sequence (`000`, `002`–`022`)
 
 *Note: Sequence `001` is represented by `000` (`setup_database.sql`) and sequence `005` is an intentional historical gap.*
 
@@ -32,9 +32,14 @@ All scripts live in `tasktune-backend/Script Database/Migrations/` and MUST be i
 | `019` | `20261129_019_hr_workforce_lifecycle.sql` | `JobApplicants`, `OnboardingTasks`, `PerformanceGoals`, `ExpenseClaims`, `CompanyAssets`, `BenefitPlans`, `EmployeeBenefits` | `015` | `IF OBJECT_ID` + `SET XACT_ABORT ON; BEGIN TRAN` | Yes (recorded by `021`) | `A426C0C84BCC9EF556191B32BE82A6FE3167F4418092E49206E56330E09A77BF` |
 | `020` | `20261129_020_payroll_foundation.sql` | `PayrollPeriods`, `Payslips` (country-neutral; statutory deductions entered by HR) | `015` | `IF OBJECT_ID` + `SET XACT_ABORT ON; BEGIN TRAN` | Yes (recorded by `021`) | `F54249C60DA2D073C3981CB44839A2EDF43DFFC2E62D41050123F5EE38C2E472` |
 | `021` | `20261129_021_hr_module_feature_entitlements.sql` | Seeds `hr.core_hr`, `hr.leave`, `hr.attendance`, `hr.workforce`, `hr.payroll` on commercial plans; batch-records `015`–`021` in `SchemaMigrations` | `007`, `015`–`020` | `NOT EXISTS` guards | Yes (records `015`–`021`) | `DABDE7179EF89FECDE690CD6F11DE3032D7906651FD0F6128794A8BA713AA1E4` |
+| `022` | `20261130_022_privileged_session_mfa_assurance.sql` | Persists whether refresh-token sessions completed MFA; existing sessions default to false | `002` (`UserSessions`) | `COL_LENGTH` guard; safe to rerun; default false on existing rows | Yes (self-recorded) | `F2E5C74D836D7BA2456CBD589548F2CECD5770606E79F8AF738962D6A8DD8FCF` |
+
+### Checksum semantics
+
+The registry's `SHA-256 Checksum` column is the SHA-256 digest of each complete SQL file; `test_registry_sha256_matches_each_checked_in_sql_file` verifies those values against the current files. The legacy `dbo.SchemaMigrations.Sha256Hex` values are different: tracked migrations `011`–`022` store SHA-256 of the migration name (migration `021` batch-records names `015`–`021`), not a digest of the SQL file bytes. Therefore the database history proves which migration names were recorded but does not detect post-release edits to migration scripts. Before execution, verify the release artifact's files against this registry. A migration runner that records and verifies actual file digests is a future design decision; do not rewrite historical rows as if they were content hashes.
 
 ## Rerun, Failure & Rollback Policy
 
-- **Idempotency:** Verified on 2026-11-30 against `MSSQL$SQLEXPRESS` — all 19 scripts (`002`–`021`) ran twice sequentially with `exit=0`, preserving all 69 tables and 11 `SchemaMigrations` rows.
-- **Mid-migration failure recovery:** Scripts `015`–`020` wrap all DDL in `SET XACT_ABORT ON; BEGIN TRANSACTION; ... COMMIT TRANSACTION;` and roll back automatically on error. Scripts `002`–`014` and `021` use `GO`-separated batches with `IF OBJECT_ID` / `COL_LENGTH` / `NOT EXISTS` guards; if a batch fails, fix the underlying condition and re-run the script, or restore from the pre-migration backup.
+- **Idempotency:** The 2026-11-30 historical rehearsal covered all 19 scripts then present (`002`–`021`) and preserved 69 tables and 11 tracked rows. In this remediation, migration `022` was applied twice on disposable SQL Server databases and its `UserSessions.MfaAuthenticated` column was verified.
+- **Mid-migration failure recovery:** Scripts `015`–`020` wrap DDL in `SET XACT_ABORT ON; BEGIN TRANSACTION; ... COMMIT TRANSACTION;` and SQL Server rolls back the active transaction on error. Scripts `002`–`014`, `021`, and `022` use `GO`-separated guarded batches without one transaction covering the whole file; earlier successful batches can remain applied after a later batch fails. Migration `022` was tested with an injected failure at history-row insertion: the new column remained, the migration row did not, and a rerun after removing the failure completed successfully. Before execution, take and verify a backup; on failure, inspect schema and history, correct the cause, rerun the idempotent script, and verify both. Restore the pre-migration backup only under the reviewed recovery procedure if forward recovery is unsafe.
 - **Rollback:** Never blindly drop tables in production. Prefer a reviewed forward-fix script or restore from the verified pre-migration SQL Server backup.

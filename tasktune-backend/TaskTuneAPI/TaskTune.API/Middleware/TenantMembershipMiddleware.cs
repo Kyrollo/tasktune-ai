@@ -9,12 +9,10 @@ namespace TaskTune.API.Middleware;
 public sealed class TenantMembershipMiddleware
 {
     private readonly RequestDelegate _next;
-    private readonly MembershipValidationCache? _cache;
 
-    public TenantMembershipMiddleware(RequestDelegate next, MembershipValidationCache? cache = null)
+    public TenantMembershipMiddleware(RequestDelegate next)
     {
         _next = next;
-        _cache = cache;
     }
 
     public async System.Threading.Tasks.Task InvokeAsync(HttpContext context, TaskTuneDbContext db)
@@ -38,23 +36,16 @@ public sealed class TenantMembershipMiddleware
             return;
         }
 
-        bool sessionValid;
-        if (_cache != null && _cache.TryGetSession(sessionId, userId, companyId, out var cachedSessionValid))
-        {
-            sessionValid = cachedSessionValid;
-        }
-        else
-        {
-            var userActive = await db.Users.AnyAsync(
-                u => u.UserId == userId && u.CompanyId == companyId && u.IsActive,
-                context.RequestAborted);
-            var activeSession = userActive && await db.UserSessions.AnyAsync(s =>
-                s.SessionId == sessionId && s.UserId == userId &&
-                s.RevokedAt == null && s.ConsumedAt == null && s.ExpiresAt > DateTime.UtcNow,
-                context.RequestAborted);
-            sessionValid = userActive && activeSession;
-            _cache?.SetSession(sessionId, userId, companyId, sessionValid);
-        }
+        // This state is security-sensitive and can change on a different API replica.
+        // A process-local cache can keep revoked sessions valid on sibling replicas.
+        var userActive = await db.Users.AnyAsync(
+            u => u.UserId == userId && u.CompanyId == companyId && u.IsActive,
+            context.RequestAborted);
+        var activeSession = userActive && await db.UserSessions.AnyAsync(s =>
+            s.SessionId == sessionId && s.UserId == userId &&
+            s.RevokedAt == null && s.ConsumedAt == null && s.ExpiresAt > DateTime.UtcNow,
+            context.RequestAborted);
+        var sessionValid = userActive && activeSession;
 
         if (!sessionValid)
         {
@@ -63,17 +54,8 @@ public sealed class TenantMembershipMiddleware
         }
 
         var platformAdmin = context.User.HasClaim("platform_admin", "true");
-        bool tenantActive;
-        if (_cache != null && _cache.TryGetTenantActive(companyId, out var cachedTenantActive))
-        {
-            tenantActive = cachedTenantActive;
-        }
-        else
-        {
-            tenantActive = await db.Companies.IgnoreQueryFilters()
-                .AnyAsync(item => item.CompanyId == companyId && item.Status == "Active", context.RequestAborted);
-            _cache?.SetTenantActive(companyId, tenantActive);
-        }
+        var tenantActive = await db.Companies.IgnoreQueryFilters()
+            .AnyAsync(item => item.CompanyId == companyId && item.Status == "Active", context.RequestAborted);
 
         if (!tenantActive && !platformAdmin)
         {

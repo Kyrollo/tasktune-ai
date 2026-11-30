@@ -1,0 +1,801 @@
+{
+    "$schema":  "http://cyclonedx.org/schema/bom-1.5.schema.json",
+    "bomFormat":  "CycloneDX",
+    "specVersion":  "1.5",
+    "serialNumber":  "urn:uuid:7689e6ba-6fb7-45b5-9d4e-1630ba9689a3",
+    "version":  1,
+    "metadata":  {
+                     "component":  {
+                                       "type":  "application",
+                                       "bom-ref":  "pkg:generic/tasktune-backend@local",
+                                       "name":  "TaskTune Backend Solution",
+                                       "version":  "local"
+                                   }
+                 },
+    "components":  [
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/BCrypt.Net-Next@4.0.3",
+                           "name":  "BCrypt.Net-Next",
+                           "version":  "4.0.3",
+                           "purl":  "pkg:nuget/BCrypt.Net-Next@4.0.3"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Caching.Abstractions@10.0.15",
+                           "name":  "Microsoft.Extensions.Caching.Abstractions",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Caching.Abstractions@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.DependencyModel@10.0.0",
+                           "name":  "Microsoft.Extensions.DependencyModel",
+                           "version":  "10.0.0",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.DependencyModel@10.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Data.SqlClient@7.1.2",
+                           "name":  "Microsoft.Data.SqlClient",
+                           "version":  "7.1.2",
+                           "purl":  "pkg:nuget/Microsoft.Data.SqlClient@7.1.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.2",
+                           "name":  "Microsoft.Bcl.Cryptography",
+                           "version":  "10.0.2",
+                           "purl":  "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Configuration@10.0.15",
+                           "name":  "Microsoft.Extensions.Configuration",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Configuration@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.ApiDescription.Server@6.0.5",
+                           "name":  "Microsoft.Extensions.ApiDescription.Server",
+                           "version":  "6.0.5",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.ApiDescription.Server@6.0.5"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.EntityFrameworkCore.Relational@10.0.15",
+                           "name":  "Microsoft.EntityFrameworkCore.Relational",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.EntityFrameworkCore.Relational@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0",
+                           "name":  "Microsoft.IdentityModel.Tokens",
+                           "version":  "8.23.0",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Logging.Abstractions@10.0.0",
+                           "name":  "Microsoft.Extensions.Logging.Abstractions",
+                           "version":  "10.0.0",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Logging.Abstractions@10.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Newtonsoft.Json@13.0.3",
+                           "name":  "Newtonsoft.Json",
+                           "version":  "13.0.3",
+                           "purl":  "pkg:nuget/Newtonsoft.Json@13.0.3"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@7.1.2",
+                           "name":  "Microsoft.Data.SqlClient.Internal.Logging",
+                           "version":  "7.1.2",
+                           "purl":  "pkg:nuget/Microsoft.Data.SqlClient.Internal.Logging@7.1.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Swashbuckle.AspNetCore.SwaggerGen@6.6.2",
+                           "name":  "Swashbuckle.AspNetCore.SwaggerGen",
+                           "version":  "6.6.2",
+                           "purl":  "pkg:nuget/Swashbuckle.AspNetCore.SwaggerGen@6.6.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.CodeAnalysis.Analyzers@3.11.0",
+                           "name":  "Microsoft.CodeAnalysis.Analyzers",
+                           "version":  "3.11.0",
+                           "purl":  "pkg:nuget/Microsoft.CodeAnalysis.Analyzers@3.11.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Primitives@9.0.21",
+                           "name":  "Microsoft.Extensions.Primitives",
+                           "version":  "9.0.21",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Primitives@9.0.21"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@7.1.2",
+                           "name":  "Microsoft.Data.SqlClient.SNI.runtime",
+                           "version":  "7.1.2",
+                           "purl":  "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@7.1.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.FileProviders.Abstractions@10.0.0",
+                           "name":  "Microsoft.Extensions.FileProviders.Abstractions",
+                           "version":  "10.0.0",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.FileProviders.Abstractions@10.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.16.0",
+                           "name":  "Microsoft.IdentityModel.Abstractions",
+                           "version":  "8.16.0",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.16.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Security.Cryptography.ProtectedData@9.0.21",
+                           "name":  "System.Security.Cryptography.ProtectedData",
+                           "version":  "9.0.21",
+                           "purl":  "pkg:nuget/System.Security.Cryptography.ProtectedData@9.0.21"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.DependencyInjection@10.0.15",
+                           "name":  "Microsoft.Extensions.DependencyInjection",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.DependencyInjection@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.VisualStudio.SolutionPersistence@1.0.52",
+                           "name":  "Microsoft.VisualStudio.SolutionPersistence",
+                           "version":  "1.0.52",
+                           "purl":  "pkg:nuget/Microsoft.VisualStudio.SolutionPersistence@1.0.52"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.CodeAnalysis.CSharp.Workspaces@5.0.0",
+                           "name":  "Microsoft.CodeAnalysis.CSharp.Workspaces",
+                           "version":  "5.0.0",
+                           "purl":  "pkg:nuget/Microsoft.CodeAnalysis.CSharp.Workspaces@5.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Swashbuckle.AspNetCore.Swagger@6.6.2",
+                           "name":  "Swashbuckle.AspNetCore.Swagger",
+                           "version":  "6.6.2",
+                           "purl":  "pkg:nuget/Swashbuckle.AspNetCore.Swagger@6.6.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Composition.Hosting@9.0.0",
+                           "name":  "System.Composition.Hosting",
+                           "version":  "9.0.0",
+                           "purl":  "pkg:nuget/System.Composition.Hosting@9.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Composition.TypedParts@9.0.0",
+                           "name":  "System.Composition.TypedParts",
+                           "version":  "9.0.0",
+                           "purl":  "pkg:nuget/System.Composition.TypedParts@9.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Configuration.Binder@10.0.15",
+                           "name":  "Microsoft.Extensions.Configuration.Binder",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Configuration.Binder@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/RESPite@3.4.35",
+                           "name":  "RESPite",
+                           "version":  "3.4.35",
+                           "purl":  "pkg:nuget/RESPite@3.4.35"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Composition.Runtime@9.0.0",
+                           "name":  "System.Composition.Runtime",
+                           "version":  "9.0.0",
+                           "purl":  "pkg:nuget/System.Composition.Runtime@9.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.CodeAnalysis.CSharp@5.0.0",
+                           "name":  "Microsoft.CodeAnalysis.CSharp",
+                           "version":  "5.0.0",
+                           "purl":  "pkg:nuget/Microsoft.CodeAnalysis.CSharp@5.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.EntityFrameworkCore.Design@10.0.15",
+                           "name":  "Microsoft.EntityFrameworkCore.Design",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.EntityFrameworkCore.Design@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Diagnostics.EventLog@9.0.21",
+                           "name":  "System.Diagnostics.EventLog",
+                           "version":  "9.0.21",
+                           "purl":  "pkg:nuget/System.Diagnostics.EventLog@9.0.21"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Serilog.Formatting.Compact@3.0.0",
+                           "name":  "Serilog.Formatting.Compact",
+                           "version":  "3.0.0",
+                           "purl":  "pkg:nuget/Serilog.Formatting.Compact@3.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.DependencyModel@10.0.15",
+                           "name":  "Microsoft.Extensions.DependencyModel",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.DependencyModel@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.AspNetCore.Authentication.JwtBearer@10.0.15",
+                           "name":  "Microsoft.AspNetCore.Authentication.JwtBearer",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.AspNetCore.Authentication.JwtBearer@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.CodeCoverage@17.14.1",
+                           "name":  "Microsoft.CodeCoverage",
+                           "version":  "17.14.1",
+                           "purl":  "pkg:nuget/Microsoft.CodeCoverage@17.14.1"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.NET.Test.Sdk@17.14.1",
+                           "name":  "Microsoft.NET.Test.Sdk",
+                           "version":  "17.14.1",
+                           "purl":  "pkg:nuget/Microsoft.NET.Test.Sdk@17.14.1"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Logging@10.0.15",
+                           "name":  "Microsoft.Extensions.Logging",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Logging@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Caching.Memory@10.0.15",
+                           "name":  "Microsoft.Extensions.Caching.Memory",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Caching.Memory@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.Protocols@8.19.2",
+                           "name":  "Microsoft.IdentityModel.Protocols",
+                           "version":  "8.19.2",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.Protocols@8.19.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Serilog.AspNetCore@10.0.0",
+                           "name":  "Serilog.AspNetCore",
+                           "version":  "10.0.0",
+                           "purl":  "pkg:nuget/Serilog.AspNetCore@10.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.TestPlatform.TestHost@17.14.1",
+                           "name":  "Microsoft.TestPlatform.TestHost",
+                           "version":  "17.14.1",
+                           "purl":  "pkg:nuget/Microsoft.TestPlatform.TestHost@17.14.1"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Configuration.Abstractions@10.0.15",
+                           "name":  "Microsoft.Extensions.Configuration.Abstractions",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Configuration.Abstractions@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.CodeAnalysis.Common@5.0.0",
+                           "name":  "Microsoft.CodeAnalysis.Common",
+                           "version":  "5.0.0",
+                           "purl":  "pkg:nuget/Microsoft.CodeAnalysis.Common@5.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.EntityFrameworkCore.Abstractions@10.0.15",
+                           "name":  "Microsoft.EntityFrameworkCore.Abstractions",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.EntityFrameworkCore.Abstractions@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Security.Cryptography.Pkcs@9.0.21",
+                           "name":  "System.Security.Cryptography.Pkcs",
+                           "version":  "9.0.21",
+                           "purl":  "pkg:nuget/System.Security.Cryptography.Pkcs@9.0.21"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.CodeDom@6.0.0",
+                           "name":  "System.CodeDom",
+                           "version":  "6.0.0",
+                           "purl":  "pkg:nuget/System.CodeDom@6.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Hosting.Abstractions@10.0.0",
+                           "name":  "Microsoft.Extensions.Hosting.Abstractions",
+                           "version":  "10.0.0",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Hosting.Abstractions@10.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.EntityFrameworkCore.InMemory@10.0.15",
+                           "name":  "Microsoft.EntityFrameworkCore.InMemory",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.EntityFrameworkCore.InMemory@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.EntityFrameworkCore@10.0.15",
+                           "name":  "Microsoft.EntityFrameworkCore",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.EntityFrameworkCore@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Build.Framework@18.0.2",
+                           "name":  "Microsoft.Build.Framework",
+                           "version":  "18.0.2",
+                           "purl":  "pkg:nuget/Microsoft.Build.Framework@18.0.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Logging.Abstractions@10.0.15",
+                           "name":  "Microsoft.Extensions.Logging.Abstractions",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Logging.Abstractions@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/xunit.extensibility.execution@2.9.3",
+                           "name":  "xunit.extensibility.execution",
+                           "version":  "2.9.3",
+                           "purl":  "pkg:nuget/xunit.extensibility.execution@2.9.3"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.15",
+                           "name":  "Microsoft.Extensions.DependencyInjection.Abstractions",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/xunit.assert@2.9.3",
+                           "name":  "xunit.assert",
+                           "version":  "2.9.3",
+                           "purl":  "pkg:nuget/xunit.assert@2.9.3"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/xunit.extensibility.core@2.9.3",
+                           "name":  "xunit.extensibility.core",
+                           "version":  "2.9.3",
+                           "purl":  "pkg:nuget/xunit.extensibility.core@2.9.3"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Threading.RateLimiting@9.0.21",
+                           "name":  "System.Threading.RateLimiting",
+                           "version":  "9.0.21",
+                           "purl":  "pkg:nuget/System.Threading.RateLimiting@9.0.21"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Configuration.ConfigurationManager@9.0.21",
+                           "name":  "System.Configuration.ConfigurationManager",
+                           "version":  "9.0.21",
+                           "purl":  "pkg:nuget/System.Configuration.ConfigurationManager@9.0.21"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.Protocols@8.16.0",
+                           "name":  "Microsoft.IdentityModel.Protocols",
+                           "version":  "8.16.0",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.Protocols@8.16.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Serilog.Settings.Configuration@10.0.0",
+                           "name":  "Serilog.Settings.Configuration",
+                           "version":  "10.0.0",
+                           "purl":  "pkg:nuget/Serilog.Settings.Configuration@10.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.EntityFrameworkCore.Analyzers@10.0.15",
+                           "name":  "Microsoft.EntityFrameworkCore.Analyzers",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.EntityFrameworkCore.Analyzers@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.Logging@8.16.0",
+                           "name":  "Microsoft.IdentityModel.Logging",
+                           "version":  "8.16.0",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.Logging@8.16.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Humanizer.Core@2.14.1",
+                           "name":  "Humanizer.Core",
+                           "version":  "2.14.1",
+                           "purl":  "pkg:nuget/Humanizer.Core@2.14.1"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Caching.Memory@9.0.21",
+                           "name":  "Microsoft.Extensions.Caching.Memory",
+                           "version":  "9.0.21",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Caching.Memory@9.0.21"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.IdentityModel.Tokens.Jwt@8.16.0",
+                           "name":  "System.IdentityModel.Tokens.Jwt",
+                           "version":  "8.16.0",
+                           "purl":  "pkg:nuget/System.IdentityModel.Tokens.Jwt@8.16.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Options@10.0.15",
+                           "name":  "Microsoft.Extensions.Options",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Options@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.EntityFrameworkCore.Tools@10.0.15",
+                           "name":  "Microsoft.EntityFrameworkCore.Tools",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.EntityFrameworkCore.Tools@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Serilog.Extensions.Hosting@10.0.0",
+                           "name":  "Serilog.Extensions.Hosting",
+                           "version":  "10.0.0",
+                           "purl":  "pkg:nuget/Serilog.Extensions.Hosting@10.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.JsonWebTokens@8.23.0",
+                           "name":  "Microsoft.IdentityModel.JsonWebTokens",
+                           "version":  "8.23.0",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.JsonWebTokens@8.23.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.Protocols.OpenIdConnect@8.16.0",
+                           "name":  "Microsoft.IdentityModel.Protocols.OpenIdConnect",
+                           "version":  "8.16.0",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.Protocols.OpenIdConnect@8.16.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.JsonWebTokens@8.16.0",
+                           "name":  "Microsoft.IdentityModel.JsonWebTokens",
+                           "version":  "8.16.0",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.JsonWebTokens@8.16.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/xunit.abstractions@2.0.3",
+                           "name":  "xunit.abstractions",
+                           "version":  "2.0.3",
+                           "purl":  "pkg:nuget/xunit.abstractions@2.0.3"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.IO.Hashing@10.0.13",
+                           "name":  "System.IO.Hashing",
+                           "version":  "10.0.13",
+                           "purl":  "pkg:nuget/System.IO.Hashing@10.0.13"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Serilog.Sinks.File@7.0.0",
+                           "name":  "Serilog.Sinks.File",
+                           "version":  "7.0.0",
+                           "purl":  "pkg:nuget/Serilog.Sinks.File@7.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/xunit@2.9.3",
+                           "name":  "xunit",
+                           "version":  "2.9.3",
+                           "purl":  "pkg:nuget/xunit@2.9.3"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13",
+                           "name":  "System.Security.Cryptography.Pkcs",
+                           "version":  "10.0.13",
+                           "purl":  "pkg:nuget/System.Security.Cryptography.Pkcs@10.0.13"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Primitives@10.0.15",
+                           "name":  "Microsoft.Extensions.Primitives",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Primitives@10.0.15"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.Logging@8.23.0",
+                           "name":  "Microsoft.IdentityModel.Logging",
+                           "version":  "8.23.0",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.Logging@8.23.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Serilog.Extensions.Logging@10.0.0",
+                           "name":  "Serilog.Extensions.Logging",
+                           "version":  "10.0.0",
+                           "purl":  "pkg:nuget/Serilog.Extensions.Logging@10.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Bcl.Cryptography@9.0.21",
+                           "name":  "Microsoft.Bcl.Cryptography",
+                           "version":  "9.0.21",
+                           "purl":  "pkg:nuget/Microsoft.Bcl.Cryptography@9.0.21"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.23.0",
+                           "name":  "Microsoft.IdentityModel.Abstractions",
+                           "version":  "8.23.0",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.Abstractions@8.23.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.OpenApi@1.6.22",
+                           "name":  "Microsoft.OpenApi",
+                           "version":  "1.6.22",
+                           "purl":  "pkg:nuget/Microsoft.OpenApi@1.6.22"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.CodeAnalysis.Workspaces.MSBuild@5.0.0",
+                           "name":  "Microsoft.CodeAnalysis.Workspaces.MSBuild",
+                           "version":  "5.0.0",
+                           "purl":  "pkg:nuget/Microsoft.CodeAnalysis.Workspaces.MSBuild@5.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Swashbuckle.AspNetCore.SwaggerUI@6.6.2",
+                           "name":  "Swashbuckle.AspNetCore.SwaggerUI",
+                           "version":  "6.6.2",
+                           "purl":  "pkg:nuget/Swashbuckle.AspNetCore.SwaggerUI@6.6.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.TestPlatform.ObjectModel@17.14.1",
+                           "name":  "Microsoft.TestPlatform.ObjectModel",
+                           "version":  "17.14.1",
+                           "purl":  "pkg:nuget/Microsoft.TestPlatform.ObjectModel@17.14.1"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/StackExchange.Redis@3.4.35",
+                           "name":  "StackExchange.Redis",
+                           "version":  "3.4.35",
+                           "purl":  "pkg:nuget/StackExchange.Redis@3.4.35"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@7.1.2",
+                           "name":  "Microsoft.Data.SqlClient.Extensions.Abstractions",
+                           "version":  "7.1.2",
+                           "purl":  "pkg:nuget/Microsoft.Data.SqlClient.Extensions.Abstractions@7.1.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Mono.TextTemplating@3.0.0",
+                           "name":  "Mono.TextTemplating",
+                           "version":  "3.0.0",
+                           "purl":  "pkg:nuget/Mono.TextTemplating@3.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/xunit.core@2.9.3",
+                           "name":  "xunit.core",
+                           "version":  "2.9.3",
+                           "purl":  "pkg:nuget/xunit.core@2.9.3"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.SqlServer.Server@1.0.0",
+                           "name":  "Microsoft.SqlServer.Server",
+                           "version":  "1.0.0",
+                           "purl":  "pkg:nuget/Microsoft.SqlServer.Server@1.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Serilog.Sinks.Debug@3.0.0",
+                           "name":  "Serilog.Sinks.Debug",
+                           "version":  "3.0.0",
+                           "purl":  "pkg:nuget/Serilog.Sinks.Debug@3.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.0",
+                           "name":  "Microsoft.Extensions.DependencyInjection.Abstractions",
+                           "version":  "10.0.0",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Composition.AttributedModel@9.0.0",
+                           "name":  "System.Composition.AttributedModel",
+                           "version":  "9.0.0",
+                           "purl":  "pkg:nuget/System.Composition.AttributedModel@9.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/xunit.analyzers@1.18.0",
+                           "name":  "xunit.analyzers",
+                           "version":  "1.18.0",
+                           "purl":  "pkg:nuget/xunit.analyzers@1.18.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.CodeAnalysis.Workspaces.Common@5.0.0",
+                           "name":  "Microsoft.CodeAnalysis.Workspaces.Common",
+                           "version":  "5.0.0",
+                           "purl":  "pkg:nuget/Microsoft.CodeAnalysis.Workspaces.Common@5.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Serilog.Sinks.Console@6.1.1",
+                           "name":  "Serilog.Sinks.Console",
+                           "version":  "6.1.1",
+                           "purl":  "pkg:nuget/Serilog.Sinks.Console@6.1.1"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Diagnostics.Abstractions@10.0.0",
+                           "name":  "Microsoft.Extensions.Diagnostics.Abstractions",
+                           "version":  "10.0.0",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Diagnostics.Abstractions@10.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.IdentityModel.Tokens.Jwt@8.23.0",
+                           "name":  "System.IdentityModel.Tokens.Jwt",
+                           "version":  "8.23.0",
+                           "purl":  "pkg:nuget/System.IdentityModel.Tokens.Jwt@8.23.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Options@9.0.21",
+                           "name":  "Microsoft.Extensions.Options",
+                           "version":  "9.0.21",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Options@9.0.21"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Serilog@4.3.0",
+                           "name":  "Serilog",
+                           "version":  "4.3.0",
+                           "purl":  "pkg:nuget/Serilog@4.3.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.Protocols.OpenIdConnect@8.19.2",
+                           "name":  "Microsoft.IdentityModel.Protocols.OpenIdConnect",
+                           "version":  "8.19.2",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.Protocols.OpenIdConnect@8.19.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Composition@9.0.0",
+                           "name":  "System.Composition",
+                           "version":  "9.0.0",
+                           "purl":  "pkg:nuget/System.Composition@9.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/System.Composition.Convention@9.0.0",
+                           "name":  "System.Composition.Convention",
+                           "version":  "9.0.0",
+                           "purl":  "pkg:nuget/System.Composition.Convention@9.0.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Newtonsoft.Json@13.0.4",
+                           "name":  "Newtonsoft.Json",
+                           "version":  "13.0.4",
+                           "purl":  "pkg:nuget/Newtonsoft.Json@13.0.4"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.IdentityModel.Tokens@8.16.0",
+                           "name":  "Microsoft.IdentityModel.Tokens",
+                           "version":  "8.16.0",
+                           "purl":  "pkg:nuget/Microsoft.IdentityModel.Tokens@8.16.0"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/xunit.runner.visualstudio@3.1.5",
+                           "name":  "xunit.runner.visualstudio",
+                           "version":  "3.1.5",
+                           "purl":  "pkg:nuget/xunit.runner.visualstudio@3.1.5"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Swashbuckle.AspNetCore@6.6.2",
+                           "name":  "Swashbuckle.AspNetCore",
+                           "version":  "6.6.2",
+                           "purl":  "pkg:nuget/Swashbuckle.AspNetCore@6.6.2"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.Extensions.Caching.Abstractions@9.0.21",
+                           "name":  "Microsoft.Extensions.Caching.Abstractions",
+                           "version":  "9.0.21",
+                           "purl":  "pkg:nuget/Microsoft.Extensions.Caching.Abstractions@9.0.21"
+                       },
+                       {
+                           "type":  "library",
+                           "bom-ref":  "pkg:nuget/Microsoft.EntityFrameworkCore.SqlServer@10.0.15",
+                           "name":  "Microsoft.EntityFrameworkCore.SqlServer",
+                           "version":  "10.0.15",
+                           "purl":  "pkg:nuget/Microsoft.EntityFrameworkCore.SqlServer@10.0.15"
+                       }
+                   ],
+    "dependencies":  [
+                         {
+                             "ref":  "pkg:generic/tasktune-backend@local",
+                             "dependsOn":  [
+                                               "pkg:nuget/Microsoft.AspNetCore.Authentication.JwtBearer@10.0.15",
+                                               "pkg:nuget/Microsoft.Data.SqlClient@7.1.2",
+                                               "pkg:nuget/Microsoft.EntityFrameworkCore.SqlServer@10.0.15",
+                                               "pkg:nuget/Microsoft.EntityFrameworkCore.Tools@10.0.15",
+                                               "pkg:nuget/Microsoft.IdentityModel.Tokens@8.23.0",
+                                               "pkg:nuget/Microsoft.OpenApi@1.6.22",
+                                               "pkg:nuget/Serilog.AspNetCore@10.0.0",
+                                               "pkg:nuget/Serilog.Sinks.Console@6.1.1",
+                                               "pkg:nuget/Serilog.Sinks.File@7.0.0",
+                                               "pkg:nuget/StackExchange.Redis@3.4.35",
+                                               "pkg:nuget/Swashbuckle.AspNetCore@6.6.2",
+                                               "pkg:nuget/Microsoft.Extensions.DependencyInjection.Abstractions@10.0.15",
+                                               "pkg:nuget/BCrypt.Net-Next@4.0.3",
+                                               "pkg:nuget/Microsoft.Extensions.Configuration.Abstractions@10.0.15",
+                                               "pkg:nuget/Microsoft.Extensions.Configuration.Binder@10.0.15",
+                                               "pkg:nuget/System.IdentityModel.Tokens.Jwt@8.23.0",
+                                               "pkg:nuget/Microsoft.EntityFrameworkCore.InMemory@10.0.15",
+                                               "pkg:nuget/Microsoft.Extensions.Configuration@10.0.15",
+                                               "pkg:nuget/Microsoft.NET.Test.Sdk@17.14.1",
+                                               "pkg:nuget/xunit@2.9.3",
+                                               "pkg:nuget/xunit.runner.visualstudio@3.1.5"
+                                           ]
+                         }
+                     ]
+}

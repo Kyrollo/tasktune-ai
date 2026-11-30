@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Diagnostics;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -16,12 +17,17 @@ using TaskTune.Application.Interfaces;
 using TaskTune.Infrastructure.Models;
 using TaskTune.Infrastructure.Services;
 using Xunit;
+using Xunit.Abstractions;
 using Task = System.Threading.Tasks.Task;
 
 namespace TaskTune.Tests;
 
 public sealed class Wave2SaaSAndSecurityTests
 {
+    private readonly ITestOutputHelper _output;
+
+    public Wave2SaaSAndSecurityTests(ITestOutputHelper output) => _output = output;
+
     [Fact]
     public async Task AiQuotaReservationService_EnforcesLimit_SettlesAndReleasesCorrectly()
     {
@@ -109,7 +115,7 @@ public sealed class Wave2SaaSAndSecurityTests
 
         // Bad webhook signature must be rejected
         var payloadJson = JsonSerializer.Serialize(new BillingWebhookPayload("evt_1", "checkout.session.completed", "sandbox", 20, sessionToken));
-        var webhookControllerInvalid = new BillingWebhooksController(db, config)
+        var webhookControllerInvalid = new BillingWebhooksController(db, config, new FakeHostEnvironment())
         {
             ControllerContext = BuildWebhookContext(payloadJson, "deadbeef")
         };
@@ -117,7 +123,7 @@ public sealed class Wave2SaaSAndSecurityTests
 
         // Valid HMAC signature upgrades tenant and mints invoice idempotently
         var validSig = Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(webhookSecret), Encoding.UTF8.GetBytes(payloadJson)));
-        var webhookControllerValid = new BillingWebhooksController(db, config)
+        var webhookControllerValid = new BillingWebhooksController(db, config, new FakeHostEnvironment())
         {
             ControllerContext = BuildWebhookContext(payloadJson, validSig)
         };
@@ -131,12 +137,76 @@ public sealed class Wave2SaaSAndSecurityTests
         Assert.Single(await db.BillingInvoices.ToListAsync());
 
         // Replay of identical webhook event must deduplicate without creating second invoice
-        var webhookReplay = new BillingWebhooksController(db, config)
+        var webhookReplay = new BillingWebhooksController(db, config, new FakeHostEnvironment())
         {
             ControllerContext = BuildWebhookContext(payloadJson, validSig)
         };
         Assert.IsType<OkObjectResult>(await webhookReplay.ReceiveWebhook(CancellationToken.None));
         Assert.Single(await db.BillingInvoices.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ProductionBilling_FailsClosedWhenProviderIsMissingOrSandbox()
+    {
+        var options = new DbContextOptionsBuilder<TaskTuneDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options;
+        await using var db = new TaskTuneDbContext(options, new FixedTenantContext(20));
+        var now = DateTime.UtcNow;
+        db.Companies.Add(new Company { CompanyId = 20, CompanyName = "Billing Co", Status = "Active", SettingsJson = "{}", CreatedAt = now, UpdatedAt = now });
+        db.SubscriptionPlans.Add(new SubscriptionPlan { PlanId = 1, Code = "growth", Name = "Growth", IsActive = true, MonthlyPriceCents = 1000, AnnualPriceCents = 10000, Currency = "USD", CreatedAt = now, UpdatedAt = now });
+        await db.SaveChangesAsync();
+
+        var env = new FakeHostEnvironment { EnvironmentName = "Production" };
+        foreach (var provider in new string?[] { null, "sandbox" })
+        {
+            var settings = new Dictionary<string, string?>();
+            if (provider != null) settings["Billing:Provider"] = provider;
+            var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+            var controller = new BillingController(db, new TenantUsageMeterService(db), config, env)
+            {
+                ControllerContext = BuildControllerContext(userId: 5, companyId: 20, role: "CEO")
+            };
+
+            var result = Assert.IsType<ObjectResult>(await controller.CreateCheckoutSession(
+                new CreateCheckoutSessionRequest("growth"), CancellationToken.None));
+            Assert.Equal(StatusCodes.Status503ServiceUnavailable, result.StatusCode);
+        }
+
+        Assert.Empty(await db.BillingCheckoutSessions.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ProductionBilling_RejectsDirectSandboxSubscriptionActivation()
+    {
+        var options = new DbContextOptionsBuilder<TaskTuneDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options;
+        await using var db = new TaskTuneDbContext(options, new FixedTenantContext(20));
+        var now = DateTime.UtcNow;
+        db.Companies.Add(new Company { CompanyId = 20, CompanyName = "Billing Co", Status = "Active", SettingsJson = "{}", CreatedAt = now, UpdatedAt = now });
+        db.SubscriptionPlans.Add(new SubscriptionPlan { PlanId = 1, Code = "growth", Name = "Growth", IsActive = true, MonthlyPriceCents = 1000, AnnualPriceCents = 10000, Currency = "USD", CreatedAt = now, UpdatedAt = now });
+        db.BillingCheckoutSessions.Add(new BillingCheckoutSession
+        {
+            CompanyId = 20, RequestedByUserId = 5, PlanId = 1, BillingInterval = "monthly", Provider = "sandbox",
+            SessionToken = "sandbox-test-token", ExternalSessionId = "sandbox_sess_test", Status = "Pending",
+            AmountCents = 1000, Currency = "USD", CheckoutUrl = "/admin/billing", CreatedAt = now, ExpiresAt = now.AddHours(1)
+        });
+        await db.SaveChangesAsync();
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Billing:Provider"] = "sandbox" })
+            .Build();
+        var controller = new BillingController(db, new TenantUsageMeterService(db), config,
+            new FakeHostEnvironment { EnvironmentName = "Production" })
+        {
+            ControllerContext = BuildControllerContext(userId: 5, companyId: 20, role: "CEO")
+        };
+
+        var result = Assert.IsType<ObjectResult>(await controller.CompleteSandboxCheckout("sandbox-test-token", CancellationToken.None));
+        Assert.Equal(StatusCodes.Status403Forbidden, result.StatusCode);
+        Assert.Equal("Pending", (await db.BillingCheckoutSessions.SingleAsync()).Status);
+        Assert.Empty(await db.TenantSubscriptions.ToListAsync());
     }
 
     [Fact]
@@ -324,25 +394,58 @@ public sealed class Wave2SaaSAndSecurityTests
                 await dbConn.OpenAsync();
                 await ExecuteGoBatchesAsync(dbConn, tablesOnlySetup);
 
+                var failureRecoveryVerified = false;
                 for (var pass = 0; pass < 2; pass++)
                 {
                     foreach (var file in migrationFiles)
                     {
                         var sql = await File.ReadAllTextAsync(file);
+                        if (pass == 0 && file.EndsWith("20261130_022_privileged_session_mfa_assurance.sql", StringComparison.OrdinalIgnoreCase))
+                        {
+                            await ExecuteGoBatchesAsync(dbConn, """
+                                CREATE TRIGGER dbo.FailMfaMigrationTracking
+                                ON dbo.SchemaMigrations AFTER INSERT
+                                AS
+                                BEGIN
+                                    THROW 51099, 'Injected migration tracking failure for recovery rehearsal.', 1;
+                                END
+                                """);
+
+                            await Assert.ThrowsAsync<SqlException>(() => ExecuteGoBatchesAsync(dbConn, sql));
+                            await using (var partialState = new SqlCommand("""
+                                SELECT
+                                    COL_LENGTH(N'dbo.UserSessions', N'MfaAuthenticated'),
+                                    (SELECT COUNT(*) FROM dbo.SchemaMigrations WHERE MigrationName = N'20261130_022_privileged_session_mfa_assurance.sql');
+                                """, dbConn))
+                            await using (var partialReader = await partialState.ExecuteReaderAsync())
+                            {
+                                Assert.True(await partialReader.ReadAsync());
+                                Assert.NotNull(partialReader.GetValue(0));
+                                Assert.Equal(0, partialReader.GetInt32(1));
+                            }
+
+                            await ExecuteGoBatchesAsync(dbConn, "DROP TRIGGER dbo.FailMfaMigrationTracking;");
+                            failureRecoveryVerified = true;
+                        }
                         await ExecuteGoBatchesAsync(dbConn, sql);
                     }
                 }
+                Assert.True(failureRecoveryVerified, "Expected migration 022 failure-injection and recovery to run.");
 
                 await using var checkCmd = new SqlCommand("""
                     SELECT
                         (SELECT COUNT(*) FROM dbo.SubscriptionPlans WHERE Code IN (N'starter', N'growth', N'enterprise')),
-                        (SELECT COUNT(*) FROM sys.tables WHERE name IN (N'SchemaMigrations', N'PlatformAuditLogs', N'TenantAiUsageReservations', N'BillingInvoices', N'TenantOnboardingStates', N'TenantDataExportRequests'));
+                        (SELECT COUNT(*) FROM sys.tables WHERE name IN (N'SchemaMigrations', N'PlatformAuditLogs', N'TenantAiUsageReservations', N'BillingInvoices', N'TenantOnboardingStates', N'TenantDataExportRequests')),
+                        (SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.UserSessions') AND name = N'MfaAuthenticated');
                     """, dbConn);
                 await using var reader = await checkCmd.ExecuteReaderAsync();
                 Assert.True(await reader.ReadAsync());
                 Assert.Equal(3, reader.GetInt32(0));
                 Assert.Equal(6, reader.GetInt32(1));
+                Assert.Equal(1, reader.GetInt32(2));
             }
+
+            await AssertSqlServerBackupCanBeRestoredAsync(masterBuilder.ConnectionString, dbName);
 
             // Exercise real SQL Server EF + UPDLOCK/HOLDLOCK AI reservation enforcement
             var efOptions = new DbContextOptionsBuilder<TaskTuneDbContext>()
@@ -362,6 +465,128 @@ public sealed class Wave2SaaSAndSecurityTests
             Assert.Equal(AiQuotaReservationStatus.Reserved, first.Status);
             var second = await quotaService.TryReserveAsync(1, 1, "chat_assistant", "ai.chat", 2000);
             Assert.Equal(AiQuotaReservationStatus.QuotaExceeded, second.Status);
+        }
+        finally
+        {
+            await using var masterCleanup = new SqlConnection(masterBuilder.ConnectionString);
+            await masterCleanup.OpenAsync();
+            await using var dropCmd = new SqlCommand($"""
+                IF DB_ID(N'{dbName}') IS NOT NULL
+                BEGIN
+                    ALTER DATABASE [{dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+                    DROP DATABASE [{dbName}];
+                END
+                """, masterCleanup);
+            await dropCmd.ExecuteNonQueryAsync();
+        }
+    }
+
+    [Fact]
+    public async Task SqlServer_UpgradeFrom010_PreservesSyntheticTenantRowsAndDefaultsExistingSessionsToNonMfa()
+    {
+        var source = Environment.GetEnvironmentVariable("TASKTUNE_SQLSERVER_TEST_CONNECTION");
+        Assert.False(string.IsNullOrWhiteSpace(source),
+            "TASKTUNE_SQLSERVER_TEST_CONNECTION must be configured by the SQL Server CI/local runner.");
+
+        var scriptDbDir = LocateScriptDatabaseDirectory();
+        var setupSqlPath = Path.Combine(scriptDbDir, "setup_database.sql");
+        var migrationsDir = Path.Combine(scriptDbDir, "Migrations");
+        var dbName = $"TaskTuneUpgradeTest_{Guid.NewGuid():N}";
+        var rehearsalTimer = Stopwatch.StartNew();
+        var masterBuilder = new SqlConnectionStringBuilder(source!) { InitialCatalog = "master" };
+        var testBuilder = new SqlConnectionStringBuilder(source!) { InitialCatalog = dbName };
+
+        await using (var masterConn = new SqlConnection(masterBuilder.ConnectionString))
+        {
+            await masterConn.OpenAsync();
+            await using var createCmd = new SqlCommand($"CREATE DATABASE [{dbName}];", masterConn);
+            await createCmd.ExecuteNonQueryAsync();
+        }
+
+        try
+        {
+            var rawSetup = await File.ReadAllTextAsync(setupSqlPath);
+            var markerIdx = rawSetup.IndexOf("CREATE TABLE [dbo].[Companies]", StringComparison.OrdinalIgnoreCase);
+            Assert.True(markerIdx >= 0, "Could not locate base table DDL marker in setup_database.sql");
+            var migrationFiles = Directory.GetFiles(migrationsDir, "*.sql")
+                .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            await using var connection = new SqlConnection(testBuilder.ConnectionString);
+            await connection.OpenAsync();
+            await ExecuteGoBatchesAsync(connection, rawSetup[markerIdx..]);
+
+            foreach (var file in migrationFiles.Where(file =>
+                         string.Compare(Path.GetFileName(file), "20261128_010_ai_quotas_billing_onboarding.sql", StringComparison.OrdinalIgnoreCase) <= 0))
+            {
+                await ExecuteGoBatchesAsync(connection, await File.ReadAllTextAsync(file));
+            }
+
+            int companyId;
+            int userId;
+            var now = DateTime.UtcNow;
+            await using (var seed = new SqlCommand("""
+                INSERT INTO dbo.Companies (CompanyName, SettingsJson, CreatedAt, UpdatedAt)
+                OUTPUT INSERTED.CompanyId
+                VALUES (N'Synthetic Upgrade Tenant', N'{}', @now, @now);
+                """, connection))
+            {
+                seed.Parameters.AddWithValue("@now", now);
+                companyId = (int)(await seed.ExecuteScalarAsync())!;
+            }
+
+            await using (var seedUser = new SqlCommand("""
+                INSERT INTO dbo.Users (CompanyId, Email, PasswordHash, FirstName, LastName, Role, IsActive, CreatedAt, UpdatedAt)
+                OUTPUT INSERTED.UserId
+                VALUES (@companyId, N'upgrade-synthetic@tasktune.test', N'synthetic-hash', N'Upgrade', N'User', 4, 1, @now, @now);
+                """, connection))
+            {
+                seedUser.Parameters.AddWithValue("@companyId", companyId);
+                seedUser.Parameters.AddWithValue("@now", now);
+                userId = (int)(await seedUser.ExecuteScalarAsync())!;
+            }
+
+            await using (var seedSession = new SqlCommand("""
+                INSERT INTO dbo.UserSessions (SessionId, UserId, FamilyId, TokenHash, CreatedAt, ExpiresAt)
+                VALUES (@sessionId, @userId, @familyId, @tokenHash, @now, @expiresAt);
+                """, connection))
+            {
+                seedSession.Parameters.AddWithValue("@sessionId", Guid.NewGuid());
+                seedSession.Parameters.AddWithValue("@userId", userId);
+                seedSession.Parameters.AddWithValue("@familyId", Guid.NewGuid());
+                seedSession.Parameters.AddWithValue("@tokenHash", Convert.ToHexString(SHA256.HashData(Guid.NewGuid().ToByteArray())));
+                seedSession.Parameters.AddWithValue("@now", now);
+                seedSession.Parameters.AddWithValue("@expiresAt", now.AddDays(1));
+                await seedSession.ExecuteNonQueryAsync();
+            }
+
+            foreach (var file in migrationFiles.Where(file =>
+                         string.Compare(Path.GetFileName(file), "20261128_010_ai_quotas_billing_onboarding.sql", StringComparison.OrdinalIgnoreCase) > 0))
+            {
+                await ExecuteGoBatchesAsync(connection, await File.ReadAllTextAsync(file));
+            }
+
+            {
+                await using var invariantCheck = new SqlCommand("""
+                    SELECT
+                        (SELECT COUNT(*) FROM dbo.Companies WHERE CompanyId = @companyId AND CompanyName = N'Synthetic Upgrade Tenant'),
+                        (SELECT COUNT(*) FROM dbo.Users WHERE UserId = @userId AND CompanyId = @companyId AND Email = N'upgrade-synthetic@tasktune.test'),
+                        (SELECT COUNT(*) FROM dbo.UserSessions s JOIN dbo.Users u ON u.UserId = s.UserId WHERE s.UserId = @userId AND u.CompanyId = @companyId AND s.MfaAuthenticated = 0),
+                        (SELECT COUNT(*) FROM dbo.SchemaMigrations);
+                    """, connection);
+                invariantCheck.Parameters.AddWithValue("@companyId", companyId);
+                invariantCheck.Parameters.AddWithValue("@userId", userId);
+                await using var invariantReader = await invariantCheck.ExecuteReaderAsync();
+                Assert.True(await invariantReader.ReadAsync());
+                Assert.Equal(1, invariantReader.GetInt32(0));
+                Assert.Equal(1, invariantReader.GetInt32(1));
+                Assert.Equal(1, invariantReader.GetInt32(2));
+                Assert.Equal(12, invariantReader.GetInt32(3));
+            }
+
+            await AssertSqlServerBackupCanBeRestoredAsync(
+                masterBuilder.ConnectionString, dbName, companyId, userId);
+            rehearsalTimer.Stop();
+            _output.WriteLine("Disposable upgrade from migration 010 through 022, synthetic row checks, checksum backup, VERIFYONLY, and restore completed in {0} ms.", rehearsalTimer.ElapsedMilliseconds);
         }
         finally
         {
@@ -501,6 +726,103 @@ public sealed class Wave2SaaSAndSecurityTests
             dir = dir.Parent;
         }
         throw new DirectoryNotFoundException("Could not locate Script Database directory.");
+    }
+
+    private static async Task AssertSqlServerBackupCanBeRestoredAsync(
+        string masterConnectionString,
+        string sourceDatabase,
+        int? expectedCompanyId = null,
+        int? expectedUserId = null)
+    {
+        var restoreDatabase = $"TaskTuneRestoreTest_{Guid.NewGuid():N}";
+        var backupName = $"TaskTuneRestoreTest_{Guid.NewGuid():N}.bak";
+        string? backupPath = null;
+        var restoreBuilder = new SqlConnectionStringBuilder(masterConnectionString) { InitialCatalog = "master" };
+
+        await using var connection = new SqlConnection(restoreBuilder.ConnectionString);
+        await connection.OpenAsync();
+        try
+        {
+            await using (var paths = new SqlCommand("SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000)), CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000));", connection))
+            await using (var reader = await paths.ExecuteReaderAsync())
+            {
+                Assert.True(await reader.ReadAsync());
+                var backupDirectory = reader.IsDBNull(0) ? null : reader.GetString(0);
+                var dataDirectory = reader.IsDBNull(1) ? null : reader.GetString(1);
+                Assert.False(string.IsNullOrWhiteSpace(backupDirectory), "SQL Server must expose a backup directory for the restore drill.");
+                Assert.False(string.IsNullOrWhiteSpace(dataDirectory), "SQL Server must expose a data directory for the restore drill.");
+                backupPath = Path.Combine(backupDirectory!, backupName);
+            }
+
+            await using (var backup = new SqlCommand($"BACKUP DATABASE [{sourceDatabase}] TO DISK = N'{backupPath.Replace("'", "''")}' WITH INIT, CHECKSUM;", connection))
+            {
+                backup.CommandTimeout = 180;
+                await backup.ExecuteNonQueryAsync();
+            }
+            await using (var verify = new SqlCommand($"RESTORE VERIFYONLY FROM DISK = N'{backupPath.Replace("'", "''")}' WITH CHECKSUM;", connection))
+            {
+                verify.CommandTimeout = 180;
+                await verify.ExecuteNonQueryAsync();
+            }
+
+            string? logicalData = null;
+            string? logicalLog = null;
+            await using (var fileList = new SqlCommand($"RESTORE FILELISTONLY FROM DISK = N'{backupPath.Replace("'", "''")}';", connection))
+            await using (var reader = await fileList.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                {
+                    var logicalName = reader["LogicalName"] as string;
+                    var fileType = reader["Type"] as string;
+                    if (fileType == "D") logicalData ??= logicalName;
+                    if (fileType == "L") logicalLog ??= logicalName;
+                }
+            }
+            Assert.False(string.IsNullOrWhiteSpace(logicalData), "Backup must contain a data file.");
+            Assert.False(string.IsNullOrWhiteSpace(logicalLog), "Backup must contain a log file.");
+
+            var dataDirectoryPath = await GetSqlServerDefaultDataPathAsync(connection);
+            var dataPath = Path.Combine(dataDirectoryPath, $"{restoreDatabase}.mdf");
+            var logPath = Path.Combine(dataDirectoryPath, $"{restoreDatabase}_log.ldf");
+            var restoreSql = $"RESTORE DATABASE [{restoreDatabase}] FROM DISK = N'{backupPath.Replace("'", "''")}' WITH MOVE N'{logicalData!.Replace("'", "''")}' TO N'{dataPath.Replace("'", "''")}', MOVE N'{logicalLog!.Replace("'", "''")}' TO N'{logPath.Replace("'", "''")}', RECOVERY;";
+            await using (var restore = new SqlCommand(restoreSql, connection))
+            {
+                restore.CommandTimeout = 180;
+                await restore.ExecuteNonQueryAsync();
+            }
+
+            await using var restoredCheck = new SqlCommand($"""
+                SELECT
+                    COL_LENGTH(N'[{restoreDatabase}].dbo.UserSessions', N'MfaAuthenticated'),
+                    (SELECT COUNT(*) FROM [{restoreDatabase}].dbo.SchemaMigrations),
+                    (SELECT COUNT(*) FROM [{restoreDatabase}].dbo.Companies WHERE CompanyId = @companyId),
+                    (SELECT COUNT(*) FROM [{restoreDatabase}].dbo.Users WHERE UserId = @userId AND CompanyId = @companyId);
+                """, connection);
+            restoredCheck.Parameters.AddWithValue("@companyId", (object?)expectedCompanyId ?? DBNull.Value);
+            restoredCheck.Parameters.AddWithValue("@userId", (object?)expectedUserId ?? DBNull.Value);
+            await using var restoredReader = await restoredCheck.ExecuteReaderAsync();
+            Assert.True(await restoredReader.ReadAsync());
+            Assert.NotNull(restoredReader.GetValue(0));
+            Assert.True(restoredReader.GetInt32(1) > 0, "Restored database must retain migration history.");
+            if (expectedCompanyId.HasValue)
+                Assert.Equal(1, restoredReader.GetInt32(2));
+            if (expectedUserId.HasValue)
+                Assert.Equal(1, restoredReader.GetInt32(3));
+        }
+        finally
+        {
+            await using (var cleanup = new SqlCommand($"IF DB_ID(N'{restoreDatabase}') IS NOT NULL BEGIN ALTER DATABASE [{restoreDatabase}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{restoreDatabase}]; END;", connection))
+            {
+                await cleanup.ExecuteNonQueryAsync();
+            }
+            if (backupPath is not null && File.Exists(backupPath)) File.Delete(backupPath);
+        }
+    }
+
+    private static async Task<string> GetSqlServerDefaultDataPathAsync(SqlConnection connection)
+    {
+        await using var command = new SqlCommand("SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(4000));", connection);
+        return (string?)await command.ExecuteScalarAsync() ?? throw new InvalidOperationException("SQL Server default data path is unavailable.");
     }
 
     private static async Task ExecuteGoBatchesAsync(SqlConnection conn, string script)

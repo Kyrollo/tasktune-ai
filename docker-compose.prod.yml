@@ -18,6 +18,7 @@ services:
       JwtSettings__AccessTokenExpirationMinutes: 15
       JwtSettings__RefreshTokenExpirationDays: 7
       AISecrets__EncryptionKey: ${AI_ENCRYPTION_KEY:?Required base64 32-byte encryption key}
+      AI__AllowedPrivateProviderDestinations: ${AI_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS:-}
       AgentServices__ServiceApiKey: ${TASKTUNE_SERVICE_API_KEY:?Required 32+ char agent service secret}
       AgentServices__ChatbotUrl: http://agent-chatbot:8001
       AgentServices__TaskGuidanceUrl: http://agent-guidance:5050
@@ -57,8 +58,11 @@ services:
     command: uvicorn agent1_chatbot.server:app --host 0.0.0.0 --port 8001 --workers 2
     environment:
       AGENT_PORT: "8001"
-      AGENT_MAX_CONCURRENCY: "24"
+      AGENT_MAX_CONCURRENCY: ${AGENT_MAX_CONCURRENCY:-24}
       TASKTUNE_SERVICE_API_KEY: ${TASKTUNE_SERVICE_API_KEY:?Required}
+      TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS: ${TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS:-}
+      AGENT_MAX_BODY_BYTES: ${AGENT_MAX_BODY_BYTES:-31457280}
+      AGENT_BODY_READ_TIMEOUT_SECONDS: ${AGENT_BODY_READ_TIMEOUT_SECONDS:-60}
     networks:
       - internal
     restart: unless-stopped
@@ -72,8 +76,11 @@ services:
     command: uvicorn agent2_task_guidance.server:app --host 0.0.0.0 --port 5050 --workers 2
     environment:
       AGENT_PORT: "5050"
-      AGENT_MAX_CONCURRENCY: "24"
+      AGENT_MAX_CONCURRENCY: ${AGENT_MAX_CONCURRENCY:-24}
       TASKTUNE_SERVICE_API_KEY: ${TASKTUNE_SERVICE_API_KEY:?Required}
+      TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS: ${TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS:-}
+      AGENT_MAX_BODY_BYTES: ${AGENT_MAX_BODY_BYTES:-31457280}
+      AGENT_BODY_READ_TIMEOUT_SECONDS: ${AGENT_BODY_READ_TIMEOUT_SECONDS:-60}
     networks:
       - internal
     restart: unless-stopped
@@ -87,8 +94,11 @@ services:
     command: uvicorn agent3_progress_tracking.server:app --host 0.0.0.0 --port 8003 --workers 2
     environment:
       AGENT_PORT: "8003"
-      AGENT_MAX_CONCURRENCY: "24"
+      AGENT_MAX_CONCURRENCY: ${AGENT_MAX_CONCURRENCY:-24}
       TASKTUNE_SERVICE_API_KEY: ${TASKTUNE_SERVICE_API_KEY:?Required}
+      TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS: ${TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS:-}
+      AGENT_MAX_BODY_BYTES: ${AGENT_MAX_BODY_BYTES:-31457280}
+      AGENT_BODY_READ_TIMEOUT_SECONDS: ${AGENT_BODY_READ_TIMEOUT_SECONDS:-60}
     networks:
       - internal
     restart: unless-stopped
@@ -102,8 +112,11 @@ services:
     command: uvicorn agent4_Report_Agent.server:app --host 0.0.0.0 --port 8004 --workers 2
     environment:
       AGENT_PORT: "8004"
-      AGENT_MAX_CONCURRENCY: "16"
+      AGENT_MAX_CONCURRENCY: ${AGENT_MAX_CONCURRENCY:-16}
       TASKTUNE_SERVICE_API_KEY: ${TASKTUNE_SERVICE_API_KEY:?Required}
+      TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS: ${TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS:-}
+      AGENT_MAX_BODY_BYTES: ${AGENT_MAX_BODY_BYTES:-31457280}
+      AGENT_BODY_READ_TIMEOUT_SECONDS: ${AGENT_BODY_READ_TIMEOUT_SECONDS:-60}
     networks:
       - internal
     restart: unless-stopped
@@ -117,8 +130,11 @@ services:
     command: uvicorn agent5_email.server:app --host 0.0.0.0 --port 8005 --workers 2
     environment:
       AGENT_PORT: "8005"
-      AGENT_MAX_CONCURRENCY: "16"
+      AGENT_MAX_CONCURRENCY: ${AGENT_MAX_CONCURRENCY:-16}
       TASKTUNE_SERVICE_API_KEY: ${TASKTUNE_SERVICE_API_KEY:?Required}
+      TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS: ${TASKTUNE_AGENT_ALLOWED_PRIVATE_PROVIDER_DESTINATIONS:-}
+      AGENT_MAX_BODY_BYTES: ${AGENT_MAX_BODY_BYTES:-31457280}
+      AGENT_BODY_READ_TIMEOUT_SECONDS: ${AGENT_BODY_READ_TIMEOUT_SECONDS:-60}
     networks:
       - internal
     restart: unless-stopped

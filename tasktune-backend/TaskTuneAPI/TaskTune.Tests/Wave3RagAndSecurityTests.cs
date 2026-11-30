@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Net;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
@@ -94,6 +95,180 @@ public sealed class Wave3RagAndSecurityTests
         var parsedGemini = AIConfigController.ParseProviderModels("gemini", geminiDoc.RootElement);
         Assert.Equal(9, parsedGemini.Count);
         Assert.Contains(parsedGemini, m => m.Id == "gemini-2.9");
+    }
+
+    [Fact]
+    public void AIProviderHttpHandler_RejectsPrivateDnsRebindingAndAllowsOnlyExactConfiguredDestination()
+    {
+        var cfg = BuildConfig();
+        Assert.Throws<HttpRequestException>(() => AIProviderHttpHandlerFactory.ValidateResolvedAddresses(
+            "provider.example", [IPAddress.Parse("127.0.0.1")], cfg));
+        Assert.Throws<HttpRequestException>(() => AIProviderHttpHandlerFactory.ValidateResolvedAddresses(
+            "provider.example", [IPAddress.Parse("8.8.8.8"), IPAddress.Parse("10.0.0.4")], cfg));
+        Assert.Throws<HttpRequestException>(() => AIProviderHttpHandlerFactory.ValidateResolvedAddresses(
+            "provider.example", [IPAddress.Parse("192.0.2.10")], cfg));
+        Assert.Throws<HttpRequestException>(() => AIProviderHttpHandlerFactory.ValidateResolvedAddresses(
+            "provider.example", [IPAddress.Parse("2001:0000:4136:e378:8000:63bf:3fff:fdd2")], cfg));
+
+        AIProviderHttpHandlerFactory.ValidateResolvedAddresses("provider.example", [IPAddress.Parse("8.8.8.8")], cfg);
+
+        var allowlisted = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["AI:AllowedPrivateProviderDestinations"] = "provider.internal=10.20.0.12"
+            })
+            .Build();
+        AIProviderHttpHandlerFactory.ValidateResolvedAddresses("provider.internal", [IPAddress.Parse("10.20.0.12")], allowlisted);
+        Assert.Throws<HttpRequestException>(() => AIProviderHttpHandlerFactory.ValidateResolvedAddresses(
+            "other.internal", [IPAddress.Parse("10.20.0.12")], allowlisted));
+    }
+
+    [Fact]
+    public void AIProviderHttpHandler_DisablesAmbientProxyAndUsesConnectionCallback()
+    {
+        using var handler = AIProviderHttpHandlerFactory.Create(BuildConfig());
+        Assert.False(handler.UseProxy);
+        Assert.False(handler.UseCookies);
+        Assert.False(handler.AllowAutoRedirect);
+        Assert.NotNull(handler.ConnectCallback);
+    }
+
+    [Fact]
+    public async Task AIProviderHttpHandler_PropagatesConnectionCancellationIntoDnsResolution()
+    {
+        var resolverStarted = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var handler = AIProviderHttpHandlerFactory.Create(
+            BuildConfig(),
+            async (_, cancellationToken) =>
+            {
+                resolverStarted.TrySetResult(cancellationToken);
+                if (!cancellationToken.CanBeCanceled)
+                    return await Task.FromCanceled<IPAddress[]>(new CancellationToken(canceled: true));
+
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                return [];
+            });
+        using var cancellation = new CancellationTokenSource();
+        using var client = new HttpClient(handler);
+        var request = client.GetAsync("https://provider.example/v1/models", cancellation.Token);
+        var resolverToken = await resolverStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await request);
+
+        Assert.True(resolverToken.CanBeCanceled);
+    }
+
+    [Fact]
+    public async Task KnowledgeEmbedding_UsesPinnedProviderEgressClient()
+    {
+        var cfg = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["AISecrets:EncryptionKey"] = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray())
+            })
+            .Build();
+        var options = new DbContextOptionsBuilder<TaskTuneDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options;
+        var factory = new RecordingHttpClientFactory();
+        await using var db = new TaskTuneDbContext(options, new FixedTenantContext(null));
+        var company = new Company
+        {
+            CompanyName = "Embedding Egress Test",
+            SettingsJson = "{}",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        db.Companies.Add(company);
+        await db.SaveChangesAsync();
+
+        var aiConfig = TaskTuneAIConfiguration.CreateDefault(company.CompanyId);
+        var chatAgent = aiConfig.Agents["chat_assistant"];
+        chatAgent.Provider = "openai";
+        chatAgent.ProviderBaseUrl = "https://8.8.8.8/v1";
+        chatAgent.ApiKey = "synthetic-provider-key-for-egress-test";
+        await AIConfigurationStore.SaveAsync(db, company.CompanyId, aiConfig, cfg);
+
+        factory.ResponseBody = """{"data":[{"embedding":[0.1,0.2]}],"usage":{"total_tokens":2}}""";
+        var service = new KnowledgeEmbeddingService(factory, cfg);
+        var result = await service.EmbedTextAsync(db, company.CompanyId, 1, "synthetic text", isDevelopment: false);
+
+        Assert.Equal("openai", result.Provider);
+        Assert.Equal("AIProviderEgress", factory.LastClientName);
+    }
+
+    [Fact]
+    public async Task AIProviderHttpHandler_ConnectsToValidatedIpWithoutResolvingHostnameAgain()
+    {
+        IPAddress? connectedAddress = null;
+        using var stream = await AIProviderHttpHandlerFactory.ConnectToProviderAsync(
+            "provider.example",
+            443,
+            BuildConfig(),
+            (_, _) => Task.FromResult(new[] { IPAddress.Parse("8.8.8.8") }),
+            (address, _, _) =>
+            {
+                connectedAddress = address;
+                return ValueTask.FromResult<Stream>(new MemoryStream());
+            });
+
+        Assert.NotNull(stream);
+        Assert.Equal(IPAddress.Parse("8.8.8.8"), connectedAddress);
+    }
+
+    [Fact]
+    public async Task AIProviderHttpHandler_RejectsPrivateDnsAnswerBeforeOpeningSocket()
+    {
+        var socketOpened = false;
+        await Assert.ThrowsAsync<HttpRequestException>(async () =>
+            await AIProviderHttpHandlerFactory.ConnectToProviderAsync(
+                "provider.example",
+                443,
+                BuildConfig(),
+                (_, _) => Task.FromResult(new[] { IPAddress.Parse("10.0.0.7") }),
+                (_, _, _) =>
+                {
+                    socketOpened = true;
+                    return ValueTask.FromResult<Stream>(new MemoryStream());
+                }));
+
+        Assert.False(socketOpened);
+    }
+
+    [Fact]
+    public async Task KnowledgeAccessService_DoesNotHonorGrantWhoseCollectionBelongsToAnotherTenant()
+    {
+        var now = DateTime.UtcNow;
+        await using var db = CreateDb(tenantId: 1);
+        var tenantUser = new User
+        {
+            UserId = 501, CompanyId = 1, Email = "employee@alpha.test", PasswordHash = "x",
+            FirstName = "A", LastName = "User", FullName = "A User", Role = 0,
+            IsActive = true, CreatedAt = now, UpdatedAt = now
+        };
+        var foreignCollection = new KnowledgeCollection
+        {
+            CollectionId = 990, CompanyId = 2, Name = "Beta private collection",
+            CreatedByUserId = 900, IsActive = true, CreatedAt = now, UpdatedAt = now
+        };
+        db.KnowledgeCollections.Add(foreignCollection);
+        db.KnowledgeCollectionAccesses.Add(new KnowledgeCollectionAccess
+        {
+            CompanyId = 1,
+            CollectionId = foreignCollection.CollectionId,
+            GranteeType = "User",
+            GranteeId = tenantUser.UserId,
+            Permission = "Read",
+            GrantedByUserId = tenantUser.UserId,
+            CreatedAt = now
+        });
+        await db.SaveChangesAsync();
+
+        var allowed = await new KnowledgeAccessService(db).GetAccessibleCollectionIdsAsync(tenantUser, "Read");
+
+        Assert.DoesNotContain(foreignCollection.CollectionId, allowed);
     }
 
     [Fact]
@@ -208,6 +383,26 @@ public sealed class Wave3RagAndSecurityTests
     }
 
     [Fact]
+    public void KnowledgeUpload_RejectsOfficeArchiveWithOversizedExpandedXml()
+    {
+        using var ms = new MemoryStream();
+        using (var archive = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            var entry = archive.CreateEntry("word/document.xml", CompressionLevel.Optimal);
+            using var stream = entry.Open();
+            using var writer = new StreamWriter(stream, Encoding.UTF8, leaveOpen: false);
+            writer.Write("<document>");
+            writer.Write(new string('x', 17 * 1024 * 1024));
+            writer.Write("</document>");
+        }
+
+        var result = KnowledgeBlobStorageService.ValidateFileBytes("expanded.docx", ms.ToArray());
+
+        Assert.False(result.Valid);
+        Assert.Contains("expanded", result.Error!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task TasksController_UpdateGuidance_SavesEditedBlueprint_ForSameTenantOnly()
     {
         await using var db = CreateDb(1);
@@ -303,8 +498,7 @@ public sealed class Wave3RagAndSecurityTests
         });
         await db.SaveChangesAsync();
 
-        var cache = new MembershipValidationCache();
-        var auth = new AuthService(db, cfg, cache, totp);
+        var auth = new AuthService(db, cfg, totp);
 
         // 1. Password only -> MfaRequired
         var step1 = await auth.LoginWithMfaAsync(new LoginRequestDto("mfa@corp.test", "StrongPassword123!"));
@@ -374,9 +568,8 @@ public sealed class Wave3RagAndSecurityTests
         Assert.False(verifyTampered.IsValid);
         Assert.Equal(firstEv.SecurityEventId, verifyTampered.BrokenAtEventId);
 
-        // 2. MembershipValidationCache warm hit & instant invalidation
-        var cache = new MembershipValidationCache();
-        var mw = new TenantMembershipMiddleware(_ => Task.CompletedTask, cache);
+        // 2. Middleware reads revocation state from the shared database on each request.
+        var mw = new TenantMembershipMiddleware(_ => Task.CompletedTask);
         DefaultHttpContext BuildAuthHttp() => new()
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([
@@ -388,11 +581,10 @@ public sealed class Wave3RagAndSecurityTests
         await mw.InvokeAsync(ctx1, db);
         Assert.Equal(StatusCodes.Status200OK, ctx1.Response.StatusCode);
 
-        // Invalidate immediately -> session revoked takes effect even inside TTL window
+        // Revocation takes effect on the next request without process-local invalidation.
         var sessionRow = await db.UserSessions.IgnoreQueryFilters().SingleAsync(s => s.SessionId == sid);
         sessionRow.RevokedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
-        cache.InvalidateSession(sid);
 
         var ctx2 = BuildAuthHttp();
         await mw.InvokeAsync(ctx2, db);
@@ -455,6 +647,27 @@ public sealed class Wave3RagAndSecurityTests
     private sealed class DummyHttpClientFactory : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => new();
+    }
+
+    private sealed class RecordingHttpClientFactory : IHttpClientFactory
+    {
+        public string? LastClientName { get; private set; }
+        public string ResponseBody { get; set; } = "{}";
+
+        public HttpClient CreateClient(string name)
+        {
+            LastClientName = name;
+            return new HttpClient(new StaticResponseHandler(() => ResponseBody));
+        }
+    }
+
+    private sealed class StaticResponseHandler(Func<string> responseBody) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(responseBody(), Encoding.UTF8, "application/json")
+            });
     }
 
     private sealed class FakeTaskService(bool allowAccess) : ITaskService

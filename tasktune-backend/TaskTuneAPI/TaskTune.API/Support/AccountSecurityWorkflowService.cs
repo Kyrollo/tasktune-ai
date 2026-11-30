@@ -20,20 +20,17 @@ public sealed class AccountSecurityWorkflowService
     private readonly ITransactionalEmailSender _email;
     private readonly IConfiguration _configuration;
     private readonly TenantSeatCapacityService _seatCapacity;
-    private readonly MembershipValidationCache? _membershipCache;
 
     public AccountSecurityWorkflowService(
         TaskTuneDbContext db,
         ITransactionalEmailSender email,
         IConfiguration configuration,
-        TenantSeatCapacityService seatCapacity,
-        MembershipValidationCache? membershipCache = null)
+        TenantSeatCapacityService seatCapacity)
     {
         _db = db;
         _email = email;
         _configuration = configuration;
         _seatCapacity = seatCapacity;
-        _membershipCache = membershipCache;
     }
 
     public async Task<AccountWorkflowResult> CreateInvitationAsync(
@@ -305,7 +302,6 @@ public sealed class AccountSecurityWorkflowService
         {
             await _db.SaveChangesAsync(cancellationToken);
             if (relational) await _db.Database.CommitTransactionAsync(cancellationToken);
-            _membershipCache?.InvalidateUser(user.UserId);
             return new(true);
         }
         catch (DbUpdateConcurrencyException)

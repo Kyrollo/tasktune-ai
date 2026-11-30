@@ -857,6 +857,7 @@ public partial class TaskTuneDbContext : DbContext
             entity.Property(e => e.TokenHash).IsRequired().HasMaxLength(64);
             entity.Property(e => e.UserAgent).HasMaxLength(500);
             entity.Property(e => e.IpAddress).HasMaxLength(45);
+            entity.Property(e => e.MfaAuthenticated).HasDefaultValue(false);
             entity.Property(e => e.RowVersion).IsRowVersion();
             entity.HasIndex(e => e.TokenHash).IsUnique();
             entity.HasIndex(e => new { e.UserId, e.FamilyId });

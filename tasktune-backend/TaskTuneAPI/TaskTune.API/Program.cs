@@ -18,6 +18,7 @@ using TaskTune.Infrastructure.Models;
 using TaskTune.Infrastructure.Services;
 using TaskTune.API.Tenancy;
 using TaskTune.API.Support;
+using TaskTune.API.Support.Billing;
 using TaskTune.API.Support.Knowledge;
 using TaskTune.API.Support.Security;
 
@@ -106,7 +107,6 @@ builder.Services.AddDbContext<TaskTuneDbContext>(options =>
         }
     }));
 
-builder.Services.AddSingleton<MembershipValidationCache>();
 builder.Services.AddSingleton<TotpMfaService>();
 var redisConnection = builder.Configuration["Redis:ConnectionString"];
 if (!string.IsNullOrWhiteSpace(redisConnection))
@@ -114,13 +114,21 @@ if (!string.IsNullOrWhiteSpace(redisConnection))
     builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(
         _ => StackExchange.Redis.ConnectionMultiplexer.Connect(redisConnection));
     builder.Services.AddSingleton<IThreatGuardCounterStore, RedisThreatGuardCounterStore>();
+    builder.Services.AddSingleton<IDistributedRateLimitStore, RedisDistributedRateLimitStore>();
 }
 else
 {
+    if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Redis:ConnectionString is required outside Development for distributed request rate limits.");
+    }
+
     builder.Services.AddSingleton<IThreatGuardCounterStore, InMemoryThreatGuardCounterStore>();
+    builder.Services.AddSingleton<IDistributedRateLimitStore, InMemoryDistributedRateLimitStore>();
 }
 builder.Services.AddSingleton<ThreatGuardService>();
 builder.Services.AddSingleton<TenantAiConcurrencyGate>();
+builder.Services.AddSingleton(new BillingCheckoutAdapterRegistry([new SandboxBillingCheckoutAdapter()]));
 
 builder.Services.AddScoped<KnowledgeBlobStorageService>();
 builder.Services.AddScoped<DocumentTextExtractor>();
@@ -151,6 +159,9 @@ builder.Services.AddScoped<TenantUsageMeterService>();
 builder.Services.AddScoped<TenantStorageCapacityService>();
 builder.Services.AddScoped<TenantAiQuotaReservationService>();
 builder.Services.AddHttpClient("AgentClient");
+builder.Services.AddHttpClient(AIProviderHttpHandlerFactory.HttpClientName)
+    .ConfigurePrimaryHttpMessageHandler(serviceProvider => AIProviderHttpHandlerFactory.Create(
+        serviceProvider.GetRequiredService<IConfiguration>()));
 builder.Services.AddHostedService<CommunicationOutboxWorker>();
 
 builder.Services.AddRateLimiter(options =>
@@ -329,6 +340,8 @@ app.UseCors("ReactFrontend");
 app.UseMiddleware<ThreatGuardMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<DistributedRateLimitMiddleware>();
+app.UseMiddleware<MfaStepUpMiddleware>();
 app.UseMiddleware<TenantMembershipMiddleware>();
 app.UseAuthorization();
 app.MapControllers();

@@ -51,6 +51,9 @@ function ProtectedRoute({ children, allowedRoles, platformAdminOnly = false }) {
   const location = useLocation();
 
   if (!user) return <Navigate to="/login" replace />;
+  if (user.requiresMfaSetup && location.pathname !== '/settings') {
+    return <Navigate to="/settings" replace state={{ mfaSetupRequired: true }} />;
+  }
   if (platformAdminOnly) {
     return user.isPlatformAdmin ? children : <Navigate to={getDefaultRoute()} replace />;
   }

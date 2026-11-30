@@ -9,7 +9,7 @@
 ## Architecture Boundaries
 - **API & Domain**: `tasktune-backend/TaskTuneAPI/` (`TaskTune.API`, `TaskTune.Application`, `TaskTune.Infrastructure`, `TaskTune.AttachmentMigration`, `TaskTune.Tests`) targeting `.NET 10`.
 - **Database**: SQL Server is the source of truth (`dbo.SchemaMigrations` tracks idempotent ordered scripts in `tasktune-backend/Script Database/Migrations/`). Every new schema change requires both matching EF Core entity/mapping updates in `TaskTuneDbContext` and an idempotent numbered SQL script.
-- **AI Microservices**: `tasktune-agents/` (`agent1_chatbot`, `agent2_task_guidance`, `agent3_progress_tracking`, `agent4_Report_Agent`, `agent5_email`) protected by `X-TaskTune-Service-Key` via `agent_security.py` and shared `tasktune_shared/` guards. Never return fake HTTP `200` fallback data when providers fail, and never trust tenant-supplied LLM endpoint URLs.
+- **AI Microservices**: `tasktune-agents/` (`agent1_chatbot`, `agent2_task_guidance`, `agent3_progress_tracking`, `agent4_Report_Agent`, `agent5_email`) protected by `X-TaskTune-Service-Key` via `agent_security.py` and shared `tasktune_shared/` guards. Never return fake HTTP `200` fallback data when providers fail. Tenant-configured LLM URLs must use the DNS-pinning safe HTTP clients; private destinations are denied unless an operator explicitly allows exact host-to-IP pairs.
 - **Frontend**: `tasktune-frontend/` (React + Vite + Vitest + React Testing Library). All enums, error handling, loading states, and role/entitlement gates must match backend API contracts.
 
 ## Multi-Tenancy & Security Non-Negotiables

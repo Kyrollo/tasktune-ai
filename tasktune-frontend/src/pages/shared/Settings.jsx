@@ -16,7 +16,7 @@ import { settingsService } from '../../services/settingsService';
 import { authService } from '../../services/authService';
 
 export default function Settings() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const {
     theme, setTheme,
     density, setDensity,
@@ -39,20 +39,25 @@ export default function Settings() {
   const [mfaDisableCode, setMfaDisableCode] = useState('');
   const [mfaMessage, setMfaMessage] = useState('');
   const [mfaError, setMfaError] = useState('');
+  const [mfaReauthenticationRequired, setMfaReauthenticationRequired] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const mustReauthenticateForMfa = mfaReauthenticationRequired || Boolean(user?.requiresMfaSetup && mfaStatus.enabled);
 
   const loadSessions = useCallback(async () => {
-    try {
-      const [sessRes, mfaRes] = await Promise.all([
-        authService.getSessions(),
-        authService.getMfaStatus().catch(() => ({ data: { enabled: false, recoveryCodesRemaining: 0 } })),
-      ]);
-      setSessions(Array.isArray(sessRes.data) ? sessRes.data : sessRes.data?.items || []);
-      setMfaStatus(mfaRes.data || { enabled: false, recoveryCodesRemaining: 0 });
+    const [sessResult, mfaResult] = await Promise.allSettled([
+      authService.getSessions(),
+      authService.getMfaStatus(),
+    ]);
+    if (sessResult.status === 'fulfilled') {
+      const { data } = sessResult.value;
+      setSessions(Array.isArray(data) ? data : data?.items || []);
       setSessionsError('');
-    } catch {
+    } else {
       setSessionsError('Unable to load active sessions.');
+    }
+    if (mfaResult.status === 'fulfilled') {
+      setMfaStatus(mfaResult.value.data || { enabled: false, recoveryCodesRemaining: 0 });
     }
   }, []);
 
@@ -125,6 +130,8 @@ export default function Settings() {
       setMfaSetup(null);
       setMfaCode('');
       setMfaRecoveryCodes(data?.recoveryCodes || []);
+      setMfaStatus({ enabled: true, recoveryCodesRemaining: data?.recoveryCodes?.length || 0 });
+      setMfaReauthenticationRequired(Boolean(data?.reauthenticationRequired));
       setMfaMessage(data?.message || 'Two-factor authentication enabled.');
       await loadSessions();
     } catch (err) {
@@ -150,6 +157,11 @@ export default function Settings() {
   return (
     <AppLayout title="Settings">
       <div className="max-w-4xl space-y-6">
+        {user?.requiresMfaSetup && (
+          <div role="alert" className="rounded-xl border border-orange/40 bg-orange/10 p-4 text-sm text-text-primary">
+            Set up multi-factor authentication to unlock privileged features. Save the recovery codes, then sign in again with an authenticator code.
+          </div>
+        )}
         {/* Curated Theme Collections, Density & Typography */}
         <div className="bg-surface border border-border rounded-xl p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -406,6 +418,22 @@ export default function Settings() {
           {mfaError && <p className="text-xs text-danger">{mfaError}</p>}
           {mfaMessage && <p className="text-xs text-success">{mfaMessage}</p>}
 
+          {user?.requiresMfaSetup && mfaStatus.enabled && !mfaReauthenticationRequired && (
+            <p className="text-xs text-orange">
+              MFA is enabled, but this session has not completed an MFA sign-in. Sign in again to restore privileged access.
+            </p>
+          )}
+
+          {mustReauthenticateForMfa && (
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-orange text-white text-xs font-medium hover:bg-orange-hover"
+            >
+              Sign in again with MFA
+            </button>
+          )}
+
           {mfaRecoveryCodes.length > 0 && (
             <div className="p-3.5 rounded-xl bg-bg border border-orange/40 space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -466,7 +494,7 @@ export default function Settings() {
             </form>
           )}
 
-          {mfaStatus.enabled && (
+          {mfaStatus.enabled && !mustReauthenticateForMfa && (
             <form onSubmit={handleDisableMfa} className="p-3.5 rounded-xl bg-bg border border-border/60 grid sm:grid-cols-3 gap-2 items-center">
               <input
                 type="password"

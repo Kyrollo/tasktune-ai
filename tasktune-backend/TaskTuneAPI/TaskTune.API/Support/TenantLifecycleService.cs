@@ -7,7 +7,7 @@ namespace TaskTune.API.Support;
 
 public enum TenantLifecycleChangeResult { Success, NotFound, ActorNotFound, InvalidReason, InvalidState, AlreadyInState }
 
-public sealed class TenantLifecycleService(TaskTuneDbContext db, MembershipValidationCache? membershipCache = null)
+public sealed class TenantLifecycleService(TaskTuneDbContext db)
 {
     public System.Threading.Tasks.Task<TenantLifecycleChangeResult> SuspendAsync(int companyId, int actorUserId, string reason, CancellationToken cancellationToken = default) =>
         SetStatusAsync(companyId, actorUserId, "Suspended", reason, cancellationToken);
@@ -48,7 +48,6 @@ public sealed class TenantLifecycleService(TaskTuneDbContext db, MembershipValid
         {
             await db.SaveChangesAsync(cancellationToken);
             if (transaction != null) await transaction.CommitAsync(cancellationToken);
-            membershipCache?.InvalidateTenant(company.CompanyId);
             return TenantLifecycleChangeResult.Success;
         }
         catch

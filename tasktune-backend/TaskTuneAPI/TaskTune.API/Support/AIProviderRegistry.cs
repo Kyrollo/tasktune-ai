@@ -142,6 +142,12 @@ public static class AIProviderRegistry
             if (b[0] == 172 && b[1] >= 16 && b[1] <= 31) return true; // 172.16.0.0/12
             if (b[0] == 192 && b[1] == 168) return true; // 192.168.0.0/16
             if (b[0] == 100 && b[1] >= 64 && b[1] <= 127) return true; // RFC6598 CGNAT
+            if (b[0] == 192 && b[1] == 0) return true; // protocol assignments and documentation ranges
+            if (b[0] == 192 && b[1] == 88 && b[2] == 99) return true; // deprecated 6to4 relay anycast
+            if (b[0] == 198 && (b[1] == 18 || b[1] == 19)) return true; // benchmarking
+            if (b[0] == 198 && b[1] == 51 && b[2] == 100) return true; // documentation
+            if (b[0] == 203 && b[1] == 0 && b[2] == 113) return true; // documentation
+            if (b[0] >= 224) return true; // multicast, reserved and limited broadcast
         }
         else if (ip.AddressFamily == AddressFamily.InterNetworkV6)
         {
@@ -150,6 +156,11 @@ public static class AIProviderRegistry
             var firstByte = ip.GetAddressBytes()[0];
             if ((firstByte & 0xFE) == 0xFC) // fc00::/7 Unique local address
                 return true;
+            if (firstByte < 0x20 || firstByte > 0x3F) return true; // only global unicast 2000::/3 is routable here
+            var b = ip.GetAddressBytes();
+            if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x0D && b[3] == 0xB8) return true; // documentation
+            if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x00 && b[3] == 0x00) return true; // Teredo transition tunnel
+            if (b[0] == 0x20 && b[1] == 0x02) return true; // 6to4 can tunnel to embedded IPv4 destinations
         }
 
         return false;

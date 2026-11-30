@@ -31,7 +31,7 @@ Rotate any credential that was ever committed to Git history. Removing a secret 
 1. Confirm the target database and environment with a second operator.
 2. Take a full SQL Server backup and verify that the backup file is readable. Record its location, timestamp, size and checksum.
 3. Restore the backup into an isolated verification database and run basic application schema checks before touching the target.
-4. Apply reviewed scripts in order, using the exact checked-in files (see [MIGRATION_REGISTRY.md](MIGRATION_REGISTRY.md) for the complete `002`–`021` sequence; `005` is an intentional historical gap):
+4. Apply reviewed scripts in order, using the exact checked-in files (see [MIGRATION_REGISTRY.md](MIGRATION_REGISTRY.md) for the complete `002`–`022` sequence; `005` is an intentional historical gap):
    - `20261117_002_account_security.sql`
    - `20261117_003_communication_approval_outbox.sql`
    - `20261117_004_communication_outbox_leases.sql`
@@ -51,9 +51,14 @@ Rotate any credential that was ever committed to Git history. Removing a secret 
    - `20261129_019_hr_workforce_lifecycle.sql`
    - `20261129_020_payroll_foundation.sql`
    - `20261129_021_hr_module_feature_entitlements.sql`
-5. Re-run each script to verify its documented repeatability. Capture SQL output and schema/index verification queries.
-6. Run the API and SQL Server integration tests against a disposable database (`MSSQL$SQLEXPRESS` during local development, Docker `mcr.microsoft.com/mssql/server:2022-latest` before deployment).
-7. Do not assume that an EF model or CI test automatically applied these hand-authored SQL migration scripts to production. Never run `setup_database.sql` against a live or existing database (it executes `DROP DATABASE [TaskTuneAIDatabase]`).
+   - `20261130_022_privileged_session_mfa_assurance.sql`
+5. Review each script's prerequisite, transaction boundary, rerun behavior, and failure recovery in [MIGRATION_REGISTRY.md](MIGRATION_REGISTRY.md). Scripts `015`–`020` have explicit transactions; several earlier/later scripts use guarded batches without a whole-file transaction, so completed batches can remain after a later failure.
+6. Re-run each script to verify its documented repeatability. Capture SQL output and schema/index verification queries.
+7. If a batch fails, stop the migration sequence, inspect the target schema and migration history, preserve the error output, and determine whether the failed batch left partial state. Correct the cause and rerun an idempotent script only after confirming its preconditions; otherwise restore the verified pre-migration backup under the approved recovery procedure. Do not infer completion solely from a migration-history row.
+8. Run the API and SQL Server integration tests against a disposable database (`MSSQL$SQLEXPRESS` during local development, Docker `mcr.microsoft.com/mssql/server:2022-latest` before deployment).
+9. Do not assume that an EF model or CI test automatically applied these hand-authored SQL migration scripts to production. Never run `setup_database.sql` against a live or existing database (it executes `DROP DATABASE [TaskTuneAIDatabase]`).
+
+The current local synthetic upgrade/failure/restore rehearsal and measured duration are recorded in [migration-rehearsal-report.md](migration-rehearsal-report.md). Its SQL Server 2025 results do not replace rehearsal against the intended SQL Server 2022 image or database-owner review.
 
 Never reverse a data migration by blindly dropping tables. Prefer a reviewed forward fix. If rollback is required, stop writes, restore the verified backup or execute the feature-specific rollback procedure approved for that migration.
 

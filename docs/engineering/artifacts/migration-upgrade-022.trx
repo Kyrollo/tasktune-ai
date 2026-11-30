@@ -1,0 +1,38 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="70da4677-02db-4572-840c-cbcadb00a83a" name="Kero@WARMACHINE 2026-11-30 20:50:38" runUser="WARMACHINE\Kero" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-30T20:50:38.3610567+02:00" queuing="2026-11-30T20:50:38.3610569+02:00" start="2026-11-30T20:50:33.5789106+02:00" finish="2026-11-30T20:50:38.3640371+02:00" />
+  <TestSettings name="default" id="7388f42c-0683-49e4-9766-8e6ec290abad">
+    <Deployment runDeploymentRoot="Kero_WARMACHINE_2026-11-30_20_50_38" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="92a7c3fd-ec43-43a7-8a10-10102ee6b144" testId="36278212-cac0-cb4d-aea2-68e40c1ab6bb" testName="TaskTune.Tests.Wave2SaaSAndSecurityTests.SqlServer_UpgradeFrom010_PreservesSyntheticTenantRowsAndDefaultsExistingSessionsToNonMfa" computerName="WARMACHINE" duration="00:00:04.1726869" startTime="2026-11-30T20:50:34.1175869+02:00" endTime="2026-11-30T20:50:38.3014029+02:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="92a7c3fd-ec43-43a7-8a10-10102ee6b144">
+      <Output>
+        <StdOut>Disposable upgrade from migration 010 through 022, synthetic row checks, checksum backup, VERIFYONLY, and restore completed in 1122 ms.</StdOut>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="TaskTune.Tests.Wave2SaaSAndSecurityTests.SqlServer_UpgradeFrom010_PreservesSyntheticTenantRowsAndDefaultsExistingSessionsToNonMfa" storage="e:\tasktune\tasktune-ai-remediation\tasktune-backend\tasktuneapi\tasktune.tests\bin\release\net10.0\tasktune.tests.dll" id="36278212-cac0-cb4d-aea2-68e40c1ab6bb">
+      <Execution id="92a7c3fd-ec43-43a7-8a10-10102ee6b144" />
+      <TestMethod codeBase="E:\TaskTune\tasktune-ai-remediation\tasktune-backend\TaskTuneAPI\TaskTune.Tests\bin\Release\net10.0\TaskTune.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="TaskTune.Tests.Wave2SaaSAndSecurityTests" name="SqlServer_UpgradeFrom010_PreservesSyntheticTenantRowsAndDefaultsExistingSessionsToNonMfa" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="36278212-cac0-cb4d-aea2-68e40c1ab6bb" executionId="92a7c3fd-ec43-43a7-8a10-10102ee6b144" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="1" executed="1" passed="1" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 11.0.0-rc.1.26425.128)&#xD;
+[xUnit.net 00:00:00.08]   Discovering: TaskTune.Tests&#xD;
+[xUnit.net 00:00:00.14]   Discovered:  TaskTune.Tests&#xD;
+[xUnit.net 00:00:00.16]   Starting:    TaskTune.Tests&#xD;
+[xUnit.net 00:00:04.38]   Finished:    TaskTune.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

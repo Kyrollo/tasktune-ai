@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using System.IdentityModel.Tokens.Jwt;
 using TaskTune.Application.DTOs.Auth;
 using TaskTune.Application.Interfaces;
 using TaskTune.Infrastructure.Models;
@@ -88,7 +89,7 @@ public sealed class MfaLifecycleAndStepUpTests
         });
         await db.SaveChangesAsync();
 
-        var authService = new AuthService(db, cfg, membershipCache: null, mfaService: totpService);
+        var authService = new AuthService(db, cfg, mfaService: totpService);
 
         // 1. Password without TOTP -> MfaRequired
         var noCode = await authService.LoginWithMfaAsync(new LoginRequestDto("mfa-admin@corp.test", "StrongPass!2026"));
@@ -104,6 +105,45 @@ public sealed class MfaLifecycleAndStepUpTests
         var ok = await authService.LoginWithMfaAsync(new LoginRequestDto("mfa-admin@corp.test", "StrongPass!2026", TotpCode: goodTotp));
         Assert.Equal(LoginOutcome.Succeeded, ok.Outcome);
         Assert.NotNull(ok.Tokens);
+        var authenticatedToken = new JwtSecurityTokenHandler().ReadJwtToken(ok.Tokens!.AccessToken);
+        Assert.Equal("true", authenticatedToken.Claims.Single(c => c.Type == "mfa").Value);
+
+        var refreshed = await authService.RefreshTokenAsync(ok.Tokens.RefreshToken);
+        Assert.NotNull(refreshed);
+        var refreshedToken = new JwtSecurityTokenHandler().ReadJwtToken(refreshed!.AccessToken);
+        Assert.Equal("true", refreshedToken.Claims.Single(c => c.Type == "mfa").Value);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task PrivilegedLoginWithoutMfa_IssuesRestrictedTokenForEnrollment()
+    {
+        var cfg = BuildConfig();
+        var options = new DbContextOptionsBuilder<TaskTuneDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options;
+
+        await using var db = new TaskTuneDbContext(options, new FixedTenantContext(null));
+        var company = new Company { CompanyName = "MFA Enrollment Corp", Status = "Active", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        db.Companies.Add(company);
+        await db.SaveChangesAsync();
+        var user = new User
+        {
+            CompanyId = company.CompanyId,
+            Email = "admin-enroll@corp.test",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("StrongPass!2026"),
+            FirstName = "Admin", LastName = "Enroll", FullName = "Admin Enroll",
+            Role = 5, IsActive = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
+        };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+
+        var authService = new AuthService(db, cfg);
+        var result = await authService.LoginWithMfaAsync(new LoginRequestDto(user.Email, "StrongPass!2026"));
+
+        Assert.Equal(LoginOutcome.Succeeded, result.Outcome);
+        Assert.NotNull(result.Tokens);
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(result.Tokens!.AccessToken);
+        Assert.Equal("false", token.Claims.Single(c => c.Type == "mfa").Value);
+        Assert.Equal("Admin", token.Claims.Single(c => c.Type == "role").Value);
     }
 
     private sealed class FixedTenantContext(int? companyId) : ITenantContext

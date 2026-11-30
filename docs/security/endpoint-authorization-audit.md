@@ -1,7 +1,10 @@
 # TaskTune Endpoint Authorization and Tenant-Filter Audit
 
-**Reviewed baseline:** `dev` (branched from `main` at `0ae0e0d`)  
-**Purpose:** Exhaustive inventory of public endpoints, controller-level and resource-level authorization, `IgnoreQueryFilters()` / raw SQL call sites, exports, outbox workers, private file storage, Qdrant RAG, and Python agent endpoints. This is an engineering authorization matrix, not a replacement for independent penetration testing.
+**Reviewed baseline:** `8dcf1be8c6c7a68df04eed0a052c3711a92e3d1f` on `feat/p2-ops-load-zap`; current remediation worktree is `feat/production-remediation`.
+**Status:** Partially verified. All 45 concrete API controller classes are represented in this audit. The table does not prove every row-level, field-level, background-job, cache, or provider path has passed adversarial tests and does not replace independent penetration testing.
+**Purpose:** Inventory public endpoints, controller-level and resource-level authorization, `IgnoreQueryFilters()` / raw SQL call sites, exports, outbox workers, private file storage, Qdrant RAG, and Python agent endpoints.
+
+**Route inventory:** [endpoint-authorization-matrix.csv](endpoint-authorization-matrix.csv) is generated from the compiled API controller metadata by `ControllerAuthorizationMetadataTests`. It lists 233 routed actions with HTTP methods, route templates, inherited/action authorization policies and roles, and anonymous/authenticated status. Route metadata is a starting inventory only: it does not establish each action's tenant source, resource ownership check, field redaction, or negative-test coverage. Those columns remain under review below.
 
 ---
 
@@ -24,9 +27,9 @@ Only the following actions are intentionally anonymous. `ControllerAuthorization
 
 ---
 
-## 2. Complete Controller-to-Resource Authorization Matrix (42 Controllers)
+## 2. Controller-to-Resource Authorization Matrix (45 Controllers)
 
-All controllers inherit `BaseApiController` and are protected by `TenantMembershipMiddleware` (which validates active user + active tenant membership on every authenticated request).
+All controllers inherit `BaseApiController` and are protected by `TenantMembershipMiddleware` (which validates the active user, active session, and active tenant from SQL on every authenticated request).
 
 ### 2.1 Core Workspace & Identity
 | Controller | Base Route | Class/Action Auth | Tenant & Row Boundary | Field / Redaction Notes |
@@ -80,7 +83,7 @@ All controllers inherit `BaseApiController` and are protected by `TenantMembersh
 ### 2.5 SaaS Billing, Onboarding, Usage & Export
 | Controller | Base Route | Class/Action Auth | Tenant & Row Boundary | Field / Redaction Notes |
 |---|---|---|---|---|
-| `BillingController` | `api/billing` | `[Authorize]` (`CEO,Admin` for mutations) | Scoped to `CurrentCompanyId` | Invoices, checkout sessions, customer IDs |
+| `BillingController` | `api/billing` | `[Authorize]` (`CEO,Admin` for mutations; privileged MFA step-up enforced) | Scoped to `CurrentCompanyId`; provider selection fails closed outside Development, and direct sandbox completion is restricted to Development or explicitly enabled Staging | Invoices, checkout sessions, customer IDs; Production cannot activate subscriptions through direct sandbox completion |
 | `OnboardingController` | `api/onboarding` | `[Authorize]` (`CreateWorkspace` anonymous) | Scoped to `CurrentCompanyId` (`CEO,Admin` for PUT) | Checklist state |
 | `TenantEntitlementsController` | `api/tenant/entitlements` | `[Authorize]` | `CompanyId` from validated JWT only | Plan & feature flags |
 | `TenantUsageController` | `api/tenant/usage` | `[Authorize]` | `CompanyId` from validated JWT only | Monthly usage counts |
@@ -104,8 +107,8 @@ Every `IgnoreQueryFilters()` and `FromSqlInterpolated` call in `TaskTune.API` an
 |---|---|---|
 | `AuthService` | Login, refresh-token rotation, session revocation | Pre-auth lookup by email/token digest; verifies `Company.Status` & `User.IsActive` |
 | `AccountSecurityWorkflowService` | Registration uniqueness, invitation/password-reset token completion | Email uniqueness across installation; token-bound single-use; checks `Company` active |
-| `TenantMembershipMiddleware` | Revalidate active tenant & user on every authenticated request | Queries `Companies.IgnoreQueryFilters()` by JWT `CompanyId` claim |
-| `BillingWebhooksController` | Match incoming webhook `SessionId`/`SubscriptionId` | Explicit `SessionId`/`ExternalSubscriptionId` predicate; verified by HMAC signature |
+| `TenantMembershipMiddleware` | Revalidate active user, session and tenant on every authenticated request | Checks user/session against JWT user, tenant and session IDs; queries `Companies.IgnoreQueryFilters()` by JWT `CompanyId`. No process-local authorization cache is used, so revocation on one API replica is visible to siblings on their next request. |
+| `BillingWebhooksController` | Match incoming webhook checkout by opaque session token; update subscription by signed company ID | Checkout token is high-entropy and matched exactly; subscription predicates include `CompanyId`; webhook body is size limited and the raw payload is HMAC-verified before event handling |
 | `OnboardingController` | Global email uniqueness check during workspace creation | Boolean `AnyAsync(u => u.Email == ...)` only; returns no foreign tenant data |
 | `UsersController` | Global email uniqueness check during user creation | Boolean `AnyAsync(u => u.Email == ...)` only; returns no foreign tenant data |
 | `SecurityCenterController` | User session listing & family revocation | Explicit `UserId == currentUserId && CompanyId == currentCompanyId` predicate |
@@ -124,6 +127,9 @@ All 5 FastAPI services enforce `add_agent_security(app)` (`agent_security.py`):
 - Public routes: `GET /health` and `GET /api/health` only.
 - Protected routes (`POST /api/chat`, `POST /api/extract-pdf`, `POST /api/guidance`, `POST /api/ai/progress-tracking`, `POST /api/report/generate`, `POST /api/email/recommendation`): require `X-TaskTune-Service-Key` (constant-time comparison, minimum 32 bytes; fails closed with `503` if unconfigured or `401` if invalid).
 - Grounding: agents receive pre-authorized tenant context from `TaskTune.API` only; no agent queries SQL Server directly.
+- Request bodies, including chunked requests without `Content-Length`, are bounded and buffered before route dispatch. Authentication and the concurrency bound are applied before body buffering; health routes remain public but are still size-limited.
+- Tenant-configured provider URLs use `tasktune_shared.provider_egress` for sync and async Python HTTP clients. Each new connection validates all DNS answers, dials the selected validated IP without a second hostname resolution, and keeps TLS verification against the original hostname. Private/reserved destinations require an operator exact host-to-IP allowlist; proxy environment variables, redirects, outbound cookies, and response cookie persistence are disabled. API model discovery and Knowledge Base embedding requests share the named `AIProviderEgress` .NET client, whose handler validates and pins DNS at socket connection and disables proxy, redirect, and cookie behavior. Unit evidence does not replace approved live-provider or staging-egress validation.
+- Knowledge collection grants are filtered by the grant's `CompanyId` and the related collection's `CompanyId`, plus active collection state. The controller also supplies only accessible collection IDs to SQL and Qdrant retrieval; remaining field/resource and end-to-end tenant matrix work is still open.
 
 ---
 
@@ -133,3 +139,7 @@ All 5 FastAPI services enforce `add_agent_security(app)` (`agent_security.py`):
 - `TenantQueryFilterMetadataTests`: enforces EF Core global query filters on all tenant-owned entity types.
 - `SqlServerTenantIsolationTests`: executes EF tenant filters against real SQL Server (`MSSQL$SQLEXPRESS` in dev, SQL Server 2022 in CI).
 - `CrossTenantAdversarialTests`: adversarial SQL Server + service-layer tests verifying cross-tenant denial, fail-closed missing tenant context, suspended tenant/user blocking, and AI secret redaction.
+
+### Session revocation consistency
+
+A two-replica regression test reproduced the prior process-local cache defect: after replica B revoked a session, replica A continued to accept the token (HTTP 200) from its cached positive state. `TenantMembershipMiddleware` now reads persisted membership/session/tenant status for each authenticated request. The regression now returns HTTP 401 on the next request after revocation. The full SQL-backed suite passed on disposable databases; multi-replica staging latency/load behavior remains to be measured. This fixes the session revocation path only and does not complete the broader row/field authorization audit.

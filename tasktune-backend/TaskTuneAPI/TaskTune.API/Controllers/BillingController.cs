@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TaskTune.API.Support;
+using TaskTune.API.Support.Billing;
 using TaskTune.Infrastructure.Models;
 
 namespace TaskTune.API.Controllers;
@@ -15,18 +16,21 @@ public sealed class BillingController : BaseApiController
     private readonly TaskTuneDbContext _db;
     private readonly TenantUsageMeterService _usage;
     private readonly IConfiguration _configuration;
-    private readonly IWebHostEnvironment _env;
+    private readonly IWebHostEnvironment _environment;
+    private readonly BillingCheckoutAdapterRegistry _checkoutAdapters;
 
     public BillingController(
         TaskTuneDbContext db,
         TenantUsageMeterService usage,
         IConfiguration configuration,
-        IWebHostEnvironment env)
+        IWebHostEnvironment env,
+        BillingCheckoutAdapterRegistry? checkoutAdapters = null)
     {
         _db = db;
         _usage = usage;
         _configuration = configuration;
-        _env = env;
+        _environment = env;
+        _checkoutAdapters = checkoutAdapters ?? new BillingCheckoutAdapterRegistry([new SandboxBillingCheckoutAdapter()]);
     }
 
     [HttpGet("plans")]
@@ -218,6 +222,19 @@ public sealed class BillingController : BaseApiController
         var amountCents = interval == "annual" ? plan.AnnualPriceCents : plan.MonthlyPriceCents;
         var token = $"chk_{Guid.NewGuid():N}";
         var provider = ResolveBillingProvider();
+        IBillingCheckoutAdapter adapter;
+        try
+        {
+            adapter = _checkoutAdapters.Resolve(provider);
+        }
+        catch (NotSupportedException)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "The configured billing checkout provider is not integrated." });
+        }
+        if (string.Equals(adapter.ProviderCode, "sandbox", StringComparison.OrdinalIgnoreCase) && !IsSandboxBillingEnabled())
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Sandbox checkout is disabled in this environment." });
+
+        var checkout = adapter.CreateCheckout(token);
 
         var session = new BillingCheckoutSession
         {
@@ -227,11 +244,11 @@ public sealed class BillingController : BaseApiController
             BillingInterval = interval,
             Provider = provider,
             SessionToken = token,
-            ExternalSessionId = $"{provider}_sess_{Guid.NewGuid():N}"[..32],
+            ExternalSessionId = checkout.ExternalSessionId,
             Status = "Pending",
             AmountCents = amountCents,
             Currency = plan.Currency,
-            CheckoutUrl = $"/admin/billing?checkoutSession={token}",
+            CheckoutUrl = checkout.CheckoutUrl,
             CreatedAt = now,
             ExpiresAt = now.AddHours(2)
         };
@@ -439,11 +456,24 @@ public sealed class BillingController : BaseApiController
 
     private string ResolveBillingProvider() =>
         string.IsNullOrWhiteSpace(_configuration["Billing:Provider"])
-            ? "sandbox"
+            ? _environment.IsDevelopment() ? "sandbox" : "unconfigured"
             : _configuration["Billing:Provider"]!.Trim().ToLowerInvariant();
 
-    private bool CanUseSandboxCompletion(string provider) =>
-        string.Equals(provider, "sandbox", StringComparison.OrdinalIgnoreCase) || _env.IsDevelopment();
+    private bool CanUseSandboxCompletion(string provider)
+    {
+        try
+        {
+            return _checkoutAdapters.Resolve(provider).SupportsDirectCompletion && IsSandboxBillingEnabled();
+        }
+        catch (NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private bool IsSandboxBillingEnabled() =>
+        _environment.IsDevelopment() ||
+        (_environment.IsStaging() && _configuration.GetValue<bool>("Billing:EnableSandboxInStaging"));
 }
 
 public sealed record UpdateBillingCustomerRequest(string BillingEmail, string? CompanyLegalName, string? TaxId);

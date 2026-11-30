@@ -1,70 +1,59 @@
-# TaskTune AI — Implementation State & Verification Summary
+# TaskTune AI — Current Implementation State
 
-- **Branch:** `feat/full-saas-implementation` (local branch off `main-reindex`; unpushed)
-- **Last Verified Run:** 2026-11-28 (UTC+02:00)
+**Audit date:** 2026-11-30 (UTC+02:00)
+**Repository:** `Kyrollo/tasktune-ai`
+**Canonical GitHub default branch:** `main`
+**Original checkout:** `feat/p2-ops-load-zap`, clean at base `8dcf1be8c6c7a68df04eed0a052c3711a92e3d1f`
+**Remediation worktree:** `E:\TaskTune\tasktune-ai-remediation`, branch `feat/production-remediation`, based on that SHA; changes are not committed or pushed.
 
-## Completed Waves
+This is the authoritative release-status document. `implementation-progress.md` is a historical diary. The old `main-reindex` baseline in instruction documents is historical and does not describe this checkout.
 
-### Wave 1 (`M0`) — Repository Consolidation, Cleanup & Governance
-- Updated root `global.json` (`rollForward: "latestMajor"`, `allowPrerelease: true`) and `.gitignore` (`.serena/`).
-- Included `TaskTune.AttachmentMigration` and `TaskTune.Tests` in `tasktune-backend/TaskTuneAPI/TaskTune.slnx`.
-- Removed legacy `.NET 4.8` web artifacts, `.Backup.tmp` files, dead `ChatbotSqlUtility.cs`, abandoned duplicate Python prototypes, and dead static frontend mock files (`src/data/`, `PublicLayout.jsx`, `start-tasktune.*`).
-- Added `AGENTS.md`, PR/issue templates, ADRs (`docs/engineering/DECISIONS/ADR-001-canonical-branch-and-migrations.md`), `docs/engineering/ROADMAP.md`, and `docs/engineering/MIGRATION_REGISTRY.md`.
+## Release verdict
 
-### Wave 2 (`M1`–`M4`) — Schema Reconciliation, Security, Quotas & Commercial SaaS APIs
-- Reconciled EF Core models and SQL migrations (`20261128_009_schema_reconciliation_and_platform_audit.sql`, `20261128_010_ai_quotas_billing_onboarding.sql`) including `dbo.SchemaMigrations`, `Evaluations` (`DECIMAL(5,2)`), `Bugs.ResolvedAt`, `TaskAttachments.FileSize` (`BIGINT`), nullable `Positions.DepartmentId`, `PlatformAuditLogs`, commercial `SubscriptionPlans` (`starter`, `growth`, `enterprise`), `BillingCustomers`, `BillingCheckoutSessions`, `BillingInvoices`, `BillingWebhookEvents`, `TenantAiUsageReservations`, `AiProviderCostLedger`, `TenantOnboardingStates`, and `TenantDataExportRequests`.
-- Applied fail-closed EF Core global query filters on all 7 tenant-owned new entities (`TaskTuneDbContext.SaaS.cs`) and verified via metadata & SQL Server tenant isolation tests.
-- Removed `TestDataController`, locked AI endpoints to server-controlled URLs in `AgentServiceSecurity.cs`, upgraded `AIConfigurationStore` to `enc:v2:` envelope encryption with `KeyRingJson` rotation support + lazy v1->v2 re-encryption, and enforced `groq`/`openai` provider allowlisting.
-- Implemented `TenantAiQuotaReservationService` (`SERIALIZABLE` + `UPDLOCK, HOLDLOCK` on `TenantSubscriptions`) across Chatbot, Task Guidance, Progress Analysis, Reports, and Email Recommendation controllers.
-- Implemented `BillingController`, `BillingWebhooksController`, `OnboardingController`, `TenantExportController`, `TaskDependenciesController`, `PlatformAuditLogsController`, and extended `UsersController`, `DepartmentsController`, `PositionsController`, `EvaluationsController`, `ReportsController`, and `PlatformTenantsController`.
+**NO-GO for production customer data and commercial launch.** Local quality gates pass. Current CI, branch protections, full authorization and secret review, privileged MFA policy, billing lifecycle, live provider behavior, clean browser workflows, and operational staging evidence remain incomplete or unavailable.
 
-### Wave 3 — Python Five-Agent Hardening & Test Suite
-- Added `tasktune-agents/tasktune_shared/{llm_factory,prompt_guard}.py` for centralized fail-closed provider instantiation and untrusted prompt delimited quoting.
-- Removed fake `200` fallback payloads across all 5 FastAPI agents (returning HTTP `502` on upstream/configuration error), added `/health` and `/api/health` routes, restricted Agent 1 strictly to `scope_only`, removed `email_agent` + `services/` from Agent 4, added deterministic zero-task handling on Agent 4, and propagated real `token_usage` metadata.
+## Current evidence
 
-### Wave 4 — Live `.\SQLEXPRESS` Migration & Multi-Tenant Real Seed
-- Executed ordered migrations `20261117_002` through `20261128_010` twice idempotently against `.\SQLEXPRESS` `TaskTuneAIDatabase` and recorded SHA-256 checksums in `dbo.SchemaMigrations`.
-- Created and executed `tasktune-backend/Script Database/seed_real_multitenant_data.sql` twice idempotently:
-  - Normalized all emails and converted pre-existing plaintext user passwords to BCrypt (`$2a$11$...`) for `Password123!`.
-  - Seeded **Tenant 1 (`TaskTune Demo Corp`)** on `growth` (`Active`), billing profile, invoice `INV-2026-0001`, onboarding completion state, `RolePermissions` (Roles `0..5`), `TaskDependencies`, `Bugs` (with resolved timestamp), and baseline `Reports`.
-  - Seeded **Tenant 2 (`Apex Digital Labs`)** on `starter` (`Active`) with departments, positions, 4 BCrypt users (`ceo@apexlabs.io`, `admin@apexlabs.io`, `manager@apexlabs.io`, `dev@apexlabs.io`), 2 projects, 4 tasks, subtasks, dependency, billing profile, and invoice `INV-APEX-0001`.
-- Configured local `dotnet user-secrets` on `TaskTune.API.csproj` (`PlatformAdmin:UserIdsCsv=6`, `.\SQLEXPRESS` `TaskTuneAIDatabase`, generated JWT/service/AES-GCM/webhook secrets) and synced `TASKTUNE_SERVICE_API_KEY` into untracked `tasktune-agents/.env`.
+| Area | Latest evidence | Status |
+|---|---|---|
+| .NET backend | Latest full Release suite: 205 passed, 0 failed, 0 skipped with SQL-backed tests on generated disposable databases and temporary loopback Redis. Includes synthetic encryption-key rotation, provider-egress cancellation propagation, pinned-connect, Knowledge Base tenant boundary/client selection, prior-schema migration/restore, and route authorization inventory regressions. TRX: [remediation-backend-final.trx](artifacts/remediation-backend-final.trx). SDK `11.0.100-rc.1.26425.128` preview and existing analyzer warnings remain. Existing `TaskTuneAIDatabase` was not written. | Verified locally |
+| SQL Server | Migration rerun integration tests and cross-tenant tests passed on disposable GUID databases. Existing `TaskTuneAIDatabase` was read for metadata only. | Partially verified |
+| Python agents | Python 3.12 `compileall` passed; full suite: 46 passed, 0 failed, 4 dependency deprecation warnings after request-size/deadline, DNS pinning, NAT64 rejection, and cookie-isolation changes. | Verified locally |
+| Frontend | ESLint passed; Vitest 7 files / 19 tests passed (includes privileged MFA route-state coverage); Vite production build succeeded. | Verified locally |
+| Browser E2E | Playwright smoke passed against the local Vite production preview and Development API: 2 passed, 0 skipped. API liveness used synthetic JWT settings and a deliberately nonexistent database name; authenticated/database-backed workflows remain untested. Reports and test results are retained in `tasktune-frontend/playwright-report/` and `test-results/`. | Partially verified |
+| GitHub CI | No current remediation status can exist because no commit was pushed or PR opened. Read-only GitHub MCP returned no combined status entries or PR-triggered workflow runs for the base SHA. Third-party workflow actions are now pinned to resolved immutable release commits; validate on GitHub when a reviewable commit/PR is authorized. | Unverified |
+| Branch rules | Default branch is `main`; connected GitHub tools do not expose branch-protection/ruleset inspection. Owner-review proposal is prepared in `BRANCH_PROTECTION_PROPOSAL.md`; no settings changed. | Unverified |
 
-### Wave 5 — React Frontend Fixes, SaaS Screens & Vitest Suite
-- Bootstrapped `npm.cmd ci`, Vitest + JSDOM + Testing Library, `vite.config.js` test configuration, `eslint.config.js` test globals, `.env.example`, and `src/constants/enums.js`.
-- Hardened `src/services/api.js` (single-flight refresh mutex, `VITE_API_BASE_URL`, auth-bypass paths), upgraded `AuthContext.jsx` (`/role-permissions/me`, `/tenant/entitlements`, `hasPermission`, `hasFeature`, `establishSession`), added mobile drawer (`AppLayout.jsx`, `Sidebar.jsx`), and fixed grouped `/api/search` flattening (`TopHeader.jsx`).
-- Built `src/pages/onboarding/WorkspaceOnboarding.jsx` (`/onboarding`), `src/pages/admin/UsageAndBilling.jsx` (`/admin/billing`), and new services (`onboardingService.js`, `billingService.js`, `positionService.js`).
-- Repaired `Landing.jsx`, `Login.jsx`, `SignUp.jsx`, `ForgotPassword.jsx` (`/reset-password`), `TasksManagement.jsx` (`/users/assignable`), `TaskDetails.jsx` (`{items}` comments, authenticated blob download + delete, dependencies CRUD, subtask CRUD), `TaskReview.jsx` (`decision` + bug POST), `UsersManagement.jsx` (`includeInactive`, edit modal, reactivate, invitations revoke, `409` upgrade CTA), `OrgChart.jsx` (Department & Position CRUD), `Settings.jsx` (Active Sessions revocation), `AIControlPanel.jsx` (managed endpoint badge, provider allowlist select, live monthly token quota bar), and `PlatformConsole.jsx` (Provision Tenant modal, per-tenant AI Kill Switch, Platform Audit Logs).
+## Remediation gates
 
-### Wave 6 — CI Quality Gates & End-to-End Verification
-- Updated `.github/workflows/quality.yml` across backend (`TaskTune.slnx` + SQL Server test suite), frontend (`lint` + `test` + `build`), and agents (`compileall` + `pytest`).
+| Gate | Evidence and remaining work |
+|---|---|
+| P0-01 Python dependency | `pypdf` is declared, constrained, and installed by CI/Docker. Clean Python 3.12 constrained venv checks pass. Current GitHub CI is unavailable. |
+| P0-02 Branch protection | Default branch confirmed as `main`; rules remain unverified and any change requires owner approval. |
+| P0-03 Migration registry | Registry and production runbook cover migrations `002`–`022`; all 20 migration hashes and the base script hash were checked. The 2026-11-30 rehearsal's 11 tracked rows reflect then-current scripts `011`–`021`; new `022` adds one row. |
+| P0-04 Migration/data safety | Local SQL integration tests applied the complete migration set twice against generated disposable databases, injected a migration `022` history-write failure and verified rerun recovery, and tested upgrade from `010` with synthetic company/user/session rows through `022`. Company/user rows survived, the existing session defaulted to `MfaAuthenticated = 0`, and 12 migration-history records were present. A checksum backup, `RESTORE VERIFYONLY`, and restore to a second disposable database preserved schema, history, and synthetic tenant/user rows. The focused rehearsal took 1,122 ms excluding build and teardown; this is not a production RTO. The registry verifies full-file SQL hashes, but `SchemaMigrations.Sha256Hex` stores a migration-name hash rather than a file digest, so it does not detect script-content drift. Full evidence: [migration-rehearsal-report.md](migration-rehearsal-report.md) and [migration-upgrade-022.trx](artifacts/migration-upgrade-022.trx). Production SQL Server 2022 validation, combined SQL/files/Qdrant/Redis restore, off-host recovery, approved RTO/RPO, database-owner review, and migration-runner decision remain open. |
+| P0-05 Authorization | A compiled metadata export covers all 233 routed API actions, and the existing audit represents all 45 controllers. A concrete cross-replica stale-session flaw was reproduced and fixed: middleware now checks active user/session and tenant status in SQL on each authenticated request; the process-local validation cache was removed. The two-replica regression failed before the fix (stale request returned 200) and passes after (401). Knowledge grants now explicitly scope both grant and related collection to the tenant; synthetic mismatched-grant test passes. Full resource/field boundaries, negative tests, raw SQL/worker/webhook/export/file/cache/retrieval paths, and the completed matrix remain open. Full-source scan `fbb44474-5bc2-4db5-a913-12c5cd9126e8` is partial (8/489 inventory rows closed); prior diff scan `d770a15f-215a-4927-a894-81ef83e68191` closed 22/75 rows. Fresh post-fix diff scan `8ac9d6c1-b6e6-4537-ab78-e98ec0f4a5b4` targets snapshot digest `9562e640a5628cfd5b64d0fb1c62a7d6189e421e604f2fc28da03f262aa57480`; further source/test and evidence edits have since occurred, so a new final diff review is still required. |
+| P0-06 Secrets | Gitleaks v8.30.1 scanned 258 commit patches across 263 reachable commits and 491 current tracked/non-ignored files with redaction enabled. It found 12 historical and 4 current matches. A high-entropy JWT `SecretKey` in public history is absent from current configuration; whether it was deployed and fixture provenance remain owner questions. Synthetic encryption-key backup/restore and key re-encryption under a new active key passed focused tests; the operational secret-manager recovery drill, access review, historical secret assessment, and any explicitly approved real rotation remain open. Sanitized findings: [secret-scan-report.md](secret-scan-report.md). |
+| P1-01 Billing | Internal checkout adapter contract is implemented with sandbox-only registration; missing providers fail closed outside Development, sandbox checkout/direct activation/webhooks are disabled outside Development unless explicitly enabled in Staging, and signed webhooks must match configured provider. Regression tests cover Production fail-closed paths. Replay deduplication, failed-event retry (503 for provider retry) and lifecycle tests pass. No real processor integration is selected; seller-country eligibility and external sandbox lifecycle evidence remain open. |
+| P1-02 Communications | Approval/outbox foundation exists. Delivery remains disabled; canary and bounce/retry/dead-letter reconciliation not evidenced. |
+| P1-03 AI quota | Reservations cover chatbot, task/progress, reports, email recommendations and now remote RAG embedding calls. Missing provider usage remains null in the cost ledger; its original reservation conservatively counts against the monthly cap. Targeted regression passes. Exhaustive path/expiry/failure and provider cost reconciliation remain open. |
+| P1-04 Agents/provider boundaries | Five agent foundations and no-provider failure tests exist. ASGI middleware buffers each request only up to the configured cap before app dispatch, preventing chunked-body and early-response bypass. A total body-read deadline (60 seconds default, bounded configurable value) returns 408 and releases the semaphore; slow-client regression passes. Agent requests use DNS-pinned sync/async clients; API model discovery and Knowledge Base embedding calls use the same named DNS-pinned .NET client. Private/reserved destinations are rejected, TLS hostname verification is preserved, proxy/redirect behavior and shared cookie state are disabled. Python blocks the well-known NAT64 prefix by default; .NET rejects Teredo and 6to4 transition prefixes. Exact operator host-to-IP pairs can allow private providers and are wired through production Compose, empty by default. Live provider/staging egress tests, per-agent caller context, retry and tenant-isolation evidence remain open. Configure body size, deadline and concurrency together for container capacity. |
+| P1-05 MFA | Privileged roles and configured platform admins receive an `mfa` assurance claim. Without it, middleware allows only setup/status/enable, refresh, and logout routes. Assurance survives refresh rotation; migration `022` defaults old sessions to false. Setup cannot reset already-enabled MFA without an MFA-authenticated session. TOTP/recovery flows and targeted tests pass; staging UX and recovery policy sign-off remain open. |
+| P1-06 Rate limits | Redis-backed shared request limits cover marked auth, AI and upload endpoints. Development supports in-memory storage; production requires Redis and fails closed on counter errors. A disposable Redis integration test confirmed two separate store instances share counters. Trusted-proxy and staging topology checks remain open. |
+| P1-07 HR/payroll | Country-neutral foundations exist; statutory rules remain out of scope. Arithmetic, snapshots, maker-checker and audit sign-off remain open. |
+| P1-08 E2E | Local browser smoke passed; full anonymous/authenticated, MFA enrollment, role, tenant, file and agent workflows require isolated API/services. |
+| P1-09 Files/RAG | ACL foundations and tests exist. Upload rejects Office archives with excessive entry counts, expanded size, or oversized XML; a compressed expansion regression test passes. Malware scanning, broader malicious-file corpus, retention/deletion, and combined data/metadata restore evidence remain open. |
+| P1-10 Supply chain | Current NuGet, npm, and Python `pip-audit` scans report no known vulnerable packages. CycloneDX package inventories are retained for .NET, npm and Python. GitHub workflow actions are pinned to immutable release commits. License ownership/compatibility review remains open. |
+| P2 Operations | Caddy, alerts, backup scripts and historical load evidence exist. Production topology, alert ownership, rollback, off-host combined restore and isolated staging load/ZAP remain open. |
 
-## Verified Automated & Live Checks
-- **Backend Build:** `dotnet build TaskTune.slnx --configuration Release --no-restore` → **0 errors** (2 existing warnings).
-- **Backend Test Suite (live SQL Server `.\SQLEXPRESS`):** `dotnet test TaskTune.Tests.csproj --configuration Release --no-build` → **80 passed, 0 failed, 0 skipped** (covers tenant global filters, controller auth metadata, AES-GCM v1/v2 key ring, SQL `UPDLOCK/HOLDLOCK` AI token quota concurrency, billing/onboarding/export, and idempotent double-run of `setup_database.sql` + `002..010`).
-- **Python Agents Suite:** `python -m compileall -q tasktune-agents && python -m pytest tasktune-agents/tests -v` → **22 passed, 0 failed** in `0.86s`.
-- **Frontend Quality Gates:** `npm.cmd run lint` (0 errors/warnings), `npm.cmd test` (**4 test files / 7 tests passed**), `npm.cmd run build` (built in `5.35s`).
-- **Live Full-Stack E2E (`agent-browser` Chrome across `:5173`, `:5000`, agents `8001/5050/8003/8004/8005`):**
-  - `/onboarding` multi-step workspace wizard rendered cleanly.
-  - `/login` wrong-password test displayed inline `"Invalid credentials."` with zero redirect loop.
-  - Logged in as `ceo@tasktune.ai` → `/executive` rendered live SQL Server KPIs/charts, TopHeader search returned grouped Task & Project results, `/admin/billing` displayed `Growth` plan + `10/75` seats + `INV-2026-0001` and downloaded real `tasktune-export-2026-11-28.zip`, `/directory` rendered 5 departments & 6 positions + CRUD controls, `/settings` displayed active sessions, `/admin/ai` displayed Managed Endpoint badges and `0 / 2,000,000` token quota.
-  - Logged in as `admin@tasktune.ai` → `/platform` displayed both `TaskTune Demo Corp` and `Apex Digital Labs`, Provision Tenant modal, AI Kill Switch controls, and Platform Governance Audit Logs.
-  - `agent_browser_errors` reported `[]` (0 uncaught browser runtime errors).
+## Local data boundary
 
-## Local Runbook Commands
-```powershell
-# 1. Start Python 5 AI agents (reads tasktune-agents/.env)
-Set-Location E:\TaskTune\tasktune-ai\tasktune-agents
-python start_all_agents.py
+The configured application database is `TaskTuneAIDatabase` on local `WarMachine\\SQLEXPRESS`. Read-only metadata showed existing tenant/user/business data and 19 `SchemaMigrations` rows. No application rows were queried, and no writes, migrations, setup scripts, or seed scripts ran against it.
 
-# 2. Start Backend API (Development loads dotnet user-secrets + .\SQLEXPRESS connection)
-Set-Location E:\TaskTune\tasktune-ai\tasktune-backend\TaskTuneAPI\TaskTune.API
-$env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:DOTNET_ROLL_FORWARD = 'LatestMajor'
-$env:DOTNET_ROLL_FORWARD_PRE_RELEASE = '1'
-dotnet run --no-build --configuration Release --urls http://localhost:5000
+## MCP and tools
 
-# 3. Start Frontend Dev Server
-Set-Location E:\TaskTune\tasktune-ai\tasktune-frontend
-npm.cmd run dev -- --port 5173
-```
+- Read-only GitHub MCP calls confirmed default branch `main` and no base-SHA status/workflow results. Connected tools did not provide branch-rule inspection.
+- Local checks used native Git, PowerShell, SQLCMD, .NET, Python, npm, and Playwright. No local database rows or secrets were sent to remote MCP services.
+- Release evidence package: [RELEASE_EVIDENCE.md](RELEASE_EVIDENCE.md). Remaining work: [IMPLEMENTATION_BACKLOG.md](IMPLEMENTATION_BACKLOG.md).
+
+Do not mark production readiness until all required gates have current evidence and named owner/security sign-off.

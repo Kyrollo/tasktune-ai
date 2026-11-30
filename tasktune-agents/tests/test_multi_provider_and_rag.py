@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import os
@@ -8,6 +9,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
@@ -18,7 +20,9 @@ if str(AGENTS_DIR) not in sys.path:
 from agent1_chatbot.models import ChatbotAgentConfig, ChatbotRequest, ChatbotThread, ChatbotUser
 from agent1_chatbot.nodes import _build_scope_snapshot
 from agent1_chatbot.server import app as chatbot_app
+from agent_security import add_agent_security
 from tasktune_shared.llm_factory import AnthropicMessagesChatModel, build_chat_llm
+from tasktune_shared.provider_egress import SafeAsyncNetworkBackend, SafeSyncNetworkBackend
 
 
 class MultiProviderAndRagTests(unittest.TestCase):
@@ -49,6 +53,23 @@ class MultiProviderAndRagTests(unittest.TestCase):
             )
         )
         self.assertIsNotNone(custom_llm)
+        sync_transport = custom_llm.root_client._client._transport.delegate
+        async_transport = custom_llm.root_async_client._client._transport.delegate
+        self.assertIsInstance(sync_transport._pool._network_backend, SafeSyncNetworkBackend)
+        self.assertIsInstance(async_transport._pool._network_backend, SafeAsyncNetworkBackend)
+
+        custom_llm_again = build_chat_llm(
+            SimpleNamespace(
+                provider="custom",
+                model="my-vllm-model",
+                api_key="tok-custom",
+                provider_base_url="https://llm.example.com/v1",
+                temperature=0.2,
+                max_tokens=512,
+            )
+        )
+        self.assertIs(custom_llm.http_client, custom_llm_again.http_client)
+        self.assertIs(custom_llm.http_async_client, custom_llm_again.http_async_client)
 
         for prov, model in [
             ("groq", "openai/gpt-oss-120b"),
@@ -114,6 +135,162 @@ class MultiProviderAndRagTests(unittest.TestCase):
             content=b"{}",
         )
         self.assertEqual(too_big.status_code, 413)
+
+    def test_chunked_request_without_content_length_is_rejected_when_body_exceeds_limit(self) -> None:
+        previous_limit = os.environ.get("AGENT_MAX_BODY_BYTES")
+        os.environ["AGENT_MAX_BODY_BYTES"] = "1024"
+        try:
+            app = FastAPI()
+            add_agent_security(app)
+
+            @app.post("/echo")
+            async def echo(request: Request):
+                return {"size": len(await request.body())}
+
+            client = TestClient(app)
+            response = client.post(
+                "/echo",
+                headers={"X-TaskTune-Service-Key": os.environ["TASKTUNE_SERVICE_API_KEY"]},
+                content=iter([b"a" * 512, b"b" * 513]),
+            )
+        finally:
+            if previous_limit is None:
+                os.environ.pop("AGENT_MAX_BODY_BYTES", None)
+            else:
+                os.environ["AGENT_MAX_BODY_BYTES"] = previous_limit
+
+        self.assertEqual(response.status_code, 413)
+
+    def test_chunked_oversized_body_is_rejected_before_early_endpoint_response(self) -> None:
+        previous_limit = os.environ.get("AGENT_MAX_BODY_BYTES")
+        os.environ["AGENT_MAX_BODY_BYTES"] = "1024"
+        try:
+            app = FastAPI()
+            add_agent_security(app)
+
+            @app.post("/early")
+            async def early_response():
+                return {"accepted": True}
+
+            client = TestClient(app)
+            response = client.post(
+                "/early",
+                headers={"X-TaskTune-Service-Key": os.environ["TASKTUNE_SERVICE_API_KEY"]},
+                content=iter([b"a" * 512, b"b" * 513]),
+            )
+        finally:
+            if previous_limit is None:
+                os.environ.pop("AGENT_MAX_BODY_BYTES", None)
+            else:
+                os.environ["AGENT_MAX_BODY_BYTES"] = previous_limit
+
+        self.assertEqual(response.status_code, 413)
+
+    def test_public_health_route_still_obeys_streamed_body_limit(self) -> None:
+        previous_limit = os.environ.get("AGENT_MAX_BODY_BYTES")
+        os.environ["AGENT_MAX_BODY_BYTES"] = "1024"
+        try:
+            app = FastAPI()
+            add_agent_security(app)
+
+            @app.get("/health")
+            async def health():
+                return {"status": "ok"}
+
+            response = TestClient(app).request(
+                "GET",
+                "/health",
+                content=iter([b"a" * 512, b"b" * 513]),
+            )
+        finally:
+            if previous_limit is None:
+                os.environ.pop("AGENT_MAX_BODY_BYTES", None)
+            else:
+                os.environ["AGENT_MAX_BODY_BYTES"] = previous_limit
+
+        self.assertEqual(response.status_code, 413)
+
+    def test_slow_request_body_times_out_and_releases_concurrency_slot(self) -> None:
+        async def run_test() -> None:
+            previous = {
+                name: os.environ.get(name)
+                for name in (
+                    "AGENT_MAX_BODY_BYTES",
+                    "AGENT_MAX_CONCURRENCY",
+                    "AGENT_BODY_READ_TIMEOUT_SECONDS",
+                )
+            }
+            os.environ["AGENT_MAX_BODY_BYTES"] = "1024"
+            os.environ["AGENT_MAX_CONCURRENCY"] = "1"
+            os.environ["AGENT_BODY_READ_TIMEOUT_SECONDS"] = "0.05"
+            try:
+                app = FastAPI()
+                add_agent_security(app)
+
+                @app.post("/body")
+                async def body(request: Request):
+                    return {"size": len(await request.body())}
+
+                def request_scope():
+                    return {
+                        "type": "http",
+                        "asgi": {"version": "3.0", "spec_version": "2.3"},
+                        "http_version": "1.1",
+                        "method": "POST",
+                        "scheme": "http",
+                        "path": "/body",
+                        "raw_path": b"/body",
+                        "query_string": b"",
+                        "root_path": "",
+                        "headers": [(b"x-tasktune-service-key", os.environ["TASKTUNE_SERVICE_API_KEY"].encode())],
+                        "server": ("testserver", 80),
+                        "client": ("127.0.0.1", 12345),
+                        "state": {},
+                    }
+
+                async def slow_receive():
+                    await asyncio.Event().wait()
+
+                timed_out_messages = []
+
+                async def collect_timeout(message):
+                    timed_out_messages.append(message)
+
+                try:
+                    await asyncio.wait_for(app(request_scope(), slow_receive, collect_timeout), timeout=0.5)
+                except TimeoutError:
+                    timeout_status = None
+                else:
+                    timeout_status = next(
+                        message["status"]
+                        for message in timed_out_messages
+                        if message["type"] == "http.response.start"
+                    )
+
+                async def immediate_receive():
+                    return {"type": "http.request", "body": b"ok", "more_body": False}
+
+                next_messages = []
+
+                async def collect_next(message):
+                    next_messages.append(message)
+
+                await app(request_scope(), immediate_receive, collect_next)
+                next_status = next(
+                    message["status"]
+                    for message in next_messages
+                    if message["type"] == "http.response.start"
+                )
+                self.assertEqual(timeout_status, 408)
+                self.assertEqual(next_status, 200)
+            finally:
+                for name, value in previous.items():
+                    if value is None:
+                        os.environ.pop(name, None)
+                    else:
+                        os.environ[name] = value
+
+        asyncio.run(run_test())
 
 
 if __name__ == "__main__":

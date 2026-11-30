@@ -125,6 +125,17 @@ public sealed class TenantAiQuotaReservationService(
             .Select(u => (long?)u.Quantity)
             .SumAsync(cancellationToken) ?? 0L;
 
+        // Successful provider calls without usage metadata remain "not reported" in the usage
+        // ledger. Keep their original reservation as a conservative quota charge so missing
+        // metadata cannot silently make the monthly cap unlimited.
+        var settledWithoutUsage = await db.TenantAiUsageReservations
+            .Where(r => r.CompanyId == companyId && r.PeriodYearMonth == yearMonth &&
+                        r.Status == "Settled" && r.SettledTokens == null &&
+                        r.CreatedAt >= monthStart && r.CreatedAt < monthEnd)
+            .Select(r => (long?)r.ReservedTokens)
+            .SumAsync(cancellationToken) ?? 0L;
+        usedTokens += settledWithoutUsage;
+
         var activeReserved = await db.TenantAiUsageReservations
             .Where(r => r.CompanyId == companyId && r.PeriodYearMonth == yearMonth && r.Status == "Reserved" && r.ExpiresAt > now)
             .Select(r => (long?)r.ReservedTokens)
@@ -194,7 +205,7 @@ public sealed class TenantAiQuotaReservationService(
         if (reservation != null && reservation.Status == "Reserved")
         {
             reservation.Status = "Settled";
-            reservation.SettledTokens = totalTokens ?? 0;
+            reservation.SettledTokens = totalTokens;
             reservation.SettledAt = now;
 
             if (totalTokens is > 0)

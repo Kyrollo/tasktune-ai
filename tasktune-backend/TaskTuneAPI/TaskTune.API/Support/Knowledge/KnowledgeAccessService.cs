@@ -44,6 +44,7 @@ public sealed class KnowledgeAccessService(TaskTuneDbContext db)
         var grantedIds = await db.KnowledgeCollectionAccesses
             .AsNoTracking()
             .Where(a => a.CompanyId == user.CompanyId &&
+                        a.Collection.CompanyId == user.CompanyId &&
                         a.Collection.IsActive &&
                         (!requireManage || a.Permission == "Manage") &&
                         ((a.GranteeType == "User" && a.GranteeId == user.UserId) ||
