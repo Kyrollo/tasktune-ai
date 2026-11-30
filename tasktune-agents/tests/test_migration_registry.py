@@ -29,7 +29,23 @@ def registry_scripts() -> dict[str, tuple[Path, str]]:
     return scripts
 
 
+def sql_file_checksum(path: Path) -> str:
+    canonical_bytes = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    return hashlib.sha256(canonical_bytes).hexdigest().upper()
+
+
 class MigrationRegistryTests(unittest.TestCase):
+    def test_sql_checksum_is_independent_of_checkout_line_endings(self) -> None:
+        fixture = self._testMethodName
+        fixture_path = REPO_ROOT / f".{fixture}.sql"
+        self.addCleanup(fixture_path.unlink, missing_ok=True)
+        fixture_path.write_bytes(b"SELECT 1;\r\nGO\r\n")
+
+        self.assertEqual(
+            hashlib.sha256(b"SELECT 1;\nGO\n").hexdigest().upper(),
+            sql_file_checksum(fixture_path),
+        )
+
     def test_registry_lists_every_current_migration_and_base_schema(self) -> None:
         expected = {BASE_SCHEMA.name} | {path.name for path in MIGRATIONS_DIR.glob("*.sql")}
         self.assertEqual(expected, set(registry_scripts()))
@@ -37,7 +53,7 @@ class MigrationRegistryTests(unittest.TestCase):
     def test_registry_sha256_matches_each_checked_in_sql_file(self) -> None:
         mismatches = []
         for name, (path, recorded_checksum) in registry_scripts().items():
-            actual_checksum = hashlib.sha256(path.read_bytes()).hexdigest().upper()
+            actual_checksum = sql_file_checksum(path)
             if actual_checksum != recorded_checksum:
                 mismatches.append(name)
         self.assertEqual([], mismatches, f"stale SQL checksums: {mismatches}")

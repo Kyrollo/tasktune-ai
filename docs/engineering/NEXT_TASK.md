@@ -25,7 +25,7 @@
 
 ## Verified in this worktree
 
-- Python 3.12: `compileall` passed; 46 tests passed with four deprecation warnings.
+- Python 3.12: `compileall` passed; 47 tests passed with four deprecation warnings.
 - .NET Release tests: 205 passed with disposable SQL databases and temporary loopback Redis; refreshed full TRX retained in `artifacts/`.
 - Frontend lint, 19 Vitest tests, production build, and two browser smoke checks passed (see [RELEASE_EVIDENCE.md](RELEASE_EVIDENCE.md)).
 - Migration `022` rerun/failure recovery and database-only checksummed backup/restore passed in disposable databases. The existing `TaskTuneAIDatabase` was not written.

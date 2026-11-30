@@ -34,7 +34,7 @@ Phase 4
 - [x] Run focused synthetic key rotation regression
 - [x] Run full backend Release suite and retain report (205 passed)
 - [x] Check docs, diffs, and remaining-task checklist consistency
-- [x] Run Python 3.12 `compileall` and full pytest suite (46 passed)
+- [x] Run Python 3.12 `compileall` and full pytest suite (47 passed)
 - [x] Re-run frontend lint, Vitest (19 tests), and production build
 - [ ] Complete current 83-file security diff review and authorization/data-path matrix
 - **Status:** in_progress
