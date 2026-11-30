@@ -31,7 +31,7 @@ Rotate any credential that was ever committed to Git history. Removing a secret 
 1. Confirm the target database and environment with a second operator.
 2. Take a full SQL Server backup and verify that the backup file is readable. Record its location, timestamp, size and checksum.
 3. Restore the backup into an isolated verification database and run basic application schema checks before touching the target.
-4. Apply reviewed scripts in order, using the exact checked-in files (see [MIGRATION_REGISTRY.md](MIGRATION_REGISTRY.md) for the complete `002`–`010` sequence):
+4. Apply reviewed scripts in order, using the exact checked-in files (see [MIGRATION_REGISTRY.md](MIGRATION_REGISTRY.md) for the complete `002`–`021` sequence; `005` is an intentional historical gap):
    - `20261117_002_account_security.sql`
    - `20261117_003_communication_approval_outbox.sql`
    - `20261117_004_communication_outbox_leases.sql`
@@ -40,9 +40,20 @@ Rotate any credential that was ever committed to Git history. Removing a secret 
    - `20261118_008_usage_metering.sql`
    - `20261128_009_schema_reconciliation_and_platform_audit.sql`
    - `20261128_010_ai_quotas_billing_onboarding.sql`
+   - `20261128_011_byok_plans_and_platform_owner.sql`
+   - `20261128_012_api_key_consumption_tracking.sql`
+   - `20261128_013_knowledge_base_rag.sql`
+   - `20261128_014_security_threatguard_and_mfa.sql`
+   - `20261129_015_employee_access_and_reporting.sql`
+   - `20261129_016_leave_management.sql`
+   - `20261129_017_attendance_and_shifts.sql`
+   - `20261129_018_attendance_system_capture_source.sql`
+   - `20261129_019_hr_workforce_lifecycle.sql`
+   - `20261129_020_payroll_foundation.sql`
+   - `20261129_021_hr_module_feature_entitlements.sql`
 5. Re-run each script to verify its documented repeatability. Capture SQL output and schema/index verification queries.
-6. Run the API and SQL Server integration tests against a disposable database with the same SQL Server major version as the target.
-7. Do not assume that an EF model or CI test automatically applied these hand-authored SQL migration scripts to production.
+6. Run the API and SQL Server integration tests against a disposable database (`MSSQL$SQLEXPRESS` during local development, Docker `mcr.microsoft.com/mssql/server:2022-latest` before deployment).
+7. Do not assume that an EF model or CI test automatically applied these hand-authored SQL migration scripts to production. Never run `setup_database.sql` against a live or existing database (it executes `DROP DATABASE [TaskTuneAIDatabase]`).
 
 Never reverse a data migration by blindly dropping tables. Prefer a reviewed forward fix. If rollback is required, stop writes, restore the verified backup or execute the feature-specific rollback procedure approved for that migration.
 

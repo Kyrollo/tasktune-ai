@@ -108,6 +108,17 @@ builder.Services.AddDbContext<TaskTuneDbContext>(options =>
 
 builder.Services.AddSingleton<MembershipValidationCache>();
 builder.Services.AddSingleton<TotpMfaService>();
+var redisConnection = builder.Configuration["Redis:ConnectionString"];
+if (!string.IsNullOrWhiteSpace(redisConnection))
+{
+    builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(
+        _ => StackExchange.Redis.ConnectionMultiplexer.Connect(redisConnection));
+    builder.Services.AddSingleton<IThreatGuardCounterStore, RedisThreatGuardCounterStore>();
+}
+else
+{
+    builder.Services.AddSingleton<IThreatGuardCounterStore, InMemoryThreatGuardCounterStore>();
+}
 builder.Services.AddSingleton<ThreatGuardService>();
 builder.Services.AddSingleton<TenantAiConcurrencyGate>();
 
@@ -271,10 +282,20 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
-app.UseForwardedHeaders(new ForwardedHeadersOptions
+var forwardedHeadersOptions = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-});
+};
+var trustedProxies = builder.Configuration.GetSection("Security:TrustedProxies").Get<string[]>();
+if (trustedProxies is { Length: > 0 })
+{
+    foreach (var proxyIp in trustedProxies)
+    {
+        if (System.Net.IPAddress.TryParse(proxyIp?.Trim(), out var parsedIp))
+            forwardedHeadersOptions.KnownProxies.Add(parsedIp);
+    }
+}
+app.UseForwardedHeaders(forwardedHeadersOptions);
 app.UseMiddleware<GlobalExceptionHandler>();
 if (!app.Environment.IsDevelopment())
 {

@@ -1,122 +1,135 @@
-# TaskTune endpoint authorization and tenant-filter audit
+# TaskTune Endpoint Authorization and Tenant-Filter Audit
 
-**Reviewed baseline:** `main-reindex` at `6450884b59de11f64b791d49d02185cdbe78a5e1`  
-**Purpose:** record the intended public endpoint boundary and establish automated metadata checks. This document is an engineering inventory, not a penetration-test report.
+**Reviewed baseline:** `dev` (branched from `main` at `0ae0e0d`)  
+**Purpose:** Exhaustive inventory of public endpoints, controller-level and resource-level authorization, `IgnoreQueryFilters()` / raw SQL call sites, exports, outbox workers, private file storage, Qdrant RAG, and Python agent endpoints. This is an engineering authorization matrix, not a replacement for independent penetration testing.
 
-## Public API endpoints
+---
 
-Only the following actions are intentionally anonymous. Each carries an explicit `[AllowAnonymous]` attribute and is included in a regression-test allowlist:
+## 1. Public API Endpoints (`[AllowAnonymous]`)
+
+Only the following actions are intentionally anonymous. `ControllerAuthorizationMetadataTests` enforces that no other routed action lacks `[Authorize]`.
 
 | Controller action | Route | Controls |
 |---|---|---|
-| AuthController.Login | `POST /api/auth/login` | IP rate limit; password verification; session creation |
-| AuthController.RefreshToken | `POST /api/auth/refresh-token` | IP rate limit; refresh-token digest and rotation/replay checks |
-| AuthController.ForgotPassword | `POST /api/auth/forgot-password` | IP rate limit; generic account-existence response |
-| AuthController.ResetPassword | `POST /api/auth/reset-password` | IP rate limit; single-use, expiring token |
-| AuthController.Register | `POST /api/auth/register` | IP rate limit; invitation token and email binding; no self-service company creation |
-| BillingWebhooksController.ReceiveWebhook | `POST /api/billing/webhooks` | Constant-time HMAC-SHA256 `X-TaskTune-Webhook-Signature` check (`Billing:WebhookSecret`) and `BillingWebhookEvents` replay deduplication |
-| OnboardingController.CreateWorkspace | `POST /api/onboarding/workspaces` | IP rate limit (`auth` policy); creates tenant workspace, starter trial subscription, default org units, and verified BCrypt owner session |
-| HealthCheckController.Live | `GET /api/health/live` | Liveness only; no dependency call or tenant data |
-| HealthCheckController.Ready | `GET /api/health/ready` | Dependency-aware readiness; no connection details or tenant payload |
-| HealthCheckController.Check | `GET /api/health` | Backward-compatible readiness response; no tenant payload |
+| `AuthController.Login` | `POST /api/auth/login` | IP rate limit; password verification; MFA challenge if enabled; session creation |
+| `AuthController.RefreshToken` | `POST /api/auth/refresh-token` | IP rate limit; refresh-token digest and rotation/replay checks |
+| `AuthController.ForgotPassword` | `POST /api/auth/forgot-password` | IP rate limit; generic account-existence response |
+| `AuthController.ResetPassword` | `POST /api/auth/reset-password` | IP rate limit; single-use, expiring token |
+| `AuthController.Register` | `POST /api/auth/register` | IP rate limit; invitation token and email binding; no self-service company creation |
+| `BillingWebhooksController.ReceiveWebhook` | `POST /api/billing/webhooks` | Constant-time HMAC-SHA256 `X-TaskTune-Webhook-Signature` check (`Billing:WebhookSecret`) and `BillingWebhookEvents` replay deduplication |
+| `OnboardingController.CreateWorkspace` | `POST /api/onboarding/workspaces` | IP rate limit (`auth` policy); creates tenant workspace, starter trial subscription, default org units, and verified BCrypt owner session |
+| `HealthCheckController.Live` | `GET /api/health/live` | Liveness only; no dependency call or tenant data |
+| `HealthCheckController.Ready` | `GET /api/health/ready` | Dependency-aware readiness; no connection details or tenant payload |
+| `HealthCheckController.Check` | `GET /api/health` | Backward-compatible readiness response; no tenant payload |
 
-Logout and device-session listing/revocation require authentication. No controller is intended to inherit anonymous access.
+---
 
-## Route-to-resource authorization matrix
+## 2. Complete Controller-to-Resource Authorization Matrix (42 Controllers)
 
-| Area / action | Route | Required access | Resource / row boundary |
-|---|---|---|---|
-| NotificationsController.GetNotifications | `GET /api/notifications` | Authenticated session | Only rows where `Notification.UserId` equals the subject in the validated JWT/session |
-| NotificationsController.MarkRead | `PUT /api/notifications/{id}/mark-read` | Authenticated session | Notification must belong to the current user; foreign-user IDs return Not Found |
-| NotificationsController.MarkAllRead | `POST /api/notifications/mark-all-read` | Authenticated session | Bulk update predicate includes current user ID; never tenant-wide |
-| NotificationsController.DeleteNotification | `DELETE /api/notifications/{id}` | Authenticated session | Notification must belong to the current user; foreign-user IDs return Not Found |
-| CommunicationsController.GetOutboxMetrics | `GET /api/communications/outbox/metrics` | CEO/Admin | Current tenant only; content-free status and queue-age aggregates |
-| CommunicationsController.GetDeadLetterOutbox | `GET /api/communications/outbox/dead-letter` | CEO/Admin | Current tenant only; dead-letter rows only |
-| CommunicationsController.ReplayDeadLetter | `POST /api/communications/outbox/{id}/replay` | CEO/Admin | Current tenant; approved parent, DeadLetter state, explicit provider non-acceptance attestation and reason |
+All controllers inherit `BaseApiController` and are protected by `TenantMembershipMiddleware` (which validates active user + active tenant membership on every authenticated request).
 
-## Tenant usage summary route
+### 2.1 Core Workspace & Identity
+| Controller | Base Route | Class/Action Auth | Tenant & Row Boundary | Field / Redaction Notes |
+|---|---|---|---|---|
+| `AuthController` | `api/[controller]` | `[Authorize]` (except 5 `[AllowAnonymous]` above) | Logout & device sessions scoped to `CurrentUserId` | Never returns `PasswordHash` or raw refresh tokens |
+| `CompaniesController` | `api/[controller]` | `[Authorize]` (`CEO,Admin` for mutations) | Scoped to `CurrentCompanyId` via EF filter | Strips AI secret keys via `AIConfigurationStore.SanitizeCompanySettingsJson` |
+| `UsersController` | `api/[controller]` | `[Authorize]` (`Admin,CEO,HR` for mutations) | Scoped to `CurrentCompanyId`; seat cap locked in `TenantSeatCapacityService` | Excludes `PasswordHash`, `SecurityStamp`, tokens |
+| `DepartmentsController` | `api/[controller]` | `[Authorize]` (`Admin,CEO,HR` for mutations) | Scoped to `CurrentCompanyId` via EF filter | Standard org fields |
+| `PositionsController` | `api/[controller]` | `[Authorize]` (`Admin,CEO,HR` for mutations) | Scoped to `CurrentCompanyId` via EF filter | Standard org fields |
+| `OrgChartController` | `api/org-chart` | `[Authorize]` | Scoped to `CurrentCompanyId` via EF filter | Excludes sensitive HR/payroll/auth fields |
+| `SettingsController` | `api/settings` | `[Authorize]` | User settings scoped to `CurrentUserId` & `CurrentCompanyId` | No cross-user settings mutation |
+| `RolePermissionsController` | `api/role-permissions` | `[Authorize]` (`Admin,CEO` for mutations) | Scoped to `CurrentCompanyId` | Explicit deny overrides privileged shortcuts |
+| `UserPermissionsController` | `api/user-permissions` | `[Authorize(Roles = "Admin,CEO")]` | Scoped to `CurrentCompanyId`; `UserPermissionOverrides` | Prevents cross-tenant user override |
 
-| Controller action | Route | Required access | Data and tenant boundary |
-|---|---|---|---|
-| TenantUsageController.GetCurrentMonth | `GET /api/tenant/usage?year=&month=` | Authenticated session | Uses ITenantContext derived from validated JWT; does not accept CompanyId; reports current or selected UTC month |
+### 2.2 Projects, Tasks, Attachments & Search
+| Controller | Base Route | Class/Action Auth | Tenant & Row Boundary | Field / Redaction Notes |
+|---|---|---|---|---|
+| `ProjectsController` | `api/[controller]` | `[Authorize]` | Scoped to `CurrentCompanyId`; role/membership checks | Standard project metadata |
+| `TasksController` | `api/[controller]` | `[Authorize]` | `ITaskService.CanAccessTaskAsync(taskId, userId)` + EF filter | Rejects cross-tenant & unassigned employee access |
+| `SubtasksController` | `api/tasks/{taskId:int}/subtasks` | `[Authorize]` | Parent `taskId` verified via `CanAccessTaskAsync` | Inherits task tenant boundary |
+| `CommentsController` | `api/tasks/{taskId:int}/comments` | `[Authorize]` | Parent `taskId` verified via `CanAccessTaskAsync` | Inherits task tenant boundary |
+| `TaskDependenciesController` | `api/tasks/{taskId:int}/dependencies` | `[Authorize]` (`Supervisor,Manager,CEO,Admin` for mutations) | Same-tenant task access + acyclic DAG check | Rejects cross-tenant dependency links |
+| `AttachmentsController` | `api/tasks/{taskId:int}/attachments` | `[Authorize]` | `CanAccessTaskAsync` + `TaskAttachments` EF filter + `TenantStorageCapacityService` (`SERIALIZABLE` lock) | Path traversal blocked (`..`, rooted paths rejected); `X-Content-Type-Options: nosniff` |
+| `BugsController` | `api/[controller]` | `[Authorize]` | Scoped to `CurrentCompanyId` via `Task`/`Project` EF filter | Standard bug tracking fields |
+| `EvaluationsController` | `api/[controller]` | `[Authorize]` | Scoped to `CurrentCompanyId` via EF filter | Role-gated manager/HR evaluations |
+| `ReportsController` | `api/[controller]` | `[Authorize]` | Scoped to `CurrentCompanyId`; role/page permission checks | Grounded on tenant telemetry only |
+| `SearchController` | `api/[controller]` | `[Authorize]` | Every search query runs under `TaskTuneDbContext` tenant filter | Never leaks cross-tenant search hits |
+| `DashboardsController` | `api/[controller]` | `[Authorize]` | Aggregations scoped to `CurrentCompanyId` | No cross-tenant counts |
+| `NotificationsController` | `api/[controller]` | `[Authorize]` | Filtered to `Notification.UserId == CurrentUserId` | Foreign-user IDs return `404` |
+| `AuditLogsController` | `api/audit-logs` | `[Authorize]` (`CEO,Admin`) | Scoped to `CurrentCompanyId` | Redacts secret values |
 
-## Tenant entitlement summary route
+### 2.3 HR, Workforce, Attendance & Payroll
+| Controller | Base Route | Class/Action Auth | Tenant & Row Boundary | Field / Redaction Notes |
+|---|---|---|---|---|
+| `ReportingLinesController` | `api/reporting-lines` | `[Authorize]` | Scoped to `CurrentCompanyId`; employee/manager must belong to same tenant | Org reporting hierarchy only |
+| `LeaveController` | `api/leave` | `[Authorize]` | Scoped to `CurrentCompanyId`; self-service vs approver/HR checks | Balance/request ownership enforced |
+| `AttendanceController` | `api/attendance` | `[Authorize]` | Scoped to `CurrentCompanyId`; employee vs manager/HR scope | UTC timestamps + company timezone |
+| `WorkShiftsController` | `api/attendance` | `[Authorize]` (`HR,CEO,Admin` for mutations) | Scoped to `CurrentCompanyId` | Shift schedules |
+| `HRWorkforceController` | `api/hr-workforce` | `[Authorize]` | Scoped to `CurrentCompanyId` + `hr.workforce` feature entitlement | Applicants, onboarding, goals, expenses, assets, benefits |
+| `PayrollController` | `api/payroll` | `[Authorize]` | Scoped to `CurrentCompanyId` + `hr.payroll` feature entitlement; maker-checker approval | Sensitive salary/deduction fields restricted to HR/CEO/Admin & own payslips |
 
-| Controller action | Route | Required access | Data and tenant boundary |
-|---|---|---|---|
-| TenantEntitlementsController.GetMyEntitlements | `GET /api/tenant/entitlements` | Authenticated session | Tenant ID is read from the validated JWT; returns plan status, capacities and feature flags visible only within the current tenant context |
+### 2.4 AI, Knowledge Base (RAG), Communications & Security
+| Controller | Base Route | Class/Action Auth | Tenant & Row Boundary | Field / Redaction Notes |
+|---|---|---|---|---|
+| `AIConfigController` | `api/ai` | `[Authorize]` (`CEO,Admin` for mutations) | Scoped to `CurrentCompanyId`; BYOK keys encrypted via `AISecrets:EncryptionKey` | Never returns plaintext API keys; masked previews only |
+| `ChatbotController` | `api/chatbot` | `[Authorize]` | Scoped to `CurrentCompanyId` & `CurrentUserId`; atomic quota reservation before agent call | `Companies.AiSuspended` blocks execution |
+| `KnowledgeBaseController` | `api/knowledge` | `[Authorize]` | Scoped to `CurrentCompanyId` + `KnowledgeCollectionAccess` ACLs | Qdrant queries & SQL chunk lookups filter by `CompanyId` + authorized `CollectionId`s |
+| `CommunicationsController` | `api/communications` | `[Authorize]` (`CEO,Admin` for outbox ops) | Scoped to `CurrentCompanyId`; requester cannot self-approve | Outbox metrics are content-free |
+| `SecurityCenterController` | `api/security` | `[Authorize]` (`Admin,CEO` for tenant security ops; self for MFA/sessions) | Scoped to `CurrentCompanyId` / `CurrentUserId` | Never exposes TOTP secrets or recovery-code hashes |
 
-## Platform plan and subscription routes
+### 2.5 SaaS Billing, Onboarding, Usage & Export
+| Controller | Base Route | Class/Action Auth | Tenant & Row Boundary | Field / Redaction Notes |
+|---|---|---|---|---|
+| `BillingController` | `api/billing` | `[Authorize]` (`CEO,Admin` for mutations) | Scoped to `CurrentCompanyId` | Invoices, checkout sessions, customer IDs |
+| `OnboardingController` | `api/onboarding` | `[Authorize]` (`CreateWorkspace` anonymous) | Scoped to `CurrentCompanyId` (`CEO,Admin` for PUT) | Checklist state |
+| `TenantEntitlementsController` | `api/tenant/entitlements` | `[Authorize]` | `CompanyId` from validated JWT only | Plan & feature flags |
+| `TenantUsageController` | `api/tenant/usage` | `[Authorize]` | `CompanyId` from validated JWT only | Monthly usage counts |
+| `TenantExportController` | `api/tenant-export` | `[Authorize(Roles = "CEO,Admin")]` | Scoped to `CurrentCompanyId` | Explicitly excludes `PasswordHash`, `RefreshToken`, and decrypts/strips AI secrets |
 
-| Controller action | Route | Required access | Data and safety boundary |
-|---|---|---|---|
-| PlatformPlansController.GetPlans | `GET /api/platform/plans` | PlatformAdmin claim | Global plan catalogue and feature switches |
-| PlatformPlansController.CreatePlan | `POST /api/platform/plans` | PlatformAdmin claim | Validated plan fields; create audit log |
-| PlatformPlansController.SetFeature | `PUT /api/platform/plans/{id}/features/{featureCode}` | PlatformAdmin claim | Explicit feature switch and non-negative limit; audit log |
-| PlatformSubscriptionsController.GetTenantSubscription | `GET /api/platform/subscriptions/tenants/{companyId}` | PlatformAdmin claim | One tenant subscription and latest 100 assignment events |
-| PlatformSubscriptionsController.AssignTenantSubscription | `PUT /api/platform/subscriptions/tenants/{companyId}` | PlatformAdmin claim | Active plan, supported status and period, mandatory reason, transactional event history |
+### 2.6 Platform Administration (`PlatformAdmin` Policy)
+| Controller | Base Route | Class/Action Auth | Tenant & Row Boundary | Field / Redaction Notes |
+|---|---|---|---|---|
+| `PlatformTenantsController` | `api/platform/tenants` | `[Authorize(Policy = "PlatformAdmin")]` | Cross-tenant inventory & lifecycle ops; logged to `PlatformAuditLogs` | Returns identifiers, names, status, counts — not tenant business payloads |
+| `PlatformPlansController` | `api/platform/plans` | `[Authorize(Policy = "PlatformAdmin")]` | Global plan catalogue & feature switches | Audited |
+| `PlatformSubscriptionsController` | `api/platform/subscriptions` | `[Authorize(Policy = "PlatformAdmin")]` | Target `companyId` subscription & events | Audited with mandatory reason |
+| `PlatformAuditLogsController` | `api/platform/audit-logs` | `[Authorize(Policy = "PlatformAdmin")]` | Platform operator audit ledger | Cross-tenant operator actions |
 
-## Platform tenant lifecycle routes
+---
 
-| Controller action | Route | Required access | Resource / audit boundary |
-|---|---|---|---|
-| PlatformTenantsController.GetTenants | `GET /api/platform/tenants` | PlatformAdmin claim | Cross-tenant inventory; returns only identifiers, names, status and user counts |
-| PlatformTenantsController.GetTenant | `GET /api/platform/tenants/{id}` | PlatformAdmin claim | One tenant summary plus last 100 lifecycle events |
-| PlatformTenantsController.SuspendTenant | `POST /api/platform/tenants/{id}/suspend` | PlatformAdmin claim | Active → Suspended; reason required; immutable lifecycle event + PlatformAuditLog |
-| PlatformTenantsController.ReactivateTenant | `POST /api/platform/tenants/{id}/reactivate` | PlatformAdmin claim | Suspended → Active; reason required; immutable lifecycle event + PlatformAuditLog |
-| PlatformTenantsController.CreateTenant | `POST /api/platform/tenants` | PlatformAdmin claim | Provisions tenant, initial CEO, org units, subscription, and PlatformAuditLog |
-| PlatformTenantsController.SetAiAccess | `POST /api/platform/tenants/{id}/ai-access` | PlatformAdmin claim | Toggles `Companies.AiSuspended` with reason and PlatformAuditLog |
-| PlatformAuditLogsController.GetLogs | `GET /api/platform/audit-logs` | PlatformAdmin claim | Cross-tenant platform operator audit ledger |
-| BillingController.* | `/api/billing/*` | Authenticated (`CEO,Admin` for mutations) | Current tenant plan catalog, usage meters, sandbox/Stripe checkout sessions, customer details, invoices |
-| OnboardingController.GetState/UpdateState | `GET/PUT /api/onboarding/state` | Authenticated (`CEO,Admin` for PUT) | Current tenant onboarding checklist progress |
-| TenantExportController.* | `/api/tenant-export/*` | CEO/Admin | Current tenant ZIP archive export (redacts password/secret hashes) + `TenantDataExportRequests` audit |
-| TaskDependenciesController.* | `/api/tasks/{taskId}/dependencies` | Authenticated (`Supervisor,Manager,CEO,Admin` for mutations) | Same-tenant task access verified + acyclic DAG check |
+## 3. `IgnoreQueryFilters()` and Raw SQL Audit
 
-## Controller policy layers
+Every `IgnoreQueryFilters()` and `FromSqlInterpolated` call in `TaskTune.API` and `TaskTune.Infrastructure` has been inventoried:
 
-- Every routed action must have effective `[Authorize]` metadata on its controller or method, unless it is on the explicit anonymous allowlist above. `ControllerAuthorizationMetadataTests` enforces this against the compiled API assembly.
-- Role-specific restrictions are layered on top of authentication. Examples include Admin-only diagnostics, CEO/Admin company administration and permission management, and HR/CEO/Admin user and communications administration.
-- Dynamic page permissions are evaluated by `BaseApiController.HasPageAccessAsync`. Explicit tenant-role denies override privileged-role shortcuts.
-- Tenant membership is revalidated by `TenantMembershipMiddleware` on authenticated requests before controller execution.
-- Service and resource checks remain mandatory; an authorized role or visible UI control does not replace task/object/record-level authorization.
-
-## Tenant-owned persistence boundary
-
-The following model types are required to have EF Core global query filters: Company, User, Department, Position, Project, RolePermission, Report, CommunicationLog, CommunicationApproval, CommunicationOutbox, Task, Subtask, TaskComment, TaskAccessControl, TaskDependency, TaskProgress, TaskAttachment, Evaluation, Bug, Notification, AuditLog, AIActionsLog, ChatThread, ChatMessage, UserSetting, UserSession and AccountSecurityToken.
-
-`TenantQueryFilterMetadataTests` fails if any listed type is absent from the EF model or loses its filter. `SqlServerTenantIsolationTests` additionally forces SQL Server to translate the relationship-owned filters; these checks do not replace end-to-end attempts to access another tenant's records through every route, export, agent tool, background job, cache or storage path.
-
-## Deliberate boundaries and remaining review
-
-- Cross-tenant identity lookup (for installation-wide email uniqueness and token/invitation verification) must return only the minimum result needed and must never expose the other tenant's record.
-- Outbox claims and lease-state transitions use narrowly scoped SQL Server queue operations. They must validate status, lease ownership and idempotency key; the worker is disabled by default.
-- The attachment-migration utility is an offline operator tool with an explicit dry-run default, application lock, fixed legacy path grammar, digest checks and compare-and-set metadata updates. It is not an HTTP endpoint.
-- Direct controller regression tests now cover notification listing and single-row mutation ownership, including negative attempts against another user in the same tenant. Metadata tests pin CEO/Admin access to outbox metrics, dead-letter listing and replay. This is a testable authorization slice, not the complete application matrix.
-
-The exhaustive endpoint-to-entity-to-action matrix is still outstanding, especially for raw SQL, exports, queued work, caches, webhooks, agent tools and field-level data classifications. Independent adversarial testing remains a release gate.
-
-
-## Seat reservation authorization boundary
-
-| Action | Required access | Capacity / row boundary |
+| Component | Purpose | Justification & Tenant Guard |
 |---|---|---|
-| UsersController.CreateUser | Admin in current tenant | Active users + pending invitations; checks the current subscription seat cap while holding its row lock through user insert |
-| UsersController.CreateInvitation | Admin/CEO/HR in current tenant, plus existing role restrictions | Active users + pending invitations; old invite for the same email is consumed and new reservation is inserted under the same locked transaction |
-| AccountSecurityWorkflowService.CompleteInvitation | Anonymous invitation token, email-bound and single-use | Converts one pending invitation reservation into one active user atomically; must not reserve a second seat |
+| `AuthService` | Login, refresh-token rotation, session revocation | Pre-auth lookup by email/token digest; verifies `Company.Status` & `User.IsActive` |
+| `AccountSecurityWorkflowService` | Registration uniqueness, invitation/password-reset token completion | Email uniqueness across installation; token-bound single-use; checks `Company` active |
+| `TenantMembershipMiddleware` | Revalidate active tenant & user on every authenticated request | Queries `Companies.IgnoreQueryFilters()` by JWT `CompanyId` claim |
+| `BillingWebhooksController` | Match incoming webhook `SessionId`/`SubscriptionId` | Explicit `SessionId`/`ExternalSubscriptionId` predicate; verified by HMAC signature |
+| `OnboardingController` | Global email uniqueness check during workspace creation | Boolean `AnyAsync(u => u.Email == ...)` only; returns no foreign tenant data |
+| `UsersController` | Global email uniqueness check during user creation | Boolean `AnyAsync(u => u.Email == ...)` only; returns no foreign tenant data |
+| `SecurityCenterController` | User session listing & family revocation | Explicit `UserId == currentUserId && CompanyId == currentCompanyId` predicate |
+| `CommunicationOutboxWorker` | Background lease-claim & delivery (`FromSqlInterpolated`) | System worker; claims rows by lease/status, updates by `OutboxId` |
+| `TenantAiQuotaReservationService` | Atomic quota reservation (`FromSqlInterpolated` `WITH (UPDLOCK, HOLDLOCK)`) | Explicit `WHERE CompanyId = {companyId}` |
+| `TenantSeatCapacityService` | Atomic seat-cap lock (`FromSqlInterpolated` `WITH (UPDLOCK, HOLDLOCK)`) | Explicit `WHERE CompanyId = {companyId}` |
+| `TenantStorageCapacityService` | Atomic storage-cap lock (`FromSqlInterpolated` `WITH (UPDLOCK, HOLDLOCK)`) | Explicit `WHERE CompanyId = {companyId}` |
+| `TenantLifecycleService` / `TenantSubscriptionAdministrationService` / `TenantUsageMeterService` | PlatformAdmin operations & metering | Protected by `PlatformAdmin` policy or explicit `companyId` parameter |
+| `PlatformTenantsController` / `PlatformSubscriptionsController` | PlatformAdmin cross-tenant management | Protected by `[Authorize(Policy = "PlatformAdmin")]` |
 
+---
 
+## 4. Python Agent Services (`tasktune-agents`)
 
-## Attachment storage quota
+All 5 FastAPI services enforce `add_agent_security(app)` (`agent_security.py`):
+- Public routes: `GET /health` and `GET /api/health` only.
+- Protected routes (`POST /api/chat`, `POST /api/extract-pdf`, `POST /api/guidance`, `POST /api/ai/progress-tracking`, `POST /api/report/generate`, `POST /api/email/recommendation`): require `X-TaskTune-Service-Key` (constant-time comparison, minimum 32 bytes; fails closed with `503` if unconfigured or `401` if invalid).
+- Grounding: agents receive pre-authorized tenant context from `TaskTune.API` only; no agent queries SQL Server directly.
 
-- AttachmentsController.UploadAttachment: authenticated user with task access; current JWT tenant must match the task's tenant; storage capacity is checked against the current tenant subscription while holding a SERIALIZABLE transaction and subscription-row lock.
-- The upload is staged privately, checked using actual bytes, and only moved to its final private key with attachment metadata inserted inside the transaction. Plan-cap failure returns Conflict without creating an attachment record.
+---
 
+## 5. Automated Enforcement
 
-## Platform usage reporting
-
-| Controller action | Route | Required access | Data and boundary |
-|---|---|---|---|
-| PlatformTenantsController.GetTenantUsage | `GET /api/platform/tenants/{companyId}/usage?year=&month=` | PlatformAdmin claim | Aggregates active users, invitations, task attachments, AI actions and recorded provider token events using explicit company predicates. |
-
-
-| CommunicationsController.GenerateRecommendation | `POST /api/communications/recommendation` | HR/CEO/Admin in current tenant | Email agent provider-reported token usage is recorded as `email_assistant` alongside the AI action log |
+- `ControllerAuthorizationMetadataTests`: enforces `[Authorize]` on all routed actions outside the explicit anonymous allowlist.
+- `TenantQueryFilterMetadataTests`: enforces EF Core global query filters on all tenant-owned entity types.
+- `SqlServerTenantIsolationTests`: executes EF tenant filters against real SQL Server (`MSSQL$SQLEXPRESS` in dev, SQL Server 2022 in CI).
+- `CrossTenantAdversarialTests`: adversarial SQL Server + service-layer tests verifying cross-tenant denial, fail-closed missing tenant context, suspended tenant/user blocking, and AI secret redaction.

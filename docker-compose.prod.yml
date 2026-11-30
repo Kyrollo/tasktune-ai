@@ -26,6 +26,7 @@ services:
       AgentServices__EmailAgentUrl: http://agent-email:8005
       VectorStore__Provider: Qdrant
       VectorStore__QdrantUrl: http://qdrant:6333
+      Redis__ConnectionString: redis:6379
       CloudflareR2__Endpoint: ${R2_ENDPOINT:-}
       CloudflareR2__Bucket: ${R2_BUCKET:-tasktune-knowledge}
       CloudflareR2__AccessKeyId: ${R2_ACCESS_KEY_ID:-}
@@ -34,7 +35,7 @@ services:
       Cloudflare__ApiToken: ${CLOUDFLARE_API_TOKEN:-}
       Cors__AllowedOrigins__0: ${PUBLIC_WEB_ORIGIN:-https://app.tasktune.ai}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/api/health/live || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3

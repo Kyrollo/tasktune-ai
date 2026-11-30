@@ -1,14 +1,21 @@
-# ── LangGraph / LangChain ───────────────────────────────────────
+# ── agent3_progress_tracking — standalone requirements ──────────────────────
+# For independent container builds of agent3 only.
+# Version floors must stay in sync with the root requirements.txt.
+# Install with constraints: pip install -r requirements.txt -c ../constraints.txt
+
+# ── LangGraph / LangChain ───────────────────────────────────────────────────
 langgraph>=0.4.0
 langchain-core>=0.3.0
 langchain-groq>=0.1.0
+langchain-openai>=0.2.0
 
-# ── Data validation ─────────────────────────────────────────────
+# ── Data validation ─────────────────────────────────────────────────────────
 pydantic>=2.0.0
+pydantic-settings>=2.0.0
 
-# ── Environment ─────────────────────────────────────────────────
+# ── Environment ─────────────────────────────────────────────────────────────
 python-dotenv>=1.0.0
 
-# ── API server ──────────────────────────────────────────────────
+# ── API server ──────────────────────────────────────────────────────────────
 fastapi>=0.115.0
 uvicorn[standard]>=0.34.0

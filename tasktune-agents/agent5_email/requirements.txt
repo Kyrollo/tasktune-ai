@@ -1,7 +1,26 @@
-streamlit>=1.35.0
-langchain>=0.2.0
-langchain-core>=0.2.0
-langchain-groq>=0.1.6
-langgraph>=0.1.0
+# ── agent5_email — standalone requirements ───────────────────────────────────
+# For independent container builds of agent5 only.
+# Version floors must stay in sync with the root requirements.txt.
+# Install with constraints: pip install -r requirements.txt -c ../constraints.txt
+#
+# Note: streamlit is NOT included — it was only used in historical demo scripts,
+# not in the production FastAPI server (agent5_email/server.py).
+
+# ── LangGraph / LangChain ───────────────────────────────────────────────────
+langgraph>=0.4.0
+langchain-core>=0.3.0
+langchain-groq>=0.1.0
+
+# ── Data validation ─────────────────────────────────────────────────────────
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+
+# ── Environment ─────────────────────────────────────────────────────────────
 python-dotenv>=1.0.0
+
+# ── API server ──────────────────────────────────────────────────────────────
+fastapi>=0.115.0
+uvicorn[standard]>=0.34.0
+
+# ── IMAP email fetch ─────────────────────────────────────────────────────────
 imap-tools>=1.5.0

@@ -1,9 +1,10 @@
 # TaskTune AI — Engineering Rules & Continuity Contract
 
 ## Canonical Branches & Workflow
-- Canonical integration baseline: `main-reindex` (active SaaS feature work lands via reviewed PRs from scoped feature branches such as `feat/full-saas-implementation`).
-- **Do NOT merge divergent historical branches blindly** (`implementation/secure-saas-foundation`, PR `#1`, or `work/phase1..7` remain archived reference only; any useful HR/payroll module is ported intentionally into the canonical `TaskTune.API` + SQL migration schema).
-- Keep one vertical slice per PR, with tests added or updated alongside the change.
+- Canonical integration baseline: `main` (all SaaS feature work lands via reviewed PRs from `dev` or scoped feature branches such as `feat/*`).
+- **Development workflow:** branch from `main` into `dev` (or a named feature branch), implement changes, then open a PR from `dev` → `main`. All three CI quality-gate jobs must pass before merge.
+- **Branch protection on `main`:** direct pushes, force-pushes and branch deletion are blocked. PRs require passing CI status checks and at least one approved review.
+- **Do NOT merge divergent historical branches blindly** (`main-reindex`, `implementation/secure-saas-foundation`, PR `#1`, or `work/phase1..7` remain archived reference only; any useful code is ported intentionally).
 
 ## Architecture Boundaries
 - **API & Domain**: `tasktune-backend/TaskTuneAPI/` (`TaskTune.API`, `TaskTune.Application`, `TaskTune.Infrastructure`, `TaskTune.AttachmentMigration`, `TaskTune.Tests`) targeting `.NET 10`.
