@@ -271,10 +271,20 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
-app.UseForwardedHeaders(new ForwardedHeadersOptions
+var forwardedHeadersOptions = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-});
+};
+var trustedProxies = builder.Configuration.GetSection("Security:TrustedProxies").Get<string[]>();
+if (trustedProxies is { Length: > 0 })
+{
+    foreach (var proxyIp in trustedProxies)
+    {
+        if (System.Net.IPAddress.TryParse(proxyIp?.Trim(), out var parsedIp))
+            forwardedHeadersOptions.KnownProxies.Add(parsedIp);
+    }
+}
+app.UseForwardedHeaders(forwardedHeadersOptions);
 app.UseMiddleware<GlobalExceptionHandler>();
 if (!app.Environment.IsDevelopment())
 {
