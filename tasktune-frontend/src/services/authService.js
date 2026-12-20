@@ -1,15 +1,16 @@
 import api from './api';
 
 export const authService = {
-  login: (email, password, mfa = null) =>
+  login: (email, password, mfa = null, rememberMe = true) =>
     api.post('/auth/login', {
       email,
       password,
+      rememberMe: Boolean(rememberMe),
       ...(mfa?.totpCode ? { totpCode: mfa.totpCode } : {}),
       ...(mfa?.recoveryCode ? { recoveryCode: mfa.recoveryCode } : {}),
     }),
   logout: () => api.post('/auth/logout'),
-  refreshToken: (refreshToken) => api.post('/auth/refresh-token', { refreshToken }),
+  refreshToken: () => api.post('/auth/refresh-token', {}),
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (token, password, confirmPassword) => api.post('/auth/reset-password', { token, password, confirmPassword }),
   getSessions: () => api.get('/auth/sessions'),

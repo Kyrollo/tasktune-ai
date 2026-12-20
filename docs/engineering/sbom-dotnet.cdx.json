@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:9b1961d7-d97d-47f9-a84a-55c1b609ea23",
+  "serialNumber": "urn:uuid:2bc420b2-35d3-4830-9509-d8a2bf9875f3",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-20T16:30:36+00:00",
+    "timestamp": "2026-12-20T17:11:43+00:00",
     "tools": {
       "components": [
         {
@@ -26,7 +26,7 @@
       },
       {
         "name": "tasktune:candidate-source-snapshot-sha256",
-        "value": "86a91a18e21c8fae80cb70884974ce44a47f20668b8a7e73d01be92708b18462"
+        "value": "1561d349199a137d80e5b533ae1ef0473d5a320f5143e420bc1e204b6f5b6f57"
       }
     ]
   },

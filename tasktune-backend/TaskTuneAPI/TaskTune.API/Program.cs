@@ -168,15 +168,25 @@ builder.Services.AddHttpClient(AIProviderHttpHandlerFactory.HttpClientName)
         serviceProvider.GetRequiredService<IConfiguration>()));
 builder.Services.AddHostedService<CommunicationOutboxWorker>();
 
+var authRatePermitLimit = Math.Max(1, builder.Configuration.GetValue<int?>("RateLimits:AuthPermitLimit") ?? 8);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            code = "rate_limited",
+            message = "Too many requests. Please wait before retrying."
+        }, token);
+    };
     options.AddPolicy("auth", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 8,
+                PermitLimit = authRatePermitLimit,
                 Window = TimeSpan.FromMinutes(5),
                 QueueLimit = 0,
                 AutoReplenishment = true
@@ -247,9 +257,20 @@ var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").GetChi
     .Cast<string>()
     .ToArray();
 
-if (corsOrigins.Length == 0 && builder.Environment.IsDevelopment())
+if (builder.Environment.IsDevelopment())
 {
-    corsOrigins = ["http://localhost:5173", "http://localhost:5174", "http://localhost:3000"];
+    corsOrigins = corsOrigins
+        .Concat(
+        [
+            "http://localhost:5173",
+            "http://localhost:5174",
+            "http://localhost:3000",
+            "http://localhost:4173",
+            "http://127.0.0.1:4173",
+            "http://127.0.0.1:5173"
+        ])
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
 }
 else if (corsOrigins.Length == 0)
 {

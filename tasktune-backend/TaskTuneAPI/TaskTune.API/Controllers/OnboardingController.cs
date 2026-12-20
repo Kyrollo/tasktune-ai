@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using TaskTune.API.Support.Security;
 using TaskTune.Application.Interfaces;
 using TaskTune.Infrastructure.Models;
 
@@ -13,11 +14,19 @@ public sealed class OnboardingController : BaseApiController
 {
     private readonly TaskTuneDbContext _db;
     private readonly IAuthService _authService;
+    private readonly IConfiguration? _configuration;
+    private readonly IWebHostEnvironment? _environment;
 
-    public OnboardingController(TaskTuneDbContext db, IAuthService authService)
+    public OnboardingController(
+        TaskTuneDbContext db,
+        IAuthService authService,
+        IConfiguration? configuration = null,
+        IWebHostEnvironment? environment = null)
     {
         _db = db;
         _authService = authService;
+        _configuration = configuration;
+        _environment = environment;
     }
 
     [HttpGet("plans")]
@@ -219,6 +228,13 @@ public sealed class OnboardingController : BaseApiController
             ceoUser.UserId,
             Request.Headers.UserAgent.ToString(),
             HttpContext.Connection.RemoteIpAddress?.ToString());
+
+        if (session != null && _configuration != null)
+        {
+            var isDev = _environment?.IsDevelopment() ?? true;
+            RefreshTokenCookieHelper.AppendRefreshCookie(HttpContext, _configuration, session.RefreshToken, isDev, rememberMe: true);
+            session = RefreshTokenCookieHelper.RedactIfBrowserClient(session, HttpContext, _configuration);
+        }
 
         return StatusCode(StatusCodes.Status201Created, new
         {
