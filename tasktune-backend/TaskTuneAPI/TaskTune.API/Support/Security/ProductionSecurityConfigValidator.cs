@@ -47,5 +47,12 @@ public static class ProductionSecurityConfigValidator
                     "Security:TrustedProxies must configure at least one valid reverse-proxy IP outside Development.");
             }
         }
+
+        if (environment.IsProduction() &&
+            configuration.GetValue<bool>("Email:Smtp:AllowLoopbackPlaintextForTesting"))
+        {
+            throw new InvalidOperationException(
+                "Email:Smtp:AllowLoopbackPlaintextForTesting cannot be enabled in Production.");
+        }
     }
 }

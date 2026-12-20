@@ -31,6 +31,7 @@ public partial class TaskTuneDbContext : DbContext
     public virtual DbSet<CommunicationLog> CommunicationLogs { get; set; }
     public virtual DbSet<CommunicationApproval> CommunicationApprovals { get; set; }
     public virtual DbSet<CommunicationOutbox> CommunicationOutbox { get; set; }
+    public virtual DbSet<SystemEmailOutbox> SystemEmailOutbox { get; set; }
     public virtual DbSet<TenantLifecycleEvent> TenantLifecycleEvents { get; set; }
     public virtual DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
     public virtual DbSet<SubscriptionPlanFeature> SubscriptionPlanFeatures { get; set; }
@@ -285,6 +286,23 @@ public partial class TaskTuneDbContext : DbContext
                 .HasForeignKey(e => new { e.ApprovalId, e.CompanyId })
                 .HasPrincipalKey(e => new { e.ApprovalId, e.CompanyId })
                 .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<SystemEmailOutbox>(entity =>
+        {
+            entity.ToTable("SystemEmailOutbox");
+            entity.HasKey(e => e.EmailOutboxId);
+            entity.Property(e => e.EmailKind).IsRequired().HasMaxLength(40);
+            entity.Property(e => e.RecipientEmail).IsRequired().HasMaxLength(255);
+            entity.Property(e => e.Subject).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.IdempotencyKey).IsRequired().HasMaxLength(64).IsFixedLength();
+            entity.Property(e => e.LastError).HasMaxLength(2000);
+            entity.Property(e => e.RowVersion).IsRowVersion();
+            entity.HasIndex(e => new { e.Status, e.NextAttemptAt, e.LeaseExpiresAt });
+            entity.HasIndex(e => e.IdempotencyKey).IsUnique();
+            entity.HasIndex(e => new { e.CompanyId, e.Status, e.NextAttemptAt });
+            entity.HasOne(e => e.Company).WithMany().HasForeignKey(e => e.CompanyId).OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<Company>(entity =>
@@ -790,6 +808,8 @@ public partial class TaskTuneDbContext : DbContext
         modelBuilder.Entity<CommunicationOutbox>().HasQueryFilter(e =>
             TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault
             && e.Approval.CompanyId == TenantIdOrDefault);
+        modelBuilder.Entity<SystemEmailOutbox>().HasQueryFilter(e =>
+            TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);
         modelBuilder.Entity<Task>().HasQueryFilter(e => TenantIdOrDefault > 0
             && e.Project.CompanyId == TenantIdOrDefault
             && e.AssignedToNavigation.CompanyId == TenantIdOrDefault

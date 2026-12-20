@@ -35,10 +35,24 @@ public sealed class CommunicationOutboxWorker(
                 var db = scope.ServiceProvider.GetRequiredService<TaskTuneDbContext>();
                 var maxAttempts = Math.Clamp(
                     configuration.GetValue<int?>("Email:Outbox:MaxAttempts") ?? DefaultMaxAttempts, 1, 20);
+                var leaseSeconds = configuration.GetValue<int?>("Email:Outbox:LeaseSeconds") ?? DefaultLeaseSeconds;
                 await MoveExhaustedItemsToDeadLetterAsync(db, maxAttempts, stoppingToken);
+                await SystemEmailOutboxService.MoveExhaustedItemsToDeadLetterAsync(db, maxAttempts, stoppingToken);
+
+                var sender = scope.ServiceProvider.GetRequiredService<ITransactionalEmailSender>();
+                var systemItem = await SystemEmailOutboxService.TryClaimNextAsync(
+                    db, leaseSeconds, stoppingToken, maxAttempts);
+                if (systemItem != null)
+                {
+                    var sysResult = await SystemEmailOutboxService.ProcessAsync(
+                        db, sender, systemItem, maxAttempts, cancellationToken: stoppingToken);
+                    LogSystemDeliveryResult(sysResult, systemItem);
+                    continue;
+                }
+
                 var item = await TryClaimNextAsync(
                     db,
-                    configuration.GetValue<int?>("Email:Outbox:LeaseSeconds") ?? DefaultLeaseSeconds,
+                    leaseSeconds,
                     stoppingToken,
                     maxAttempts);
 
@@ -48,7 +62,6 @@ public sealed class CommunicationOutboxWorker(
                     continue;
                 }
 
-                var sender = scope.ServiceProvider.GetRequiredService<ITransactionalEmailSender>();
                 await DeliverAsync(db, sender, item, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -100,6 +113,9 @@ public sealed class CommunicationOutboxWorker(
         maxAttempts = Math.Clamp(maxAttempts, 1, 20);
         var leaseToken = Guid.NewGuid();
 
+        await using var claimTx = db.Database.CurrentTransaction == null
+            ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken)
+            : null;
         var claimed = await db.CommunicationOutbox
             .FromSqlInterpolated($"""
                 ;WITH next_row AS
@@ -134,6 +150,8 @@ public sealed class CommunicationOutboxWorker(
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
+        if (claimTx != null)
+            await claimTx.CommitAsync(cancellationToken);
         return claimed.SingleOrDefault();
     }
 
@@ -161,6 +179,30 @@ public sealed class CommunicationOutboxWorker(
                 break;
             case CommunicationDeliveryResult.LeaseLost:
                 logger.LogWarning("Communication outbox delivery skipped after lease loss. OutboxId: {OutboxId}", item.OutboxId);
+                break;
+        }
+    }
+
+    private void LogSystemDeliveryResult(CommunicationDeliveryResult result, SystemEmailOutbox item)
+    {
+        var recipientHash = EmailInputGuard.HashRecipientForLog(item.RecipientEmail);
+        switch (result)
+        {
+            case CommunicationDeliveryResult.Sent:
+                logger.LogInformation("System email outbox sent. EmailOutboxId: {EmailOutboxId}; Kind: {Kind}; RecipientHash: {RecipientHash}",
+                    item.EmailOutboxId, item.EmailKind, recipientHash);
+                break;
+            case CommunicationDeliveryResult.RetryScheduled:
+                logger.LogWarning("System email outbox scheduled for retry. EmailOutboxId: {EmailOutboxId}; Kind: {Kind}; Attempt: {Attempt}",
+                    item.EmailOutboxId, item.EmailKind, item.Attempts);
+                break;
+            case CommunicationDeliveryResult.DeadLettered:
+                logger.LogError("System email outbox moved to DeadLetter. EmailOutboxId: {EmailOutboxId}; Kind: {Kind}",
+                    item.EmailOutboxId, item.EmailKind);
+                break;
+            case CommunicationDeliveryResult.LeaseLost:
+                logger.LogWarning("System email outbox skipped after lease loss. EmailOutboxId: {EmailOutboxId}",
+                    item.EmailOutboxId);
                 break;
         }
     }

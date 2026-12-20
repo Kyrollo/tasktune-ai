@@ -18,6 +18,7 @@ public sealed class TenantQueryFilterMetadataTests
         typeof(CommunicationLog),
         typeof(CommunicationApproval),
         typeof(CommunicationOutbox),
+        typeof(SystemEmailOutbox),
         typeof(TaskTune.Infrastructure.Models.Task),
         typeof(Subtask),
         typeof(TaskComment),
