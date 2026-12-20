@@ -89,6 +89,46 @@ public sealed class PlatformTenantsControllerTests
         Assert.NotNull(suspendHost.Value);
     }
 
+    [Fact]
+    public async System.Threading.Tasks.Task ClosureSuspendsTenantRetainsCustomerRecordsAndWritesBothAuditLedgers()
+    {
+        var options = new DbContextOptionsBuilder<TaskTuneDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options;
+        await using var db = new TaskTuneDbContext(options, new FixedTenantContext(3));
+        var platform = CreateCompany(3, "Platform home");
+        platform.IsPlatformHost = true;
+        var customer = CreateCompany(31, "Closure retention customer");
+        var actor = CreateUser(15, platform, "platform@tasktune.test");
+        db.Companies.AddRange(platform, customer);
+        db.Users.Add(actor);
+        var project = new Project
+        {
+            CompanyId = customer.CompanyId, Company = customer, ProjectName = "Retained project",
+            ManagerId = actor.UserId, Status = 1, StartDate = new DateOnly(2026, 1, 1),
+            EndDate = new DateOnly(2026, 12, 31), CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
+        };
+        db.Projects.Add(project);
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, actor.UserId, platform.CompanyId);
+        var result = Assert.IsType<OkObjectResult>(await controller.SuspendTenant(
+            customer.CompanyId,
+            new TenantLifecycleReasonRequest { Reason = "Customer requested account closure; retain data pending approved retention schedule." },
+            CancellationToken.None));
+        Assert.NotNull(result.Value);
+
+        var stored = await db.Companies.IgnoreQueryFilters().SingleAsync(x => x.CompanyId == customer.CompanyId);
+        Assert.Equal("Suspended", stored.Status);
+        Assert.NotNull(stored.SuspendedAt);
+        Assert.Single(await db.Projects.IgnoreQueryFilters().Where(x => x.CompanyId == customer.CompanyId).ToListAsync());
+        var lifecycle = await db.TenantLifecycleEvents.IgnoreQueryFilters().SingleAsync(x => x.CompanyId == customer.CompanyId);
+        Assert.Equal("Suspended", lifecycle.Action);
+        Assert.Contains("retain data", lifecycle.Reason);
+        var platformAudit = await db.PlatformAuditLogs.IgnoreQueryFilters().SingleAsync(x => x.TargetCompanyId == customer.CompanyId);
+        Assert.Equal("TENANT_SUSPENDED", platformAudit.Action);
+        Assert.Contains("retention schedule", platformAudit.Reason);
+    }
+
     private static PlatformTenantsController CreateController(TaskTuneDbContext db, int actorId, int homeCompanyId)
     {
         var identity = new ClaimsIdentity(

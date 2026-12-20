@@ -189,7 +189,7 @@ public sealed class SqlServerTenantIsolationTests
             var claims = await System.Threading.Tasks.Task.WhenAll(
                 CommunicationOutboxWorker.TryClaimNextAsync(workerOne, 60),
                 CommunicationOutboxWorker.TryClaimNextAsync(workerTwo, 60));
-            var claim = Assert.Single(claims.Where(x => x != null));
+            var claim = Assert.Single(claims, x => x != null);
             Assert.Equal(outboxId, claim!.OutboxId);
             Assert.Equal("Processing", claim.Status);
             Assert.Equal(1, claim.Attempts);

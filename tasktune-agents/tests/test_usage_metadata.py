@@ -41,6 +41,28 @@ class UsageMetadataTests(unittest.TestCase):
             {"input_tokens": 30, "output_tokens": 12, "total_tokens": 42},
         )
 
+    def test_anthropic_missing_usage_stays_unreported(self):
+        from unittest.mock import MagicMock, patch
+        from langchain_core.messages import HumanMessage
+        from tasktune_shared.llm_factory import AnthropicMessagesChatModel
+
+        fake_resp = MagicMock()
+        fake_resp.json.return_value = {"content": [{"type": "text", "text": "Hello"}]}
+        fake_resp.raise_for_status.return_value = None
+
+        fake_client = MagicMock()
+        fake_client.__enter__.return_value = fake_client
+        fake_client.__exit__.return_value = None
+        fake_client.post.return_value = fake_resp
+
+        model = AnthropicMessagesChatModel(model="claude-test", api_key="sk-ant-test")
+        with patch("tasktune_shared.llm_factory.build_safe_httpx_client", return_value=fake_client):
+            result = model._generate([HumanMessage(content="Hi")])
+
+        msg = result.generations[0].message
+        self.assertIsNone(msg.usage_metadata)
+        self.assertIsNone(extract_token_usage(msg))
+
 
 if __name__ == "__main__":
     unittest.main()

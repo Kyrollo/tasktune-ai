@@ -45,6 +45,19 @@ public sealed class CommunicationApprovalWorkflowTests
         Assert.Equal(CommunicationApprovalResult.AlreadyReviewed,
             await service.ApproveAsync(approval.ApprovalId, 1, reviewer.UserId));
         Assert.Equal(2, await db.CommunicationOutbox.CountAsync());
+
+        var firstDelivery = outbox[0];
+        firstDelivery.Status = "Processing";
+        firstDelivery.Attempts = 1;
+        firstDelivery.LeaseToken = Guid.NewGuid();
+        firstDelivery.LeaseExpiresAt = DateTime.UtcNow.AddMinutes(3);
+        await db.SaveChangesAsync();
+        var sender = new RecordingEmailSender();
+        Assert.Equal(CommunicationDeliveryResult.Sent, await CommunicationOutboxDeliveryProcessor.ProcessAsync(
+            db, sender, firstDelivery, nowUtc: DateTime.UtcNow));
+        Assert.Equal("Sent", firstDelivery.Status);
+        Assert.Equal(new[] { firstDelivery.IdempotencyKey }, sender.MessageIds);
+        Assert.Equal(1, await db.CommunicationOutbox.CountAsync(x => x.Status == "Sent"));
     }
 
     [Fact]
@@ -139,6 +152,19 @@ public sealed class CommunicationApprovalWorkflowTests
         FirstName = "Test", LastName = "User", FullName = "Test User",
         Role = 5, IsActive = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
     };
+
+    private sealed class RecordingEmailSender : ITransactionalEmailSender
+    {
+        public List<string> MessageIds { get; } = [];
+        public System.Threading.Tasks.Task SendAsync(string recipient, string subject, string body, CancellationToken cancellationToken = default) =>
+            System.Threading.Tasks.Task.CompletedTask;
+        public System.Threading.Tasks.Task SendCommunicationAsync(string recipient, IReadOnlyCollection<string> ccEmails,
+            string subject, string body, string messageId, CancellationToken cancellationToken = default)
+        {
+            MessageIds.Add(messageId);
+            return System.Threading.Tasks.Task.CompletedTask;
+        }
+    }
 
     private sealed class FixedTenantContext(int? companyId) : ITenantContext
     {
