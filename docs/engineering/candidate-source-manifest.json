@@ -1,7 +1,7 @@
 {
   "algorithm": "sha256(sorted(path UTF-8 + NUL + raw file SHA-256 digest))",
-  "source_snapshot_sha256": "1561d349199a137d80e5b533ae1ef0473d5a320f5143e420bc1e204b6f5b6f57",
-  "source_file_count": 493,
+  "source_snapshot_sha256": "99006bec4a4123a6f88943b2c5dd1314b64bf2ab579dd6bfcbc1113349156620",
+  "source_file_count": 496,
   "excluded_prefixes": [
     "docs/",
     ".git/",
@@ -79,7 +79,7 @@
     },
     {
       "path": "docker-compose.prod.yml",
-      "sha256": "f5103cc2e2d86e5dda43486f4dabec20649f00eb464d16cdaebbeb92ccf89aa8"
+      "sha256": "036711bea1884ca665ec0e9331febe064ac6309fcbd3c33076fbc77a3287bab6"
     },
     {
       "path": "docker-compose.test.yml",
@@ -102,6 +102,10 @@
       "sha256": "9b4059fce82101ca4087e2e6616d4c9357bbc9badeb1113f288b6b81fcf935b8"
     },
     {
+      "path": "pytest.ini",
+      "sha256": "bda7a909340b6a797bc194a64092d27dfda893f358597e668567d0e903e23f6e"
+    },
+    {
       "path": "run.bat",
       "sha256": "7e87ee858b99a77d5b425230152fd4e187e6b5db9abd4bc3d3295568dfc47bc6"
     },
@@ -111,7 +115,7 @@
     },
     {
       "path": "scripts/build-route-authorization-coverage.py",
-      "sha256": "28d5e5faa864f6b88458b3cc752b56b1e6636a36c9a58ac8e762b5bc49c48d93"
+      "sha256": "22f4d276ea12eb51a46b7127833ccd5e010235bae3de1dd7a30aa6aaae14f6d5"
     },
     {
       "path": "scripts/check-licenses.py",
@@ -131,7 +135,7 @@
     },
     {
       "path": "scripts/run-isolated-e2e.ps1",
-      "sha256": "fc14d35f430f4c56fafe4c4128a307ba610f85bf9bf7a5ab4fba02ffe593ffa8"
+      "sha256": "82910d95aac9c5dca0fdde94957eb0c18603afd3e631fc96ac68d8f65abef482"
     },
     {
       "path": "scripts/tests/test_check_licenses.py",
@@ -195,7 +199,7 @@
     },
     {
       "path": "tasktune-agents/agent1_chatbot/nodes.py",
-      "sha256": "9045466d82ad6d964a7ddc92d0a51ae08b2a066fe641a889ac36606a2396b8b4"
+      "sha256": "35b82d5876c4b466cf7e617b11849fd05b456cf67061ff304db38eac63db85ed"
     },
     {
       "path": "tasktune-agents/agent1_chatbot/server.py",
@@ -335,7 +339,7 @@
     },
     {
       "path": "tasktune-agents/agent4_Report_Agent/config.py",
-      "sha256": "e4e70a0a0c54c27a234f1930b5946dddf5df5224001fa82d2b0e245a8bb03b5a"
+      "sha256": "e19e8b695e237d508a0da0b7e15ce832648275be39cfe462ffa734417382ef58"
     },
     {
       "path": "tasktune-agents/agent4_Report_Agent/models/__init__.py",
@@ -538,6 +542,10 @@
       "sha256": "1f39c17b30a58e8ea6137803c7e7e720c995b855ff838a81ba3709d6df352385"
     },
     {
+      "path": "tasktune-backend/Script Database/Migrations/20261220_024_billing_invoices_refunds_sequences.sql",
+      "sha256": "e101cf6cc572669ac1f81d83d7be3e4e6751d9487f465e293bc2430155e14087"
+    },
+    {
       "path": "tasktune-backend/Script Database/TaskTuneAI_Full.sql",
       "sha256": "7f5d4898a33c563d7798c0b519bf54940625b8d703136949fa48398dad8afa06"
     },
@@ -611,7 +619,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/AuthController.cs",
-      "sha256": "8322df97a2dc43d578d7fff0d3c29923bf92670214cee38321991d902b18be67"
+      "sha256": "cf45ed88fe3ae663a37717f8ea8c8344058b042364101ee4fa0c29637823ae16"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/BaseApiController.cs",
@@ -619,11 +627,11 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/BillingController.cs",
-      "sha256": "45a36f1711c4b45fd10e46e52f90dbba8576f73c1235212fd104048bd03668b8"
+      "sha256": "0735dfb85f92a6c82d736810eb89e9c934f7d6e1b1e21aa36dcb88cc3195217e"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/BillingWebhooksController.cs",
-      "sha256": "3cff38a571c8f36346d0638f31f6f084b6774e7f2addd55f2ba66074f5bfdb46"
+      "sha256": "be19b57ed314282705547bd13ef0c0f0cd5416d583e9f8846e68c10d334e5a49"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/BugsController.cs",
@@ -679,7 +687,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/OnboardingController.cs",
-      "sha256": "c185fe4f1a39cce4d2749b06d904b99a09242db574ff3210d80fc6de9d216c71"
+      "sha256": "16e1dd65f94e7004d599cd884eec0a34a8e789c2c173acc60603b5b2a1193507"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/OrgChartController.cs",
@@ -795,11 +803,11 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Middleware/ThreatGuardMiddleware.cs",
-      "sha256": "eab75243b38c852a037c4ccad4d4bafa7bd60d50b47f69dc16d538b721084080"
+      "sha256": "c6dc77225027da22f81f4b5c48f1838932d32ec7c41f37dd5a6bab8526b8869c"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Program.cs",
-      "sha256": "b0200240f30083863cf514243cac9f0e91b11a52662ffc8ad9180ebf8bee0d62"
+      "sha256": "bf6d6563cfd07daed19f09c9045803e04eedd61049c901bc9c89a8ba37c3bc72"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Properties/serviceDependencies.json",
@@ -839,11 +847,11 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Billing/BillingCheckoutAdapter.cs",
-      "sha256": "68172cf6b118738d65ecf26270654affa6efc6b58d325f78ce9d85b411017577"
+      "sha256": "5c462c7b96f9bbafc45697d624a75c6ff1219d22aa07b14b854531c185dc0ed6"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/BillingWebhookVerifier.cs",
-      "sha256": "805e961b9170be997654faceae7c4b46787172ef6d50e1c8133bb3f30ff36a4e"
+      "sha256": "1c5310e782a9562c543f3685f4e916cdf9d9af214fb9148deef7a4da70e5237a"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/CommunicationApprovalService.cs",
@@ -1203,7 +1211,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/SaaSModels.cs",
-      "sha256": "2b8668cfcee6461fef46647e91436bbf191fd9eb1599939529f2a2e6d4882cce"
+      "sha256": "69722641f7aecff724e333420360d2155a4bae68f494f2e53ce0113a857be7c1"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/SubscriptionPlan.cs",
@@ -1251,7 +1259,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TaskTuneDbContext.SaaS.cs",
-      "sha256": "f908c5a077b9fb4d1b11d14dc5b0d7724b707fa2e723680fbc8cf277c2340ca7"
+      "sha256": "7b6f8b6b7e72d88b5e865cda5e0ae42784934842be3ced9e9f3d1ad9186f201a"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TaskTuneDbContext.cs",
@@ -1263,7 +1271,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TenantSubscription.cs",
-      "sha256": "c52fd4c0c1e4f303918465376f60673fd4c7cac2af5d699c5c780a1b7af1e505"
+      "sha256": "e8256baedbf9b7fb882d1bbf1080e3fd7069e957eb41f15d9882f59d3ac8302c"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TenantSubscriptionEvent.cs",
@@ -1360,6 +1368,10 @@
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/BillingCheckoutAdapterTests.cs",
       "sha256": "53ee52c32f05962f1eeae4eba356c07b433057a343344faa0cddbd48508ab6f8"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/BillingGatewaySqlAndSandboxCardTests.cs",
+      "sha256": "7af41228483c439fce22b554b2c17a6414ac0ada659cc4c621c092fe3d6247ea"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/BillingWebhookVerificationTests.cs",
@@ -1527,7 +1539,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantQueryFilterMetadataTests.cs",
-      "sha256": "f278fb92f361055a21bc30bbce436fb627981ef4ffb138ebf1fcaf7f9467c7d4"
+      "sha256": "658df1fcd1376165031c256f9239caae73d809d2deaafde56e90a6842a37bf0e"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantStorageCapacityServiceTests.cs",
@@ -1551,7 +1563,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/Wave2SaaSAndSecurityTests.cs",
-      "sha256": "cd78774b997e73b460328f18edd9325ce1c8a445b1f4c1bc6876568666a6eb5f"
+      "sha256": "1c7ab6971650f19e46f5841555387874c13edf565529ca70df2f6cbd3fcb7b7b"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/Wave3RagAndSecurityTests.cs",
@@ -1667,7 +1679,7 @@
     },
     {
       "path": "tasktune-frontend/src/contexts/AuthContext.jsx",
-      "sha256": "9777931eda2831b1496c79e027792733674fc1869c7559d433c3477dcee2db90"
+      "sha256": "dc4c94020c6aad0a6868a3919a14e1426ac61d70d4446d935c0f655ca3cbb632"
     },
     {
       "path": "tasktune-frontend/src/contexts/ThemeContext.jsx",
@@ -1715,7 +1727,7 @@
     },
     {
       "path": "tasktune-frontend/src/pages/admin/UsageAndBilling.jsx",
-      "sha256": "4569fe0aac9d50a0f01822aaf8b94a5668aaf71d96f23f781418f5cfac007885"
+      "sha256": "a664051de4039992034365a3cce110a9aab30b40e00de78734778aa4eae5fba8"
     },
     {
       "path": "tasktune-frontend/src/pages/admin/UsersManagement.jsx",
@@ -1847,7 +1859,7 @@
     },
     {
       "path": "tasktune-frontend/src/services/billingService.js",
-      "sha256": "5625252b7695331f9289571b84e4a9bcf938c36cbb1568baa3a21998e3eb23d5"
+      "sha256": "d31fec82f1e00626e2688b2aed65421327df7bb7a351808d393f7c192c3452e0"
     },
     {
       "path": "tasktune-frontend/src/services/chatService.js",

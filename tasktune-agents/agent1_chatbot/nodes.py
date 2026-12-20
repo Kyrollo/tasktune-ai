@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -46,7 +46,7 @@ def generate_reply(state: ChatbotState) -> dict[str, Any]:
         for item in request.history[-10:]
     ]
     scope_snapshot = _build_scope_snapshot(request)
-    today = request.current_date or datetime.utcnow().strftime("%Y-%m-%d")
+    today = request.current_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     system_prompt = (
         "You are TaskTune AI Assistant, an enterprise workspace assistant.\n"

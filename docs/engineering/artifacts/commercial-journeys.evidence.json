@@ -1,10 +1,10 @@
 ﻿{
     "artifact":  "commercial-journeys.playwright.json",
-    "artifact_sha256":  "b702c81437f8516ff469939d3bc34613a23b44830f50ce5b64f9a94a30ee91bd",
-    "source_snapshot_sha256":  "1561d349199a137d80e5b533ae1ef0473d5a320f5143e420bc1e204b6f5b6f57",
-    "source_file_count":  493,
+    "artifact_sha256":  "0b8e7557bab560890e114f1751f070a81a53dedbbb4c4b820e4f16c8ef0b39d1",
+    "source_snapshot_sha256":  "99006bec4a4123a6f88943b2c5dd1314b64bf2ab579dd6bfcbc1113349156620",
+    "source_file_count":  496,
     "test_command":  "npx playwright test --reporter=list,json",
-    "database":  "TaskTuneE2E_7086b7913641",
+    "database":  "TaskTuneE2E_fde25fa011f3",
     "environment":  "local disposable SQL Server + synthetic tenant data; no external email",
-    "recorded_at_utc":  "2026-12-20T17:11:57.4038083Z"
+    "recorded_at_utc":  "2026-12-20T17:32:57.4579720Z"
 }
