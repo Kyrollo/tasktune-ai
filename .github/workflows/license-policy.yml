@@ -1,0 +1,48 @@
+name: License Policy Check
+
+on:
+  pull_request:
+    branches: [main, dev, develop]
+  push:
+    branches: [main, feat/production-remediation]
+
+permissions:
+  contents: read
+
+jobs:
+  license-policy:
+    name: Verify direct & transitive NuGet, npm & Python licenses
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore .NET solution (populate NuGet graph & cache)
+        run: dotnet restore tasktune-backend/TaskTuneAPI/TaskTune.slnx --locked-mode
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: tasktune-frontend/package-lock.json
+
+      - name: Install frontend lockfile dependencies
+        working-directory: tasktune-frontend
+        run: npm ci --ignore-scripts
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@8d9ed9ac5c53483de85588cdf95a591a75ab9f55 # v5.5.0
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies & run unified license policy check
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r tasktune-agents/requirements.txt
+          python scripts/check-licenses.py
