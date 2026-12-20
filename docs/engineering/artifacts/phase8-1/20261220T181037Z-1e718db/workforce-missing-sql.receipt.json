@@ -1,0 +1,28 @@
+{
+  "label": "workforce-missing-sql",
+  "command": [
+    "dotnet",
+    "test",
+    "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TaskTune.Tests.csproj",
+    "--configuration",
+    "Release",
+    "--no-build",
+    "--no-restore",
+    "--logger",
+    "trx;LogFileName=workforce-missing-sql.trx",
+    "--results-directory",
+    "E:\\TaskTune\\tasktune-ai-remediation\\docs\\engineering\\artifacts\\phase8-1\\20261220T181037Z-1e718db",
+    "--filter",
+    "FullyQualifiedName~WorkforceSqlMigrationIntegrationTests"
+  ],
+  "cwd": "E:\\TaskTune\\tasktune-ai-remediation",
+  "started_utc": "2026-12-20T18:12:39.305052+00:00",
+  "finished_utc": "2026-12-20T18:12:41.233887+00:00",
+  "duration_seconds": 1.922,
+  "exit_code": 1,
+  "expected_exit_code": 1,
+  "expectation_met": true,
+  "environment_policy": "OS/tool-path allowlist only; dotenv disabled; no inherited application/provider credentials; SQL enabled only for explicitly named runs",
+  "extra_environment_names": [],
+  "log": "workforce-missing-sql.log"
+}

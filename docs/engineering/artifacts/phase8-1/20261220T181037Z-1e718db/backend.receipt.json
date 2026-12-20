@@ -1,0 +1,28 @@
+{
+  "label": "backend",
+  "command": [
+    "dotnet",
+    "test",
+    "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TaskTune.Tests.csproj",
+    "--configuration",
+    "Release",
+    "--no-build",
+    "--no-restore",
+    "--logger",
+    "trx;LogFileName=backend.trx",
+    "--results-directory",
+    "E:\\TaskTune\\tasktune-ai-remediation\\docs\\engineering\\artifacts\\phase8-1\\20261220T181037Z-1e718db"
+  ],
+  "cwd": "E:\\TaskTune\\tasktune-ai-remediation",
+  "started_utc": "2026-12-20T18:12:46.316021+00:00",
+  "finished_utc": "2026-12-20T18:13:17.798737+00:00",
+  "duration_seconds": 31.484,
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "expectation_met": true,
+  "environment_policy": "OS/tool-path allowlist only; dotenv disabled; no inherited application/provider credentials; SQL enabled only for explicitly named runs",
+  "extra_environment_names": [
+    "TASKTUNE_SQLSERVER_TEST_CONNECTION"
+  ],
+  "log": "backend.log"
+}

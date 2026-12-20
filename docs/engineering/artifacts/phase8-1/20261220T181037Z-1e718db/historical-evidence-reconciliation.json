@@ -1,0 +1,108 @@
+[
+  {
+    "artifact": "dotnet_trx",
+    "path": "docs/engineering/artifacts/remediation-backend-final.trx",
+    "historical_sidecar_sha256": "f0ae4c400f9eb68e68017fa307f60dd04687868b70af83be0881b6b6524b8120",
+    "actual_sha256": "f0ae4c400f9eb68e68017fa307f60dd04687868b70af83be0881b6b6524b8120",
+    "matches": true
+  },
+  {
+    "artifact": "playwright_json",
+    "path": "docs/engineering/artifacts/commercial-journeys.playwright.json",
+    "historical_sidecar_sha256": "a9d7cbcdabc86883b3e1fd9fc149c33689b0854b7c32207259288a2788abf396",
+    "actual_sha256": "0b8e7557bab560890e114f1751f070a81a53dedbbb4c4b820e4f16c8ef0b39d1",
+    "matches": false
+  },
+  {
+    "artifact": "playwright_evidence_json",
+    "path": "docs/engineering/artifacts/commercial-journeys.evidence.json",
+    "historical_sidecar_sha256": "f8e61e58c84fd9a58b7cf5bcbb95a6c232131c6fc4c540566fba9a2875caaa8a",
+    "actual_sha256": "f8ae35c8b37a6daea277efd408d6cb8e7a38809503cfb6de8c9d98de96f4b1c7",
+    "matches": false
+  },
+  {
+    "artifact": "python_junit_xml",
+    "path": "docs/engineering/artifacts/python-tests.xml",
+    "historical_sidecar_sha256": "b9df9854fdd7d5f37de77f187d321222bf912d6f01105432f46930f8b4abf1e8",
+    "actual_sha256": "b9df9854fdd7d5f37de77f187d321222bf912d6f01105432f46930f8b4abf1e8",
+    "matches": true
+  },
+  {
+    "artifact": "vitest_json",
+    "path": "docs/engineering/artifacts/vitest-results.json",
+    "historical_sidecar_sha256": "abe3bec5d0eee2ebdd0f56573216b9f229a4c1a006cd08e8940f694ed52e6402",
+    "actual_sha256": "abe3bec5d0eee2ebdd0f56573216b9f229a4c1a006cd08e8940f694ed52e6402",
+    "matches": true
+  },
+  {
+    "artifact": "eslint_log",
+    "path": "docs/engineering/artifacts/eslint-output.txt",
+    "historical_sidecar_sha256": "0669f1e5bdad0c966ffe5d3bfbc17ef0e8729ac3a7298ab0719979f6fdcfc631",
+    "actual_sha256": "0669f1e5bdad0c966ffe5d3bfbc17ef0e8729ac3a7298ab0719979f6fdcfc631",
+    "matches": true
+  },
+  {
+    "artifact": "vite_build_log",
+    "path": "docs/engineering/artifacts/vite-build-output.txt",
+    "historical_sidecar_sha256": "61d97e629e97bf9acf9b81f32333758d6447ba39124429a204f98b7dd4a802a0",
+    "actual_sha256": "61d97e629e97bf9acf9b81f32333758d6447ba39124429a204f98b7dd4a802a0",
+    "matches": true
+  },
+  {
+    "artifact": "phase7-backend-final.trx",
+    "counters": {
+      "total": "259",
+      "executed": "256",
+      "passed": "256",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "not_passed": [
+      {
+        "test": "TaskTune.Tests.QdrantVectorLifecycleTests.Qdrant_EnforcesTenantFiltering_AclChanges_AndDeletionPropagation",
+        "outcome": "NotExecuted"
+      },
+      {
+        "test": "TaskTune.Tests.ClamAvMalwareScannerTests.RealClamAvContainer_DetectsAndQuarantinesEicar_AndPassesCleanFile",
+        "outcome": "NotExecuted"
+      },
+      {
+        "test": "TaskTune.Tests.RedisDistributedRateLimitIntegrationTests.SeparateStoreInstancesShareCounterAndLimitStateThroughRedis",
+        "outcome": "NotExecuted"
+      }
+    ]
+  },
+  {
+    "artifact": "remediation-backend-final.trx",
+    "counters": {
+      "total": "247",
+      "executed": "247",
+      "passed": "247",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "not_passed": []
+  }
+]

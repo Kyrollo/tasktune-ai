@@ -1,0 +1,17 @@
+{
+  "label": "python-version",
+  "command": [
+    "E:\\TaskTune\\tasktune-ai-remediation\\.venv-remediation\\Scripts\\python.exe",
+    "--version"
+  ],
+  "cwd": "E:\\TaskTune\\tasktune-ai-remediation",
+  "started_utc": "2026-12-20T18:12:10.105592+00:00",
+  "finished_utc": "2026-12-20T18:12:10.178866+00:00",
+  "duration_seconds": 0.078,
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "expectation_met": true,
+  "environment_policy": "OS/tool-path allowlist only; dotenv disabled; no inherited application/provider credentials; SQL enabled only for explicitly named runs",
+  "extra_environment_names": [],
+  "log": "python-version.log"
+}

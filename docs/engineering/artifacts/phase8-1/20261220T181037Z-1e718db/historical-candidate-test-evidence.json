@@ -1,0 +1,82 @@
+{
+  "source_snapshot_sha256": "d8ecb29edaac9841a97ebd0d1d731e0b2bea3a5aa9bec3756c39eb5389f9f0fd",
+  "source_file_count": 466,
+  "local_head": "16613e4e17142dca3f0cd365e523c4f8e8ddaed6",
+  "working_tree": "uncommitted; candidate-source-manifest.json is authoritative",
+  "results": {
+    "dotnet": {
+      "passed": 247,
+      "failed": 0,
+      "skipped": 0,
+      "total": 247,
+      "duration_seconds": 36,
+      "note": "Containerized Release run against disposable Microsoft SQL Server 2022 (16.0.4325.4), Redis v7.4.12, Qdrant v1.13.4, and digest-pinned ClamAV 1.5.5/28196"
+    },
+    "playwright": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 9.7,
+      "note": "Isolated run against disposable TaskTuneE2E database (setup_database.sql + 002..022)"
+    },
+    "python": {
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0
+    },
+    "vitest": {
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0
+    },
+    "eslint": "passed",
+    "vite_build": "passed",
+    "route_authorization_coverage": {
+      "actions_inventoried": 234,
+      "positive_runtime": 224,
+      "negative_runtime": 62,
+      "tested_at_least_one": 234,
+      "partially_tested": 182,
+      "negative_only_ai_proxy_actions_pending_security_owner_acceptance": 6,
+      "without_runtime": 0
+    }
+  },
+  "commands": {
+    "dotnet": "dotnet test tasktune-backend/TaskTuneAPI/TaskTune.Tests/TaskTune.Tests.csproj -c Release --logger trx;LogFileName=remediation-backend-final.trx --results-directory docs/engineering/artifacts",
+    "playwright": "powershell.exe -ExecutionPolicy Bypass -File scripts/run-isolated-e2e.ps1",
+    "python": ".venv-remediation/Scripts/python.exe -m pytest -q tasktune-agents/tests --junitxml=docs/engineering/artifacts/python-tests.xml",
+    "vitest": "npm test -- --reporter=json --outputFile=../docs/engineering/artifacts/vitest-results.json",
+    "eslint": "npm run lint",
+    "vite_build": "npm run build"
+  },
+  "artifacts": {
+    "dotnet_trx": {
+      "path": "docs/engineering/artifacts/remediation-backend-final.trx",
+      "sha256": "f0ae4c400f9eb68e68017fa307f60dd04687868b70af83be0881b6b6524b8120"
+    },
+    "playwright_json": {
+      "path": "docs/engineering/artifacts/commercial-journeys.playwright.json",
+      "sha256": "a9d7cbcdabc86883b3e1fd9fc149c33689b0854b7c32207259288a2788abf396"
+    },
+    "playwright_evidence_json": {
+      "path": "docs/engineering/artifacts/commercial-journeys.evidence.json",
+      "sha256": "f8e61e58c84fd9a58b7cf5bcbb95a6c232131c6fc4c540566fba9a2875caaa8a"
+    },
+    "python_junit_xml": {
+      "path": "docs/engineering/artifacts/python-tests.xml",
+      "sha256": "b9df9854fdd7d5f37de77f187d321222bf912d6f01105432f46930f8b4abf1e8"
+    },
+    "vitest_json": {
+      "path": "docs/engineering/artifacts/vitest-results.json",
+      "sha256": "abe3bec5d0eee2ebdd0f56573216b9f229a4c1a006cd08e8940f694ed52e6402"
+    },
+    "eslint_log": {
+      "path": "docs/engineering/artifacts/eslint-output.txt",
+      "sha256": "0669f1e5bdad0c966ffe5d3bfbc17ef0e8729ac3a7298ab0719979f6fdcfc631"
+    },
+    "vite_build_log": {
+      "path": "docs/engineering/artifacts/vite-build-output.txt",
+      "sha256": "61d97e629e97bf9acf9b81f32333758d6447ba39124429a204f98b7dd4a802a0"
+    }
+  }
+}

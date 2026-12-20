@@ -1,0 +1,22 @@
+{
+  "label": "dotnet-restore",
+  "command": [
+    "dotnet",
+    "restore",
+    "tasktune-backend/TaskTuneAPI/TaskTune.slnx",
+    "--locked-mode",
+    "--source",
+    "E:\\TaskTune\\backups\\phase8-1-20261220T181037Z\\empty-nuget-feed",
+    "-p:NuGetAudit=false"
+  ],
+  "cwd": "E:\\TaskTune\\tasktune-ai-remediation",
+  "started_utc": "2026-12-20T18:12:17.861751+00:00",
+  "finished_utc": "2026-12-20T18:12:21.790097+00:00",
+  "duration_seconds": 3.937,
+  "exit_code": 0,
+  "expected_exit_code": 0,
+  "expectation_met": true,
+  "environment_policy": "OS/tool-path allowlist only; dotenv disabled; no inherited application/provider credentials; SQL enabled only for explicitly named runs",
+  "extra_environment_names": [],
+  "log": "dotnet-restore.log"
+}

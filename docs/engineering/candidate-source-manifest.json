@@ -1,6 +1,6 @@
 {
   "algorithm": "sha256(sorted(path UTF-8 + NUL + raw file SHA-256 digest))",
-  "source_snapshot_sha256": "99006bec4a4123a6f88943b2c5dd1314b64bf2ab579dd6bfcbc1113349156620",
+  "source_snapshot_sha256": "c8599eb24ceb36150f7c4b9f88e9c07ead19690ec61371e22d8bee3d742a3b9e",
   "source_file_count": 496,
   "excluded_prefixes": [
     "docs/",
@@ -1563,7 +1563,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/Wave2SaaSAndSecurityTests.cs",
-      "sha256": "1c7ab6971650f19e46f5841555387874c13edf565529ca70df2f6cbd3fcb7b7b"
+      "sha256": "f7aa052975fb17c171552c56a992f21afe42012b089c19d8f0495cf926e18b17"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/Wave3RagAndSecurityTests.cs",
@@ -1571,7 +1571,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/WorkforceSqlMigrationIntegrationTests.cs",
-      "sha256": "d4f153c549b938f63d067d19341d241b4bbd1426b2c6de4135bcbb20dc9c7062"
+      "sha256": "a83f3ecafa6fc9847a580419c22a3e685f0af08f18cf89a8db4c2e067f665747"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/packages.lock.json",
