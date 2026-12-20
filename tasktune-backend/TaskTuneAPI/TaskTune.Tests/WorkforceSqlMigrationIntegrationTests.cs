@@ -10,11 +10,8 @@ public sealed class WorkforceSqlMigrationIntegrationTests
     {
         var configuredConnection = Environment.GetEnvironmentVariable("TASKTUNE_SQLSERVER_TEST_CONNECTION")
             ?? Environment.GetEnvironmentVariable("TASKTUNE_TEST_SQLSERVER");
-        if (string.IsNullOrWhiteSpace(configuredConnection))
-        {
-            Console.WriteLine("TASKTUNE_SQLSERVER_TEST_CONNECTION is not configured; SQL Server migration integration test is skipped.");
-            return;
-        }
+        Assert.False(string.IsNullOrWhiteSpace(configuredConnection),
+            "TASKTUNE_SQLSERVER_TEST_CONNECTION or TASKTUNE_TEST_SQLSERVER must be configured to use disposable test databases.");
 
         var databaseName = "TaskTuneHRTest_" + Guid.NewGuid().ToString("N");
         var adminBuilder = new SqlConnectionStringBuilder(configuredConnection) { InitialCatalog = "master" };
