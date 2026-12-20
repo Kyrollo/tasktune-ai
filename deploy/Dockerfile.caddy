@@ -1,0 +1,16 @@
+# Multi-stage production ingress + SPA build (Node 22 -> Caddy 2.9)
+FROM node:22-alpine AS frontend-build
+WORKDIR /build
+
+COPY tasktune-frontend/package.json tasktune-frontend/package-lock.json ./
+RUN npm ci --ignore-scripts
+
+COPY tasktune-frontend/ ./
+ARG VITE_API_BASE_URL=/api
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+RUN npm run build
+
+FROM caddy:2.9-alpine AS runtime
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=frontend-build /build/dist /srv/frontend
+EXPOSE 80 443

@@ -52,6 +52,52 @@ public sealed class P1SecurityAndPolicyTests
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task ForwardedHeaders_HonorsConfiguredCaddyProxyIp_AndIgnoresUntrustedProxy()
+    {
+        var builder = WebApplication.CreateBuilder();
+        var app = builder.Build();
+        var opts = new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+        };
+        opts.KnownProxies.Add(IPAddress.Parse("172.28.10.10"));
+        app.UseForwardedHeaders(opts);
+
+        IPAddress? observedIp = null;
+        string? observedScheme = null;
+        app.Run(ctx =>
+        {
+            observedIp = ctx.Connection.RemoteIpAddress;
+            observedScheme = ctx.Request.Scheme;
+            return System.Threading.Tasks.Task.CompletedTask;
+        });
+
+        var pipeline = ((IApplicationBuilder)app).Build();
+
+        // 1. Request arriving through Caddy fixed IP (172.28.10.10) -> X-Forwarded-For honored
+        var trustedCtx = new DefaultHttpContext();
+        trustedCtx.Connection.RemoteIpAddress = IPAddress.Parse("172.28.10.10");
+        trustedCtx.Request.Scheme = "http";
+        trustedCtx.Request.Headers["X-Forwarded-For"] = "198.51.100.77";
+        trustedCtx.Request.Headers["X-Forwarded-Proto"] = "https";
+        await pipeline(trustedCtx);
+
+        Assert.Equal(IPAddress.Parse("198.51.100.77"), observedIp);
+        Assert.Equal("https", observedScheme);
+
+        // 2. Request arriving from any other IP (172.28.10.99) spoofing X-Forwarded-For -> ignored
+        var spoofCtx = new DefaultHttpContext();
+        spoofCtx.Connection.RemoteIpAddress = IPAddress.Parse("172.28.10.99");
+        spoofCtx.Request.Scheme = "http";
+        spoofCtx.Request.Headers["X-Forwarded-For"] = "198.51.100.1";
+        spoofCtx.Request.Headers["X-Forwarded-Proto"] = "https";
+        await pipeline(spoofCtx);
+
+        Assert.Equal(IPAddress.Parse("172.28.10.99"), observedIp);
+        Assert.Equal("http", observedScheme);
+    }
+
+    [Fact]
     public void ThreatGuard_DetectsExploitProbesAndAllowsNormalRoutes()
     {
         Assert.True(ThreatGuardService.ContainsExploitProbe("/api/tasks/../../.env", ""));
