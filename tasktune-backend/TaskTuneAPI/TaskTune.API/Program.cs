@@ -23,6 +23,8 @@ using TaskTune.API.Support.Knowledge;
 using TaskTune.API.Support.Security;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
+ProductionSecurityConfigValidator.Validate(builder.Configuration, builder.Environment);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))

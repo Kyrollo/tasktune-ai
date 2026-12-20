@@ -11,6 +11,9 @@ param(
     [switch]$DisposableSelfTest,
     [switch]$VerifyRestore,
     [string]$PrivateStorageRoot = ".\tasktune-backend\TaskTuneAPI\TaskTune.API\App_Data\tasktune-private",
+    [string]$QdrantUrl = "",
+    [string]$QdrantApiKey = "",
+    [string]$QdrantCollection = "tasktune_knowledge",
     [string]$BackupDir = ".\backups\drill"
 )
 
@@ -26,7 +29,14 @@ if ($DisposableSelfTest) {
 New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
 $resolvedBackupDir = (Resolve-Path $BackupDir).Path
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
-$bakFile = Join-Path $resolvedBackupDir "${DatabaseName}_${timestamp}.bak"
+$sqlBackupDir = $resolvedBackupDir
+if ($DisposableSelfTest) {
+    $defaultSqlBak = (sqlcmd -S $SqlServer -E -C -b -h -1 -W -Q "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS NVARCHAR(4000))" | Where-Object { $_ -and $_.Trim() -ne "" } | Select-Object -First 1)
+    if ($defaultSqlBak -and (Test-Path $defaultSqlBak.Trim())) {
+        $sqlBackupDir = $defaultSqlBak.Trim()
+    }
+}
+$bakFile = Join-Path $sqlBackupDir "${DatabaseName}_${timestamp}.bak"
 $restoreDb = "${DatabaseName}_RestoreVerify"
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 
@@ -78,7 +88,20 @@ try {
         }
     }
 
-    Write-Host "[4/4] Archiving private storage root & checking Docker volumes..."
+    Write-Host "[4/4] Archiving private storage root, Qdrant snapshot (if configured) & checking Docker volumes..."
+    if (-not [string]::IsNullOrWhiteSpace($QdrantUrl)) {
+        $headers = @{}
+        if (-not [string]::IsNullOrWhiteSpace($QdrantApiKey)) { $headers["api-key"] = $QdrantApiKey }
+        $snapUri = "$($QdrantUrl.TrimEnd('/'))/collections/$QdrantCollection/snapshots"
+        $snapResp = Invoke-RestMethod -Method Post -Uri $snapUri -Headers $headers -TimeoutSec 30
+        $snapName = $snapResp.result.name
+        if ($snapName) {
+            $snapOut = Join-Path $resolvedBackupDir "qdrant_${QdrantCollection}_${timestamp}.snapshot"
+            Invoke-WebRequest -Method Get -Uri "$snapUri/$snapName" -Headers $headers -OutFile $snapOut -TimeoutSec 60 | Out-Null
+            $snapHash = (Get-FileHash -Path $snapOut -Algorithm SHA256).Hash
+            Write-Host "  Saved Qdrant snapshot $snapOut (SHA-256: $snapHash)"
+        }
+    }
     if (Test-Path $PrivateStorageRoot) {
         $zipPath = Join-Path $resolvedBackupDir "private_storage_${timestamp}.zip"
         Compress-Archive -Path "$PrivateStorageRoot\*" -DestinationPath $zipPath -Force -ErrorAction SilentlyContinue
