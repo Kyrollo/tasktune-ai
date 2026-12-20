@@ -130,7 +130,12 @@ else
 }
 builder.Services.AddSingleton<ThreatGuardService>();
 builder.Services.AddSingleton<TenantAiConcurrencyGate>();
-builder.Services.AddSingleton(new BillingCheckoutAdapterRegistry([new SandboxBillingCheckoutAdapter()]));
+builder.Services.AddHttpClient(StripeBillingCheckoutAdapter.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddHttpClient(PaymobBillingCheckoutAdapter.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddSingleton<IBillingCheckoutAdapter, SandboxBillingCheckoutAdapter>();
+builder.Services.AddSingleton<IBillingCheckoutAdapter, StripeBillingCheckoutAdapter>();
+builder.Services.AddSingleton<IBillingCheckoutAdapter, PaymobBillingCheckoutAdapter>();
+builder.Services.AddSingleton<BillingCheckoutAdapterRegistry>();
 
 builder.Services.AddScoped<KnowledgeBlobStorageService>();
 builder.Services.AddScoped<IMalwareScanner, ClamAvMalwareScanner>();

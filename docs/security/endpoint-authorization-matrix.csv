@@ -38,6 +38,7 @@
 "BillingController","GetPlans","GET","api/billing","plans","","","True","False"
 "BillingController","GetSummary","GET","api/billing","summary","","","True","False"
 "BillingController","ReactivateSubscription","POST","api/billing","reactivate",";",";CEO,Admin","True","False"
+"BillingController","RefundInvoice","POST","api/billing","invoices/{invoiceId:long}/refund",";",";CEO,Admin","True","False"
 "BillingController","UpsertCustomer","PUT","api/billing","customer",";",";CEO,Admin","True","False"
 "BillingWebhooksController","ReceiveWebhook","POST","api/billing/webhooks","","","","False","True"
 "BugsController","CreateBug","POST","api/[controller]","","","","True","False"

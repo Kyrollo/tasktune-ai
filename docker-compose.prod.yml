@@ -83,6 +83,14 @@ services:
       Email__Smtp__Username: ${SMTP_USERNAME:-}
       Email__Smtp__Password: ${SMTP_PASSWORD:-}
       Email__Smtp__EnableSsl: "true"
+      Billing__Provider: ${BILLING_PROVIDER:-unconfigured}
+      Billing__WebhookSecret: ${BILLING_WEBHOOK_SECRET:-}
+      Billing__Providers__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+      Billing__Providers__Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
+      Billing__Providers__Paymob__SecretKey: ${PAYMOB_SECRET_KEY:-}
+      Billing__Providers__Paymob__PublicKey: ${PAYMOB_PUBLIC_KEY:-}
+      Billing__Providers__Paymob__IntegrationId: ${PAYMOB_INTEGRATION_ID:-0}
+      Billing__Providers__Paymob__WebhookSecret: ${PAYMOB_HMAC_SECRET:-}
     volumes:
       - api_appdata:/app/App_Data
     depends_on:

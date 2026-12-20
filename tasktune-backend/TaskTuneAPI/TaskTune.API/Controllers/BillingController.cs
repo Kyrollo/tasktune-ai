@@ -128,13 +128,15 @@ public sealed class BillingController : BaseApiController
                 i.InvoiceNumber,
                 i.Status,
                 i.AmountCents,
+                i.RefundedCents,
                 i.Currency,
                 i.BillingInterval,
                 i.PlanCode,
                 i.PeriodStart,
                 i.PeriodEnd,
                 i.IssuedAt,
-                i.PaidAt
+                i.PaidAt,
+                i.RefundedAt
             })
             .ToListAsync(cancellationToken);
 
@@ -234,7 +236,34 @@ public sealed class BillingController : BaseApiController
         if (string.Equals(adapter.ProviderCode, "sandbox", StringComparison.OrdinalIgnoreCase) && !IsSandboxBillingEnabled())
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Sandbox checkout is disabled in this environment." });
 
-        var checkout = adapter.CreateCheckout(token);
+        var customerRecord = await _db.BillingCustomers.AsNoTracking()
+            .SingleOrDefaultAsync(c => c.CompanyId == companyId.Value, cancellationToken);
+        var actorEmail = customerRecord?.BillingEmail
+            ?? await _db.Users.AsNoTracking()
+                .Where(u => u.UserId == userId.Value)
+                .Select(u => u.Email)
+                .SingleOrDefaultAsync(cancellationToken);
+
+        BillingCheckoutIntent checkout;
+        try
+        {
+            checkout = await adapter.CreateCheckoutAsync(
+                new BillingCheckoutCreateRequest(
+                    SessionToken: token,
+                    CompanyId: companyId.Value,
+                    PlanCode: plan.Code,
+                    PlanName: plan.Name,
+                    BillingInterval: interval,
+                    AmountCents: amountCents,
+                    Currency: plan.Currency,
+                    CustomerEmail: actorEmail,
+                    ExistingExternalCustomerId: customerRecord?.ExternalCustomerId),
+                cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = ex.Message });
+        }
 
         var session = new BillingCheckoutSession
         {
@@ -355,11 +384,12 @@ public sealed class BillingController : BaseApiController
             CreatedAt = now
         });
 
+        var invNumber = await BillingInvoiceNumberGenerator.NextAsync(_db, "INV", now, cancellationToken);
         var invoice = new BillingInvoice
         {
             CompanyId = companyId.Value,
             SubscriptionId = subscription.SubscriptionId,
-            InvoiceNumber = $"INV-{now:yyyyMMdd}-{companyId.Value}-{Random.Shared.Next(1000, 9999)}",
+            InvoiceNumber = invNumber,
             ExternalInvoiceId = $"in_sbx_{Guid.NewGuid():N}"[..24],
             Status = "Paid",
             AmountCents = session.AmountCents,
@@ -387,9 +417,13 @@ public sealed class BillingController : BaseApiController
         });
     }
 
+    [NonAction]
+    public Task<IActionResult> CancelAtPeriodEnd(CancellationToken cancellationToken) =>
+        CancelAtPeriodEnd(null, cancellationToken);
+
     [HttpPost("cancel")]
     [Authorize(Roles = "CEO,Admin")]
-    public async Task<IActionResult> CancelAtPeriodEnd(CancellationToken cancellationToken)
+    public async Task<IActionResult> CancelAtPeriodEnd([FromBody] CancelSubscriptionRequest? request = null, CancellationToken cancellationToken = default)
     {
         var companyId = GetCurrentCompanyId();
         var userId = GetCurrentUserId();
@@ -399,7 +433,32 @@ public sealed class BillingController : BaseApiController
             .SingleOrDefaultAsync(s => s.CompanyId == companyId.Value, cancellationToken);
         if (subscription == null) return NotFound(new { message = "No subscription found." });
 
-        subscription.CancelAtPeriodEnd = true;
+        var immediate = request?.Immediate ?? false;
+        var provider = ResolveBillingProvider();
+        if (!string.IsNullOrWhiteSpace(subscription.ExternalSubscriptionId) &&
+            !subscription.ExternalSubscriptionId.StartsWith("sub_tt_", StringComparison.Ordinal))
+        {
+            try
+            {
+                var adapter = _checkoutAdapters.Resolve(provider);
+                await adapter.CancelSubscriptionAsync(subscription.ExternalSubscriptionId, immediate, cancellationToken);
+            }
+            catch (NotSupportedException)
+            {
+                // Local subscription cancellation proceeds if provider adapter is unconfigured in dev.
+            }
+        }
+
+        var prevStatus = subscription.Status;
+        if (immediate)
+        {
+            subscription.Status = "Cancelled";
+            subscription.CancelAtPeriodEnd = false;
+        }
+        else
+        {
+            subscription.CancelAtPeriodEnd = true;
+        }
         subscription.UpdatedAt = DateTime.UtcNow;
 
         _db.TenantSubscriptionEvents.Add(new TenantSubscriptionEvent
@@ -409,14 +468,110 @@ public sealed class BillingController : BaseApiController
             Action = "StatusChanged",
             PreviousPlanId = subscription.PlanId,
             NewPlanId = subscription.PlanId,
-            PreviousStatus = subscription.Status,
+            PreviousStatus = prevStatus,
             NewStatus = subscription.Status,
-            Reason = "Customer scheduled cancellation at period end",
+            Reason = immediate ? "Customer cancelled subscription immediately" : "Customer scheduled cancellation at period end",
             CreatedAt = DateTime.UtcNow
         });
 
         await _db.SaveChangesAsync(cancellationToken);
-        return Ok(new { message = "Subscription scheduled to cancel at period end.", cancelAtPeriodEnd = true });
+        return Ok(new
+        {
+            message = immediate ? "Subscription cancelled immediately." : "Subscription scheduled to cancel at period end.",
+            status = subscription.Status,
+            cancelAtPeriodEnd = subscription.CancelAtPeriodEnd
+        });
+    }
+
+    [HttpPost("invoices/{invoiceId:long}/refund")]
+    [Authorize(Roles = "CEO,Admin")]
+    public async Task<IActionResult> RefundInvoice(
+        long invoiceId,
+        [FromBody] RefundInvoiceRequest? request = null,
+        CancellationToken cancellationToken = default)
+    {
+        var companyId = GetCurrentCompanyId();
+        var userId = GetCurrentUserId();
+        if (companyId == null || userId == null) return Unauthorized();
+
+        var invoice = await _db.BillingInvoices
+            .SingleOrDefaultAsync(i => i.CompanyId == companyId.Value && i.InvoiceId == invoiceId, cancellationToken);
+        if (invoice == null) return NotFound(new { message = "Invoice not found." });
+
+        var refundable = invoice.AmountCents - invoice.RefundedCents;
+        if (refundable <= 0 || invoice.Status == "Refunded")
+            return Conflict(new { message = "Invoice has already been fully refunded." });
+
+        var requestedAmount = request?.AmountCents ?? refundable;
+        if (requestedAmount <= 0 || requestedAmount > refundable)
+            return BadRequest(new { message = $"Refund amount must be between 1 and {refundable} cents." });
+
+        var provider = ResolveBillingProvider();
+        IBillingCheckoutAdapter adapter;
+        try
+        {
+            adapter = _checkoutAdapters.Resolve(provider);
+        }
+        catch (NotSupportedException)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Configured billing provider does not support refunds." });
+        }
+
+        if (string.Equals(adapter.ProviderCode, "sandbox", StringComparison.OrdinalIgnoreCase) && !IsSandboxBillingEnabled())
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Sandbox refunds are disabled in this environment." });
+
+        var paymentRef = invoice.ExternalPaymentIntentId ?? invoice.ExternalInvoiceId ?? $"inv_{invoice.InvoiceId}";
+        BillingRefundGatewayResult gatewayRefund;
+        try
+        {
+            gatewayRefund = await adapter.RefundPaymentAsync(
+                new BillingRefundGatewayRequest(
+                    paymentRef,
+                    requestedAmount,
+                    invoice.Currency,
+                    request?.Reason,
+                    $"tt-ref-{invoice.InvoiceId}-{invoice.RefundedCents + requestedAmount}"),
+                cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, new { message = ex.Message });
+        }
+
+        var now = DateTime.UtcNow;
+        var refundRow = new BillingRefund
+        {
+            CompanyId = companyId.Value,
+            InvoiceId = invoice.InvoiceId,
+            Provider = adapter.ProviderCode,
+            ExternalRefundId = gatewayRefund.ExternalRefundId,
+            AmountCents = requestedAmount,
+            Currency = invoice.Currency,
+            Status = gatewayRefund.Status,
+            Reason = string.IsNullOrWhiteSpace(request?.Reason) ? "Customer/admin requested refund" : request!.Reason.Trim(),
+            CreatedAt = now
+        };
+        _db.BillingRefunds.Add(refundRow);
+
+        invoice.RefundedCents += requestedAmount;
+        invoice.RefundedAt = now;
+        invoice.Status = invoice.RefundedCents >= invoice.AmountCents ? "Refunded" : "PartiallyRefunded";
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await AuditLogWriter.WriteAsync(_db, HttpContext, userId, action: "REFUND",
+            resourceType: "BillingInvoice", resourceId: (int)Math.Min(int.MaxValue, invoice.InvoiceId),
+            after: new { invoice.InvoiceNumber, requestedAmount, invoice.RefundedCents, invoice.Status, refundRow.ExternalRefundId });
+
+        return Ok(new
+        {
+            message = "Refund processed.",
+            invoice.InvoiceId,
+            invoice.InvoiceNumber,
+            invoice.Status,
+            refundAmountCents = requestedAmount,
+            invoice.RefundedCents,
+            externalRefundId = refundRow.ExternalRefundId
+        });
     }
 
     [HttpPost("reactivate")]
@@ -478,3 +633,5 @@ public sealed class BillingController : BaseApiController
 
 public sealed record UpdateBillingCustomerRequest(string BillingEmail, string? CompanyLegalName, string? TaxId);
 public sealed record CreateCheckoutSessionRequest(string PlanCode, string? BillingInterval = "monthly");
+public sealed record CancelSubscriptionRequest(bool Immediate = false);
+public sealed record RefundInvoiceRequest(int? AmountCents = null, string? Reason = null);

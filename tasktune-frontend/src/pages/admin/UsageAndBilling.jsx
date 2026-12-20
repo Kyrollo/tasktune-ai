@@ -49,6 +49,15 @@ export default function UsageAndBilling() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.location?.search) {
+      const params = new URLSearchParams(window.location.search);
+      const chk = params.get('checkout');
+      if (chk === 'success') {
+        setNotice('Hosted payment checkout completed. Subscription status updates upon verified gateway webhook.');
+      } else if (chk === 'cancelled') {
+        setError('Hosted payment checkout was cancelled before completion.');
+      }
+    }
     loadAll();
   }, [loadAll]);
 
@@ -359,8 +368,17 @@ export default function UsageAndBilling() {
                       <td className="py-2.5 px-3 font-medium text-white">{inv.invoiceNumber}</td>
                       <td className="py-2.5 px-3 uppercase text-xs">{inv.planCode}</td>
                       <td className="py-2.5 px-3 capitalize">{inv.billingInterval}</td>
-                      <td className="py-2.5 px-3 text-white">{formatCurrencyCents(inv.amountCents, inv.currency)}</td>
-                      <td className="py-2.5 px-3"><Badge variant={inv.status === 'Paid' ? 'success' : 'warning'}>{inv.status}</Badge></td>
+                      <td className="py-2.5 px-3 text-white">
+                        {formatCurrencyCents(inv.amountCents, inv.currency)}
+                        {Number(inv.refundedCents || 0) > 0 && (
+                          <span className="block text-[11px] text-text-muted">
+                            Refunded: {formatCurrencyCents(inv.refundedCents, inv.currency)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <Badge variant={inv.status === 'Paid' ? 'success' : 'warning'}>{inv.status}</Badge>
+                      </td>
                       <td className="py-2.5 px-3">{new Date(inv.issuedAt).toLocaleDateString()}</td>
                     </tr>
                   ))}

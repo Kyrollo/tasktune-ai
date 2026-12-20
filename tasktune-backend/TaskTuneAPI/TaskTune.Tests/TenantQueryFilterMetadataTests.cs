@@ -45,6 +45,7 @@ public sealed class TenantQueryFilterMetadataTests
         typeof(BillingCustomer),
         typeof(BillingCheckoutSession),
         typeof(BillingInvoice),
+        typeof(BillingRefund),
         typeof(TenantOnboardingState),
         typeof(TenantDataExportRequest),
         typeof(KnowledgeCollection),
