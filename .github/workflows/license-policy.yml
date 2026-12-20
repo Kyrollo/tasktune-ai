@@ -2,12 +2,15 @@ name: License Policy Check
 
 on:
   pull_request:
-    branches: [main, dev, develop]
   push:
-    branches: [main, feat/production-remediation]
+    branches: [main, dev, develop, 'feat/**', 'phase/**']
 
 permissions:
   contents: read
+
+concurrency:
+  group: license-policy-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   license-policy:
@@ -22,7 +25,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Restore .NET solution (populate NuGet graph & cache)
+      - name: Restore .NET solution in locked mode (packages.lock.json must be current)
         run: dotnet restore tasktune-backend/TaskTuneAPI/TaskTune.slnx --locked-mode
 
       - name: Setup Node.js 22
@@ -41,8 +44,37 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install Python dependencies & run unified license policy check
+      - name: Install pinned Python dependencies in an isolated venv
         run: |
-          python -m pip install --upgrade pip
-          pip install -r tasktune-agents/requirements.txt
-          python scripts/check-licenses.py
+          python -m venv .venv-license
+          .venv-license/bin/python -m pip install --upgrade pip
+          .venv-license/bin/python -m pip install pytest -r tasktune-agents/requirements.txt -c tasktune-agents/constraints.txt
+
+      - name: Unit-test the license checker
+        run: .venv-license/bin/python -m pytest scripts/tests -q
+
+      - name: Enforce license policy (strict)
+        run: .venv-license/bin/python scripts/check-licenses.py --strict | tee license-report.txt
+
+      - name: Generate SBOMs
+        run: .venv-license/bin/python scripts/generate-sboms.py
+
+      - name: Upload license report and SBOMs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: license-evidence
+          path: |
+            license-report.txt
+            docs/engineering/sbom-*.cdx.json
+          retention-days: 30
+
+  workflow-lint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Run actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color

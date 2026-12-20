@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:b3590509-71e8-4d71-bdce-ea8862734817",
+  "serialNumber": "urn:uuid:9b1961d7-d97d-47f9-a84a-55c1b609ea23",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T19:44:03+00:00",
+    "timestamp": "2026-12-20T16:30:36+00:00",
     "tools": {
       "components": [
         {
@@ -26,7 +26,7 @@
       },
       {
         "name": "tasktune:candidate-source-snapshot-sha256",
-        "value": "d8ecb29edaac9841a97ebd0d1d731e0b2bea3a5aa9bec3756c39eb5389f9f0fd"
+        "value": "86a91a18e21c8fae80cb70884974ce44a47f20668b8a7e73d01be92708b18462"
       }
     ]
   },
@@ -55,9 +55,9 @@
     {
       "type": "library",
       "name": "Microsoft.Bcl.Cryptography",
-      "version": "10.0.2",
-      "purl": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.2",
-      "bom-ref": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.2"
+      "version": "10.0.16",
+      "purl": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16",
+      "bom-ref": "pkg:nuget/Microsoft.Bcl.Cryptography@10.0.16"
     },
     {
       "type": "library",

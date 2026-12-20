@@ -1,0 +1,6 @@
+﻿{
+  "denied_pattern": "\\b(AGPL|GPL-3\\.0|GPL-2\\.0|GPLv3|GNU General Public License v3|SSPL|WTFPL)\\b",
+  "dual_allowed_pattern": "(MIT|Apache-2\\.0|Apache|BSD|MS-PL|Microsoft)",
+  "nuget_projects": ["TaskTune.API", "TaskTune.Application", "TaskTune.Infrastructure", "TaskTune.AttachmentMigration"],
+  "notes": "A license string matching denied_pattern fails unless it also matches dual_allowed_pattern (dual-licensed)."
+}

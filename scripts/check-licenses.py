@@ -1,4 +1,8 @@
-"""Verify direct & transitive NuGet, npm, and Python dependency licenses against TaskTune commercial policy."""
+"""Verify direct & transitive NuGet, npm, and Python dependency licenses against the TaskTune license policy.
+
+Policy lives in scripts/license-policy.json. Use --strict in CI so a missing `dotnet restore`
+(no obj/project.assets.json) fails instead of silently skipping NuGet.
+"""
 
 from __future__ import annotations
 
@@ -10,24 +14,32 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-DENIED_PATTERN = re.compile(r"\b(AGPL|GPL-3\.0|GPL-2\.0|GPLv3|GNU General Public License v3|SSPL|WTFPL)\b", re.I)
-DUAL_ALLOWED_PATTERN = re.compile(r"(MIT|Apache-2\.0|Apache|BSD|MS-PL|Microsoft)", re.I)
+POLICY_PATH = Path(__file__).with_name("license-policy.json")
 
 
-def check_nuget(repo_root: Path) -> tuple[int, list[tuple[str, str]]]:
+def load_policy(path: Path = POLICY_PATH) -> dict:
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+_POLICY = load_policy()
+DENIED_PATTERN = re.compile(_POLICY["denied_pattern"], re.I)
+DUAL_ALLOWED_PATTERN = re.compile(_POLICY["dual_allowed_pattern"], re.I)
+
+
+def is_violation(license_text: str) -> bool:
+    return bool(DENIED_PATTERN.search(license_text)) and not DUAL_ALLOWED_PATTERN.search(license_text)
+
+
+def check_nuget(repo_root: Path, strict: bool = False) -> tuple[int, list[tuple[str, str]]]:
     nuget_root = Path(os.environ.get("NUGET_PACKAGES") or (Path.home() / ".nuget" / "packages"))
-    projects = [
-        "TaskTune.API",
-        "TaskTune.Application",
-        "TaskTune.Infrastructure",
-        "TaskTune.AttachmentMigration",
-    ]
     seen_packages: dict[tuple[str, str], str] = {}
     violations: list[tuple[str, str]] = []
 
-    for proj in projects:
+    for proj in _POLICY["nuget_projects"]:
         assets_path = repo_root / "tasktune-backend" / "TaskTuneAPI" / proj / "obj" / "project.assets.json"
         if not assets_path.exists():
+            if strict:
+                raise SystemExit(f"Missing {assets_path}; run dotnet restore before the license check.")
             continue
         assets = json.loads(assets_path.read_text(encoding="utf-8"))
         for lib_key, lib_info in (assets.get("libraries") or {}).items():
@@ -50,7 +62,7 @@ def check_nuget(repo_root: Path) -> tuple[int, list[tuple[str, str]]]:
                 except ET.ParseError:
                     lic_text = "parse-error"
             seen_packages[key] = lic_text
-            if DENIED_PATTERN.search(lic_text) and not DUAL_ALLOWED_PATTERN.search(lic_text):
+            if is_violation(lic_text):
                 violations.append((f"{pkg_id}/{pkg_ver}", lic_text))
 
     return len(seen_packages), violations
@@ -67,7 +79,7 @@ def check_npm(lockfile_path: Path) -> tuple[int, list[tuple[str, str]]]:
         count += 1
         raw_lic = info.get("license")
         lic = ",".join(raw_lic) if isinstance(raw_lic, list) else str(raw_lic or "")
-        if DENIED_PATTERN.search(lic) and not DUAL_ALLOWED_PATTERN.search(lic):
+        if is_violation(lic):
             violations.append((pkg, lic))
     return count, violations
 
@@ -77,14 +89,15 @@ def check_python() -> tuple[int, list[tuple[str, str]]]:
     violations: list[tuple[str, str]] = []
     for dist in dists:
         lic = (dist.metadata.get("License-Expression") or dist.metadata.get("License") or "").strip()
-        if DENIED_PATTERN.search(lic) and not DUAL_ALLOWED_PATTERN.search(lic):
+        if is_violation(lic):
             violations.append((dist.metadata.get("Name", "unknown"), lic))
     return len(dists), violations
 
 
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
-    nuget_count, nuget_bad = check_nuget(repo_root)
+    strict = "--strict" in sys.argv[1:]
+    nuget_count, nuget_bad = check_nuget(repo_root, strict=strict)
     npm_count, npm_bad = check_npm(repo_root / "tasktune-frontend" / "package-lock.json")
     py_count, py_bad = check_python()
     print(
@@ -92,6 +105,9 @@ def main() -> int:
         f"npm={npm_count} (violations={len(npm_bad)}), "
         f"python={py_count} (violations={len(py_bad)})"
     )
+    if strict and nuget_count == 0:
+        print("Strict mode: no NuGet packages were inspected.", file=sys.stderr)
+        return 1
     if nuget_bad or npm_bad or py_bad:
         if nuget_bad:
             print("Denied NuGet licenses:", nuget_bad, file=sys.stderr)

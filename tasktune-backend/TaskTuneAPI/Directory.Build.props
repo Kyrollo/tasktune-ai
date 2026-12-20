@@ -1,5 +1,7 @@
-<Project>
+﻿<Project>
   <PropertyGroup>
     <RollForward>LatestMajor</RollForward>
+    <!-- Reproducible restores: packages.lock.json is committed; CI and Docker restore in locked mode. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 </Project>
