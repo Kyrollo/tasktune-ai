@@ -49,6 +49,7 @@
 "ChatbotController","GetThreads","GET","api/chatbot","threads","","","True","False"
 "ChatbotController","SendMessage","POST","api/chatbot","threads/{threadId:int}/messages","","","True","False"
 "CommentsController","CreateComment","POST","api/tasks/{taskId:int}/comments","","","","True","False"
+"CommentsController","DeleteComment","DELETE","api/tasks/{taskId:int}/comments","{commentId:int}","","","True","False"
 "CommentsController","GetComments","GET","api/tasks/{taskId:int}/comments","","","","True","False"
 "CommunicationsController","ApproveCommunication","POST","api/communications","approvals/{approvalId:int}/approve",";",";HR,CEO,Admin","True","False"
 "CommunicationsController","CreateCommunication","POST","api/communications","",";",";HR,CEO,Admin","True","False"

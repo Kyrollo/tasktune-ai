@@ -1,0 +1,10 @@
+﻿{
+    "artifact":  "commercial-journeys.playwright.json",
+    "artifact_sha256":  "a9d7cbcdabc86883b3e1fd9fc149c33689b0854b7c32207259288a2788abf396",
+    "source_snapshot_sha256":  "d8ecb29edaac9841a97ebd0d1d731e0b2bea3a5aa9bec3756c39eb5389f9f0fd",
+    "source_file_count":  466,
+    "test_command":  "npx playwright test --reporter=list,json",
+    "database":  "TaskTuneE2E_699f544191b6",
+    "environment":  "local disposable SQL Server + synthetic tenant data; no external email",
+    "recorded_at_utc":  "2026-12-02T19:43:04.8526333Z"
+}

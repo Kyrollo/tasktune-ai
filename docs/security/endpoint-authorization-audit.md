@@ -1,10 +1,13 @@
 # TaskTune Endpoint Authorization and Tenant-Filter Audit
 
-**Reviewed baseline:** `8dcf1be8c6c7a68df04eed0a052c3711a92e3d1f` on `feat/p2-ops-load-zap`; current remediation worktree is `feat/production-remediation`.
-**Status:** Partially verified. All 45 concrete API controller classes are represented in this audit. The table does not prove every row-level, field-level, background-job, cache, or provider path has passed adversarial tests and does not replace independent penetration testing.
+**Reviewed baseline:** `16613e4e17142dca3f0cd365e523c4f8e8ddaed6` on `feat/production-remediation` (reconciled 2026-12-01).
+**Status:** Partial runtime evidence only. The compiled inventory contains 234 routed actions; selected positive/negative route-linked cases and resource-family SQL adversarial tests exist, while 198 actions have no route-linked runtime test and no action is comprehensively verified. The 13 non-controller rows are audit maps, not 13 passing tests. Independent human security review remains open.
 **Purpose:** Inventory public endpoints, controller-level and resource-level authorization, `IgnoreQueryFilters()` / raw SQL call sites, exports, outbox workers, private file storage, Qdrant RAG, and Python agent endpoints.
 
-**Route inventory:** [endpoint-authorization-matrix.csv](endpoint-authorization-matrix.csv) is generated from the compiled API controller metadata by `ControllerAuthorizationMetadataTests`. It lists 233 routed actions with HTTP methods, route templates, inherited/action authorization policies and roles, and anonymous/authenticated status. Route metadata is a starting inventory only: it does not establish each action's tenant source, resource ownership check, field redaction, or negative-test coverage. Those columns remain under review below.
+**Matrices:**
+- Route metadata inventory (234 actions): [endpoint-authorization-matrix.csv](endpoint-authorization-matrix.csv)
+- Data-path audit map (`DP-01`..`DP-13`; test evidence is selective): [data-path-authorization-matrix.csv](data-path-authorization-matrix.csv)
+- Historical 90-file security diff review receipts: [security-diff-review-receipts.md](security-diff-review-receipts.md)
 
 ---
 
@@ -92,7 +95,7 @@ All controllers inherit `BaseApiController` and are protected by `TenantMembersh
 ### 2.6 Platform Administration (`PlatformAdmin` Policy)
 | Controller | Base Route | Class/Action Auth | Tenant & Row Boundary | Field / Redaction Notes |
 |---|---|---|---|---|
-| `PlatformTenantsController` | `api/platform/tenants` | `[Authorize(Policy = "PlatformAdmin")]` | Cross-tenant inventory & lifecycle ops; logged to `PlatformAuditLogs` | Returns identifiers, names, status, counts — not tenant business payloads |
+| `PlatformTenantsController` | `api/platform/tenants` | `[Authorize(Policy = "PlatformAdmin")]` | Cross-tenant inventory & lifecycle ops; logged to `PlatformAuditLogs` | Returns identifiers, names, status, counts â€” not tenant business payloads |
 | `PlatformPlansController` | `api/platform/plans` | `[Authorize(Policy = "PlatformAdmin")]` | Global plan catalogue & feature switches | Audited |
 | `PlatformSubscriptionsController` | `api/platform/subscriptions` | `[Authorize(Policy = "PlatformAdmin")]` | Target `companyId` subscription & events | Audited with mandatory reason |
 | `PlatformAuditLogsController` | `api/platform/audit-logs` | `[Authorize(Policy = "PlatformAdmin")]` | Platform operator audit ledger | Cross-tenant operator actions |
@@ -132,6 +135,10 @@ All 5 FastAPI services enforce `add_agent_security(app)` (`agent_security.py`):
 - Knowledge collection grants are filtered by the grant's `CompanyId` and the related collection's `CompanyId`, plus active collection state. The controller also supplies only accessible collection IDs to SQL and Qdrant retrieval; remaining field/resource and end-to-end tenant matrix work is still open.
 
 ---
+
+### Route-linked runtime coverage counts
+
+The refreshed compiled route inventory and measured runtime test map are published at [endpoint-authorization-matrix.csv](endpoint-authorization-matrix.csv) and [route-authorization-runtime-coverage.csv](route-authorization-runtime-coverage.csv). Current counts: 234 inventoried; 34 positive cases; 12 negative cases; 24 one-sided partial actions; 11 with both directions for selected scenarios; and 199 without route-linked runtime tests. Metadata enforcement and historical review receipts are not runtime authorization proof.
 
 ## 5. Automated Enforcement
 
