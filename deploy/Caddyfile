@@ -1,7 +1,13 @@
 # TaskTune AI — Production Reverse Proxy & Automatic TLS (Caddy)
-# Replace app.tasktune.ai with your production domain before deploying.
+{
+    admin off
+}
 
-app.tasktune.ai {
+:2020 {
+    respond /healthz "ok" 200
+}
+
+{$PUBLIC_DOMAIN:app.tasktune.ai} {
     encode zstd gzip
 
     header {
