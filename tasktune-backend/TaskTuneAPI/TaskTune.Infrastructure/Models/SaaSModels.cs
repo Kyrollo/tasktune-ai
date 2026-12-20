@@ -105,6 +105,7 @@ public sealed class BillingWebhookEvent
     public string EventType { get; set; } = string.Empty;
     public int? CompanyId { get; set; }
     public string PayloadHash { get; set; } = string.Empty;
+    public string? RawPayloadJson { get; set; }
     public string Status { get; set; } = "Processed";
     public string? ErrorMessage { get; set; }
     public DateTime ReceivedAt { get; set; }
@@ -118,8 +119,10 @@ public sealed class BillingInvoice
     public int? SubscriptionId { get; set; }
     public string InvoiceNumber { get; set; } = string.Empty;
     public string? ExternalInvoiceId { get; set; }
+    public string? ExternalPaymentIntentId { get; set; }
     public string Status { get; set; } = "Paid";
     public int AmountCents { get; set; }
+    public int RefundedCents { get; set; }
     public string Currency { get; set; } = "USD";
     public string BillingInterval { get; set; } = "monthly";
     public string PlanCode { get; set; } = string.Empty;
@@ -127,6 +130,21 @@ public sealed class BillingInvoice
     public DateTime PeriodEnd { get; set; }
     public DateTime IssuedAt { get; set; }
     public DateTime? PaidAt { get; set; }
+    public DateTime? RefundedAt { get; set; }
+}
+
+public sealed class BillingRefund
+{
+    public long RefundId { get; set; }
+    public int CompanyId { get; set; }
+    public long InvoiceId { get; set; }
+    public string Provider { get; set; } = "sandbox";
+    public string ExternalRefundId { get; set; } = string.Empty;
+    public int AmountCents { get; set; }
+    public string Currency { get; set; } = "USD";
+    public string Status { get; set; } = "Succeeded";
+    public string? Reason { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
 public sealed class TenantOnboardingState

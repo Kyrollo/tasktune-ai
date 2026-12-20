@@ -5,7 +5,7 @@ All numbered scripts live in `tasktune-backend/Script Database/Migrations/`. New
 > [!WARNING]
 > **Never run `setup_database.sql` against an existing or production database.** It executes `DROP DATABASE [TaskTuneAIDatabase]` and recreates the database from scratch. Use `setup_database.sql` only for fresh disposable development/rehearsal initialization, followed by all numbered migrations in order.
 
-## Authoritative Migration Sequence (`000`, `002`–`023`)
+## Authoritative Migration Sequence (`000`, `002`–`024`)
 
 *Note: Sequence `001` is represented by `000` (`setup_database.sql`) and sequence `005` is an intentional historical gap.*
 
@@ -34,6 +34,7 @@ All numbered scripts live in `tasktune-backend/Script Database/Migrations/`. New
 | `021` | `20261129_021_hr_module_feature_entitlements.sql` | Seeds `hr.core_hr`, `hr.leave`, `hr.attendance`, `hr.workforce`, `hr.payroll` on commercial plans; batch-records `015`–`021` in `SchemaMigrations` | `007`, `015`–`020` | `NOT EXISTS` guards | Yes (records `015`–`021`) | `977FEF72E2AECE49C5D8744E863B30E9DACD14C7CD76ADEEBCAF7AF94612E3C2` |
 | `022` | `20261130_022_privileged_session_mfa_assurance.sql` | Persists whether refresh-token sessions completed MFA; existing sessions default to false | `002` (`UserSessions`) | `COL_LENGTH` guard; safe to rerun; default false on existing rows | Yes (self-recorded) | `F2E5C74D836D7BA2456CBD589548F2CECD5770606E79F8AF738962D6A8DD8FCF` |
 | `023` | `20261220_023_system_email_outbox.sql` | `SystemEmailOutbox` durable transactional outbox for invitations, password resets, billing & security notices | `000` (`Companies`), `010` (`SchemaMigrations`) | `IF OBJECT_ID` + `SET XACT_ABORT ON; BEGIN TRAN` | Yes (self-recorded) | `1F39C17B30A58E8EA6137803C7E7E720C995B855FF838A81BA3709D6DF352385` |
+| `024` | `20261220_024_billing_invoices_refunds_sequences.sql` | `BillingInvoiceNumberSeq`, `TenantSubscriptions.PastDueSince`, invoice refund/payment-intent tracking, `BillingRefunds` ledger | `007`, `010` | `sys.sequences` / `COL_LENGTH` / `IF OBJECT_ID` + `SET XACT_ABORT ON; BEGIN TRAN` | Yes (self-recorded) | `E101CF6CC572669AC1F81D83D7BE3E4E6751D9487F465E293BC2430155E14087` |
 
 ### Checksum semantics
 

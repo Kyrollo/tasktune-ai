@@ -12,6 +12,7 @@ public sealed class TenantSubscription
     public bool CancelAtPeriodEnd { get; set; }
     public string BillingInterval { get; set; } = "monthly";
     public string? ExternalSubscriptionId { get; set; }
+    public DateTime? PastDueSince { get; set; }
     public int PriceCents { get; set; }
     public string Currency { get; set; } = "USD";
     public DateTime CreatedAt { get; set; }

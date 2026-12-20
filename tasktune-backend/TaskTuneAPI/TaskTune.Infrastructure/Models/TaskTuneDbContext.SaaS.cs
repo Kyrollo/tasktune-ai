@@ -12,9 +12,14 @@ public partial class TaskTuneDbContext
     public virtual DbSet<UserMfaSetting> UserMfaSettings { get; set; } = null!;
     public virtual DbSet<SecurityEvent> SecurityEvents { get; set; } = null!;
     public virtual DbSet<SecurityBlockedTarget> SecurityBlockedTargets { get; set; } = null!;
+    public virtual DbSet<BillingRefund> BillingRefunds { get; set; } = null!;
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasSequence<long>("BillingInvoiceNumberSeq", "dbo")
+            .StartsAt(10000)
+            .IncrementsBy(1);
+
         modelBuilder.Entity<PlatformAuditLog>(entity =>
         {
             entity.ToTable("PlatformAuditLogs");
@@ -107,13 +112,30 @@ public partial class TaskTuneDbContext
             entity.HasKey(e => e.InvoiceId);
             entity.Property(e => e.InvoiceNumber).IsRequired().HasMaxLength(64);
             entity.Property(e => e.ExternalInvoiceId).HasMaxLength(128);
+            entity.Property(e => e.ExternalPaymentIntentId).HasMaxLength(128);
             entity.Property(e => e.Status).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.RefundedCents).HasDefaultValue(0);
             entity.Property(e => e.Currency).IsRequired().HasMaxLength(10);
             entity.Property(e => e.BillingInterval).IsRequired().HasMaxLength(20);
             entity.Property(e => e.PlanCode).IsRequired().HasMaxLength(64);
             entity.HasIndex(e => e.InvoiceNumber).IsUnique();
             entity.HasIndex(e => new { e.CompanyId, e.IssuedAt });
             entity.HasOne<Company>().WithMany().HasForeignKey(e => e.CompanyId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<BillingRefund>(entity =>
+        {
+            entity.ToTable("BillingRefunds");
+            entity.HasKey(e => e.RefundId);
+            entity.Property(e => e.Provider).IsRequired().HasMaxLength(32);
+            entity.Property(e => e.ExternalRefundId).IsRequired().HasMaxLength(128);
+            entity.Property(e => e.Currency).IsRequired().HasMaxLength(10);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.Reason).HasMaxLength(255);
+            entity.HasIndex(e => new { e.Provider, e.ExternalRefundId }).IsUnique();
+            entity.HasIndex(e => new { e.CompanyId, e.CreatedAt });
+            entity.HasOne<Company>().WithMany().HasForeignKey(e => e.CompanyId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne<BillingInvoice>().WithMany().HasForeignKey(e => e.InvoiceId).OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<TenantOnboardingState>(entity =>
@@ -234,6 +256,7 @@ public partial class TaskTuneDbContext
         modelBuilder.Entity<BillingCustomer>().HasQueryFilter(e => TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);
         modelBuilder.Entity<BillingCheckoutSession>().HasQueryFilter(e => TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);
         modelBuilder.Entity<BillingInvoice>().HasQueryFilter(e => TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);
+        modelBuilder.Entity<BillingRefund>().HasQueryFilter(e => TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);
         modelBuilder.Entity<TenantOnboardingState>().HasQueryFilter(e => TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);
         modelBuilder.Entity<TenantDataExportRequest>().HasQueryFilter(e => TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);
         modelBuilder.Entity<KnowledgeCollection>().HasQueryFilter(e => TenantIdOrDefault > 0 && e.CompanyId == TenantIdOrDefault);

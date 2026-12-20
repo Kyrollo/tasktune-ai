@@ -50,7 +50,7 @@ POSITIVE = {
     "AIConfigController": {"GetConfig", "UpdateConfig", "GetModels", "GetAILogs", "GetUsageByKey", "DiscoverProviderModels"},
     "TenantEntitlementsController": {"GetMyEntitlements"},
     "TenantUsageController": {"GetCurrentMonth"},
-    "BillingController": {"GetPlans", "GetSummary", "UpsertCustomer", "CreateCheckoutSession", "CompleteSandboxCheckout", "CancelAtPeriodEnd", "ReactivateSubscription"},
+    "BillingController": {"GetPlans", "GetSummary", "UpsertCustomer", "CreateCheckoutSession", "CompleteSandboxCheckout", "CancelAtPeriodEnd", "ReactivateSubscription", "RefundInvoice"},
     "OnboardingController": {"CreateWorkspace", "GetAvailablePlans", "GetState", "UpdateState"},
     "KnowledgeBaseController": {"CreateCollection", "UpdateCollection", "DeleteCollection", "GetCollections", "GetAssignees", "GetDocuments", "UploadDocument", "DeleteDocument", "Query"},
     "SearchController": {"Search"},
@@ -84,6 +84,7 @@ NEGATIVE = {
     "KnowledgeBaseController": {"GetCollections", "GetDocuments", "DeleteDocument"},
     "CommunicationsController": {"RejectCommunication", "ReplayDeadLetter", "GenerateRecommendation"},
     "NotificationsController": {"DeleteNotification"},
+    "BillingController": {"RefundInvoice"},
     "BillingWebhooksController": {"ReceiveWebhook"},
 }
 
