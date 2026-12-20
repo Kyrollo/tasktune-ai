@@ -131,6 +131,7 @@ builder.Services.AddSingleton<TenantAiConcurrencyGate>();
 builder.Services.AddSingleton(new BillingCheckoutAdapterRegistry([new SandboxBillingCheckoutAdapter()]));
 
 builder.Services.AddScoped<KnowledgeBlobStorageService>();
+builder.Services.AddScoped<IMalwareScanner, ClamAvMalwareScanner>();
 builder.Services.AddScoped<DocumentTextExtractor>();
 builder.Services.AddScoped<KnowledgeEmbeddingService>();
 builder.Services.AddScoped<KnowledgeVectorStore>();

@@ -35,6 +35,11 @@ services:
       Cloudflare__ZoneId: ${CLOUDFLARE_ZONE_ID:-}
       Cloudflare__ApiToken: ${CLOUDFLARE_API_TOKEN:-}
       Cors__AllowedOrigins__0: ${PUBLIC_WEB_ORIGIN:-https://app.tasktune.ai}
+      MalwareScan__Enabled: ${MALWARE_SCAN_ENABLED:-true}
+      MalwareScan__ClamAvHost: ${CLAMAV_HOST:-clamav}
+      MalwareScan__ClamAvPort: ${CLAMAV_PORT:-3310}
+      MalwareScan__TimeoutMs: ${MALWARE_SCAN_TIMEOUT_MS:-5000}
+      MalwareScan__QuarantineRetentionDays: ${MALWARE_QUARANTINE_RETENTION_DAYS:-30}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/api/health/live || exit 1"]
       interval: 15s
@@ -159,6 +164,23 @@ services:
       - internal
     restart: unless-stopped
 
+  clamav:
+    image: clamav/clamav:stable@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56
+    environment:
+      CLAMAV_NO_FRESHCLAMD: "false"
+      FRESHCLAM_CHECKS: "24"
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdscan --ping 1 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    networks:
+      - internal
+    restart: unless-stopped
+
 networks:
   edge:
     driver: bridge
@@ -168,3 +190,4 @@ networks:
 volumes:
   qdrant_data:
   redis_data:
+  clamav_db:

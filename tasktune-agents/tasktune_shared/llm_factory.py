@@ -108,16 +108,22 @@ class AnthropicMessagesChatModel(BaseChatModel):
         text_chunks = [b.get("text", "") for b in blocks if isinstance(b, Mapping) and b.get("type") == "text"]
         content = "\n".join(chunk for chunk in text_chunks if chunk).strip()
 
-        usage_raw = data.get("usage") or {}
-        in_tok = int(usage_raw.get("input_tokens") or 0)
-        out_tok = int(usage_raw.get("output_tokens") or 0)
-        ai_msg = AIMessage(
-            content=content,
-            usage_metadata={
+        usage_raw = data.get("usage")
+        usage_metadata: dict[str, int] | None = None
+        if isinstance(usage_raw, Mapping) and (
+            usage_raw.get("input_tokens") is not None or usage_raw.get("output_tokens") is not None
+        ):
+            in_tok = int(usage_raw.get("input_tokens") or 0)
+            out_tok = int(usage_raw.get("output_tokens") or 0)
+            usage_metadata = {
                 "input_tokens": in_tok,
                 "output_tokens": out_tok,
                 "total_tokens": in_tok + out_tok,
-            },
+            }
+
+        ai_msg = AIMessage(
+            content=content,
+            usage_metadata=usage_metadata,
             response_metadata={"provider": "anthropic", "model": self.model},
         )
         return ChatResult(generations=[ChatGeneration(message=ai_msg)])

@@ -35,6 +35,7 @@ public class KnowledgeBaseController : BaseApiController
     private readonly DocumentTextExtractor _extractor;
     private readonly KnowledgeEmbeddingService _embeddings;
     private readonly KnowledgeVectorStore _vectors;
+    private readonly IMalwareScanner? _malwareScanner;
 
     public KnowledgeBaseController(
         TaskTuneDbContext db,
@@ -43,7 +44,8 @@ public class KnowledgeBaseController : BaseApiController
         KnowledgeBlobStorageService storage,
         DocumentTextExtractor extractor,
         KnowledgeEmbeddingService embeddings,
-        KnowledgeVectorStore vectors)
+        KnowledgeVectorStore vectors,
+        IMalwareScanner? malwareScanner = null)
     {
         _db = db;
         _env = env;
@@ -52,6 +54,7 @@ public class KnowledgeBaseController : BaseApiController
         _extractor = extractor;
         _embeddings = embeddings;
         _vectors = vectors;
+        _malwareScanner = malwareScanner;
     }
 
     [HttpGet("assignees")]
@@ -392,6 +395,16 @@ public class KnowledgeBaseController : BaseApiController
         var (valid, safeName, ext, contentType, fileError) = KnowledgeBlobStorageService.ValidateFileBytes(file.FileName, rawBytes);
         if (!valid)
             return BadRequest(new { message = fileError });
+
+        if (_malwareScanner is not null)
+        {
+            var scan = await _malwareScanner.ScanAndQuarantineIfInfectedAsync(
+                companyId.Value, safeName, rawBytes, cancellationToken);
+            if (scan.Outcome == MalwareScanOutcome.Infected)
+                return UnprocessableEntity(new { code = "malware_detected", message = "Document rejected by malware policy." });
+            if (scan.Outcome == MalwareScanOutcome.Unavailable)
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { code = "malware_scanner_unavailable", message = "Document upload temporarily unavailable because malware scanning is unreachable." });
+        }
 
         var (quotaAllowed, quotaError) = await _storage.CheckTenantQuotaAsync(_db, companyId.Value, rawBytes.Length, cancellationToken);
         if (!quotaAllowed)

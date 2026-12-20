@@ -129,7 +129,7 @@ public sealed class ReportingLinesController : BaseApiController
             CompanyId = companyId.Value,
             EmployeeUserId = request.EmployeeUserId,
             ManagerUserId = request.ManagerUserId,
-            RelationshipType = request.RelationshipType.Trim().ToLowerInvariant(),
+            RelationshipType = (request.RelationshipType ?? string.Empty).Trim().ToLowerInvariant(),
             IsPrimary = request.IsPrimary,
             EffectiveFrom = effectiveFrom,
             EffectiveTo = request.EffectiveTo,

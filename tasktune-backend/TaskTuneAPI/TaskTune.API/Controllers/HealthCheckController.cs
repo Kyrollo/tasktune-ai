@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TaskTune.API.Support.Knowledge;
 using TaskTune.Infrastructure.Models;
 
 namespace TaskTune.API.Controllers;
@@ -11,8 +12,13 @@ namespace TaskTune.API.Controllers;
 public class HealthCheckController : ControllerBase
 {
     private readonly TaskTuneDbContext _db;
+    private readonly IMalwareScanner? _malwareScanner;
 
-    public HealthCheckController(TaskTuneDbContext db) => _db = db;
+    public HealthCheckController(TaskTuneDbContext db, IMalwareScanner? malwareScanner = null)
+    {
+        _db = db;
+        _malwareScanner = malwareScanner;
+    }
 
     // Liveness must not depend on SQL Server or another downstream service.
     [HttpGet("live")]
@@ -36,6 +42,19 @@ public class HealthCheckController : ControllerBase
                     status = "Degraded",
                     timestamp = DateTime.UtcNow
                 });
+            }
+
+            if (_malwareScanner is not null)
+            {
+                var avStatus = await _malwareScanner.PingAsync(cancellationToken);
+                if (avStatus.Outcome == MalwareScanOutcome.Unavailable)
+                {
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+                    {
+                        status = "Degraded",
+                        timestamp = DateTime.UtcNow
+                    });
+                }
             }
 
             return Ok(new

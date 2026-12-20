@@ -719,6 +719,7 @@ public partial class TaskTuneDbContext : DbContext
                 .HasComputedColumnSql("(([FirstName]+N' ')+[LastName])", true);
             entity.Property(e => e.IsActive)
                 .HasDefaultValue(true)
+                .ValueGeneratedNever()
                 .HasAnnotation("Relational:DefaultConstraintName", "DF_Users_IsActive");
             entity.Property(e => e.LastName)
                 .IsRequired()

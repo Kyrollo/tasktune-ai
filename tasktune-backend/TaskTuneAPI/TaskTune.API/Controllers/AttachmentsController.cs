@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TaskTune.Application.Interfaces;
 using TaskTune.API.Support;
+using TaskTune.API.Support.Knowledge;
 using TaskTune.Infrastructure.Models;
 
 namespace TaskTune.API.Controllers;
@@ -17,18 +18,21 @@ public class AttachmentsController : BaseApiController
     private readonly IWebHostEnvironment _env;
     private readonly ITaskService _taskService;
     private readonly TenantStorageCapacityService _storageCapacity;
+    private readonly IMalwareScanner? _malwareScanner;
     private const long MaxFileSize = 10 * 1024 * 1024;
 
     public AttachmentsController(
         TaskTuneDbContext db,
         IWebHostEnvironment env,
         ITaskService taskService,
-        TenantStorageCapacityService storageCapacity)
+        TenantStorageCapacityService storageCapacity,
+        IMalwareScanner? malwareScanner = null)
     {
         _db = db;
         _env = env;
         _taskService = taskService;
         _storageCapacity = storageCapacity;
+        _malwareScanner = malwareScanner;
     }
 
     private async Task<bool> CanAccessTaskAsync(int taskId)
@@ -97,6 +101,22 @@ public class AttachmentsController : BaseApiController
         if (string.IsNullOrWhiteSpace(safeFileName) || safeFileName.Length > 255 || safeFileName.Any(char.IsControl))
             return BadRequest(new { message = "Invalid file name." });
 
+        byte[]? scannedBytes = null;
+        if (_malwareScanner is not null)
+        {
+            await using var scanStream = new MemoryStream((int)Math.Min(file.Length, MaxFileSize));
+            await file.CopyToAsync(scanStream, cancellationToken);
+            if (scanStream.Length <= 0 || scanStream.Length > MaxFileSize)
+                return BadRequest(new { message = "File size exceeds 10 MB limit." });
+            scannedBytes = scanStream.ToArray();
+            var scan = await _malwareScanner.ScanAndQuarantineIfInfectedAsync(
+                companyId.Value, safeFileName, scannedBytes, cancellationToken);
+            if (scan.Outcome == MalwareScanOutcome.Infected)
+                return UnprocessableEntity(new { code = "malware_detected", message = "Attachment rejected by malware policy." });
+            if (scan.Outcome == MalwareScanOutcome.Unavailable)
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { code = "malware_scanner_unavailable", message = "Attachment upload temporarily unavailable because malware scanning is unreachable." });
+        }
+
         var uniqueName = $"{Guid.NewGuid():N}_{safeFileName}";
         var storageKey = $"tasks/{taskId}/{uniqueName}";
         var uploadDirectory = Path.Combine(GetPrivateUploadRoot(), "tasks", taskId.ToString());
@@ -112,7 +132,10 @@ public class AttachmentsController : BaseApiController
             await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write,
                 FileShare.None, bufferSize: 81920, FileOptions.Asynchronous))
             {
-                await file.CopyToAsync(stream, cancellationToken);
+                if (scannedBytes is not null)
+                    await stream.WriteAsync(scannedBytes, cancellationToken);
+                else
+                    await file.CopyToAsync(stream, cancellationToken);
                 await stream.FlushAsync(cancellationToken);
             }
 

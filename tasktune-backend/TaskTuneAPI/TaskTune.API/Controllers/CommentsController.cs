@@ -61,6 +61,25 @@ public class CommentsController : BaseApiController
             UserName = user?.FullName
         });
     }
-}
 
+    [HttpDelete("{commentId:int}")]
+    public async Task<IActionResult> DeleteComment(int taskId, int commentId)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null) return Unauthorized();
+        if (!await _taskService.CanAccessTaskAsync(taskId, userId.Value)) return NotFound();
+
+        var comment = await _db.TaskComments
+            .FirstOrDefaultAsync(item => item.CommentId == commentId && item.TaskId == taskId);
+        if (comment == null) return NotFound();
+
+        var role = GetCurrentRole();
+        var canModerate = role is "Supervisor" or "Manager" or "CEO" or "Admin";
+        if (comment.UserId != userId.Value && !canModerate) return Forbid();
+
+        _db.TaskComments.Remove(comment);
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+}
 public record CreateCommentDto(string Content);

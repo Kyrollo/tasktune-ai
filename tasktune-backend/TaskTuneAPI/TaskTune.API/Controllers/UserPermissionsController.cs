@@ -94,7 +94,7 @@ public sealed class UserPermissionsController : BaseApiController
             if (item.ExpiresAt.HasValue && item.ExpiresAt.Value <= DateTime.UtcNow)
                 return BadRequest(new { message = "Expiry must be in the future." });
 
-            var key = $"{item.Resource.Trim().ToLowerInvariant()}|{item.Action.Trim().ToLowerInvariant()}|{item.ScopeResourceId?.ToString() ?? "all"}";
+            var key = $"{(item.Resource ?? string.Empty).Trim().ToLowerInvariant()}|{(item.Action ?? string.Empty).Trim().ToLowerInvariant()}|{item.ScopeResourceId?.ToString() ?? "all"}";
             if (!requestedKeys.Add(key))
                 return BadRequest(new { message = "Duplicate resource/action/scope overrides were supplied." });
         }

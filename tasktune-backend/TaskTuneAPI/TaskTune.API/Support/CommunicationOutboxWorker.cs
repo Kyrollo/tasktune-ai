@@ -143,76 +143,26 @@ public sealed class CommunicationOutboxWorker(
         CommunicationOutbox item,
         CancellationToken cancellationToken)
     {
-        try
+        var maxAttempts = Math.Clamp(
+            configuration.GetValue<int?>("Email:Outbox:MaxAttempts") ?? DefaultMaxAttempts, 1, 20);
+        var result = await CommunicationOutboxDeliveryProcessor.ProcessAsync(
+            db, sender, item, maxAttempts, cancellationToken: cancellationToken);
+        switch (result)
         {
-            var cc = JsonSerializer.Deserialize<List<string>>(item.CcEmailsJson) ?? [];
-            await sender.SendCommunicationAsync(
-                item.RecipientEmail,
-                cc,
-                item.Subject,
-                item.Body,
-                item.IdempotencyKey,
-                cancellationToken);
-
-            var sentAt = DateTime.UtcNow;
-            var updated = await db.CommunicationOutbox.IgnoreQueryFilters()
-                .Where(x => x.OutboxId == item.OutboxId &&
-                    x.Status == "Processing" && x.LeaseToken == item.LeaseToken)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(x => x.Status, "Sent")
-                    .SetProperty(x => x.SentAt, sentAt)
-                    .SetProperty(x => x.LastError, (string?)null)
-                    .SetProperty(x => x.LeaseToken, (Guid?)null)
-                    .SetProperty(x => x.LeaseExpiresAt, (DateTime?)null),
-                    cancellationToken);
-
-            if (updated == 0)
-                logger.LogWarning("Outbox delivery completed after its lease was lost. OutboxId: {OutboxId}", item.OutboxId);
-            else
+            case CommunicationDeliveryResult.Sent:
                 logger.LogInformation("Communication outbox item sent. OutboxId: {OutboxId}", item.OutboxId);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            // Keep the lease. Another worker will reclaim it after expiry. SMTP acceptance may be unknown.
-            throw;
-        }
-        catch (Exception exception)
-        {
-            var maxAttempts = Math.Clamp(
-                configuration.GetValue<int?>("Email:Outbox:MaxAttempts") ?? DefaultMaxAttempts, 1, 20);
-            var deadLetter = item.Attempts >= maxAttempts;
-            var retryAt = DateTime.UtcNow.Add(GetRetryDelay(item.Attempts));
-            var safeError = exception is SmtpException
-                ? "SMTP delivery failed; remote acceptance may be uncertain. Review provider logs before manual replay."
-                : "Delivery adapter failed. Review worker diagnostics before manual replay.";
-
-            var updated = await db.CommunicationOutbox.IgnoreQueryFilters()
-                .Where(x => x.OutboxId == item.OutboxId &&
-                    x.Status == "Processing" && x.LeaseToken == item.LeaseToken)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(x => x.Status, deadLetter ? "DeadLetter" : "Pending")
-                    .SetProperty(x => x.NextAttemptAt, retryAt)
-                    .SetProperty(x => x.LastError, safeError)
-                    .SetProperty(x => x.LeaseToken, (Guid?)null)
-                    .SetProperty(x => x.LeaseExpiresAt, (DateTime?)null),
-                    cancellationToken);
-
-            if (updated == 0)
-                logger.LogWarning("Outbox failure recorded after its lease was lost. OutboxId: {OutboxId}", item.OutboxId);
-            else if (deadLetter)
-                logger.LogError("Communication outbox item moved to DeadLetter. OutboxId: {OutboxId}", item.OutboxId);
-            else
-                logger.LogWarning(
-                    "Communication outbox item scheduled for retry. OutboxId: {OutboxId}; Attempt: {Attempt}",
+                break;
+            case CommunicationDeliveryResult.RetryScheduled:
+                logger.LogWarning("Communication outbox item scheduled for retry. OutboxId: {OutboxId}; Attempt: {Attempt}",
                     item.OutboxId, item.Attempts);
+                break;
+            case CommunicationDeliveryResult.DeadLettered:
+                logger.LogError("Communication outbox item moved to DeadLetter. OutboxId: {OutboxId}", item.OutboxId);
+                break;
+            case CommunicationDeliveryResult.LeaseLost:
+                logger.LogWarning("Communication outbox delivery skipped after lease loss. OutboxId: {OutboxId}", item.OutboxId);
+                break;
         }
-    }
-
-    private static TimeSpan GetRetryDelay(int attempts)
-    {
-        var exponent = Math.Clamp(attempts - 1, 0, 8);
-        var seconds = Math.Min(3600, 15 * Math.Pow(2, exponent)) + Random.Shared.Next(0, 16);
-        return TimeSpan.FromSeconds(seconds);
     }
 
     private static System.Threading.Tasks.Task DelayAsync(TimeSpan delay, CancellationToken cancellationToken) =>

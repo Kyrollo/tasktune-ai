@@ -108,6 +108,8 @@ public sealed class PayrollController : BaseApiController
         if (companyId == null || actorId == null) return Unauthorized();
         var period = await _db.PayrollPeriods.FirstOrDefaultAsync(x => x.CompanyId == companyId.Value && x.PayrollPeriodId == periodId);
         if (period == null) return NotFound();
+          if (period.CreatedBy == actorId.Value)
+              return Conflict(new { message = "Payroll period approval requires a different user from its creator." });
         if (period.Status != "draft") return Conflict(new { message = "Only a draft payroll period can be approved." });
         var slips = await _db.Payslips.Where(x => x.CompanyId == companyId.Value && x.PayrollPeriodId == periodId).ToListAsync();
         if (slips.Count == 0) return Conflict(new { message = "Add at least one payslip before approving payroll." });
