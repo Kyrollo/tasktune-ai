@@ -129,12 +129,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 799,
+                      "duration": 897,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-02T19:42:55.416Z",
+                      "startTime": "2026-12-20T17:11:44.928Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -163,12 +163,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 7799,
+                      "duration": 7124,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-02T19:42:56.485Z",
+                      "startTime": "2026-12-20T17:11:45.944Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -179,6 +179,91 @@
               "id": "f264b0d18d5e6d0bdadf-810978942b40e53b590f",
               "file": "commercial-journeys.spec.js",
               "line": 58,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "frontend-security.spec.js",
+      "file": "frontend-security.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Phase 5 — Frontend Security (CSP, HttpOnly Refresh Cookie, In-Memory JWT, CSRF & XSS)",
+          "file": "frontend-security.spec.js",
+          "line": 32,
+          "column": 6,
+          "specs": [
+            {
+              "title": "enforces strict SPA security headers and blocks injected inline scripts via CSP",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 392,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-20T17:11:53.097Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "def5302baedbd0981a9a-496f344c017125ca63d4",
+              "file": "frontend-security.spec.js",
+              "line": 33,
+              "column": 3
+            },
+            {
+              "title": "stores refresh token strictly in HttpOnly cookie, keeps JWT out of Web Storage, survives reload, enforces CSRF & escapes XSS",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3344,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-20T17:11:53.503Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "def5302baedbd0981a9a-ef09a1ee8eee266422cc",
+              "file": "frontend-security.spec.js",
+              "line": 70,
               "column": 3
             }
           ]
@@ -214,12 +299,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 189,
+                      "duration": 261,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-02T19:43:04.308Z",
+                      "startTime": "2026-12-20T17:11:56.867Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -248,12 +333,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 16,
+                      "duration": 11,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-02T19:43:04.508Z",
+                      "startTime": "2026-12-20T17:11:57.137Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -273,9 +358,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-02T19:42:54.968Z",
-    "duration": 9683.492,
-    "expected": 4,
+    "startTime": "2026-12-20T17:11:44.518Z",
+    "duration": 12717.736,
+    "expected": 6,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

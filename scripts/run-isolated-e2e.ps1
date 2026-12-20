@@ -48,6 +48,9 @@ try {
     $env:JwtSettings__Audience = "TaskTuneE2EClients"
     $env:AISecrets__EncryptionKey = [Convert]::ToBase64String((1..32 | ForEach-Object { [byte]$_ }))
     $env:AgentServices__ServiceApiKey = "E2E_Synthetic_Agent_Key_32_Bytes_Minimum_Length"
+    $env:RateLimits__AuthPermitLimit = "200"
+    $env:Cors__AllowedOrigins__0 = "http://127.0.0.1:$PreviewPort"
+    $env:Cors__AllowedOrigins__1 = "http://localhost:$PreviewPort"
 
     $apiProc = Start-Process -FilePath "dotnet" -ArgumentList "run --project `"$apiProject`" --configuration Release --no-launch-profile" -PassThru -WindowStyle Hidden
 
@@ -63,7 +66,9 @@ try {
 
     Write-Host "[3/5] Building & starting Vite preview on http://127.0.0.1:$PreviewPort ..."
     Push-Location $frontendDir
-    $env:VITE_API_URL = "http://127.0.0.1:$ApiPort/api"
+    $env:E2E_API_URL = "http://127.0.0.1:$ApiPort"
+    $env:VITE_API_BASE_URL = "/api"
+    $env:VITE_API_URL = "/api"
     npm.cmd run build | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Frontend build failed." }
 

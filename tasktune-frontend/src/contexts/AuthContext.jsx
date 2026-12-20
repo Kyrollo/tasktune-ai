@@ -1,8 +1,16 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/authService';
-import { persistAuth, clearAllAuthStorage, getAccessToken } from '../utils/authStorage';
-import api from '../services/api';
+import {
+  persistAuth,
+  clearAllAuthStorage,
+  getAccessToken,
+  purgeLegacyTokens,
+  hasSessionHint,
+  readStoredUserProfile,
+  onAuthBroadcast,
+} from '../utils/authStorage';
+import api, { refreshAccessToken } from '../services/api';
 import { ROLE_NAME_MAP, ROLE_BYTE_MAP } from '../constants/enums';
 
 const AuthContext = createContext(null);
@@ -269,17 +277,10 @@ function buildAllowedRoutes(role, permissions) {
 }
 
 function readStoredUser() {
-  try {
-    const sessUser = sessionStorage.getItem('user');
-    const sessTok = sessionStorage.getItem('accessToken');
-    if (sessTok && sessUser) return normalizeAuthUser(JSON.parse(sessUser), sessTok);
-    const locUser = localStorage.getItem('user');
-    const locTok = localStorage.getItem('accessToken');
-    if (locTok && locUser) return normalizeAuthUser(JSON.parse(locUser), locTok);
-  } catch {
-    return null;
-  }
-  return null;
+  purgeLegacyTokens();
+  const profile = readStoredUserProfile();
+  if (!profile) return null;
+  return normalizeAuthUser(profile, getAccessToken());
 }
 
 export function AuthProvider({ children }) {
@@ -321,30 +322,66 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    const token = getAccessToken();
-    const stored = readStoredUser();
-    if (token && stored) {
-      const normalized = normalizeAuthUser(stored, token);
-      setUser(normalized);
-      if (normalized?.isPlatformAdmin) {
+    const unsubscribe = onAuthBroadcast((msg) => {
+      if (msg?.type === 'logout') {
+        clearAllAuthStorage({ broadcast: false });
+        setUser(null);
         setPermissions([]);
         setEntitlements(null);
         setPermissionsLoaded(true);
-      } else {
-        fetchPermissions(stored.role);
-        refreshEntitlements();
       }
-    } else {
-      setPermissionsLoaded(true);
-    }
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      purgeLegacyTokens();
+      let token = getAccessToken();
+      let stored = readStoredUser();
+
+      if (!token && hasSessionHint()) {
+        try {
+          const refreshed = await refreshAccessToken();
+          if (cancelled) return;
+          token = refreshed.accessToken;
+          stored = normalizeAuthUser(refreshed.user || stored || {}, token);
+        } catch {
+          if (cancelled) return;
+          clearAllAuthStorage({ broadcast: false });
+          setUser(null);
+          setPermissionsLoaded(true);
+          return;
+        }
+      }
+
+      if (token && stored) {
+        const normalized = normalizeAuthUser(stored, token);
+        setUser(normalized);
+        if (normalized?.isPlatformAdmin) {
+          setPermissions([]);
+          setEntitlements(null);
+          setPermissionsLoaded(true);
+        } else {
+          fetchPermissions(normalized.role);
+          refreshEntitlements();
+        }
+      } else {
+        setPermissionsLoaded(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [fetchPermissions, refreshEntitlements]);
 
-  const establishSession = useCallback(async (sessionData, rememberMe = false) => {
+  const establishSession = useCallback(async (sessionData, rememberMe = true) => {
     const userData = normalizeAuthUser(sessionData?.user || sessionData, sessionData?.accessToken);
     persistAuth(
       {
         accessToken: sessionData?.accessToken,
-        refreshToken: sessionData?.refreshToken,
         user: userData,
       },
       rememberMe
@@ -360,11 +397,11 @@ export function AuthProvider({ children }) {
     return userData;
   }, [fetchPermissions, refreshEntitlements]);
 
-  const login = useCallback(async (email, password, rememberMe = false, mfa = null) => {
+  const login = useCallback(async (email, password, rememberMe = true, mfa = null) => {
     setLoading(true);
     setError(null);
     try {
-      const { data } = await authService.login(email, password, mfa);
+      const { data } = await authService.login(email, password, mfa, rememberMe);
       return await establishSession(data, rememberMe);
     } catch (err) {
       const msg = err.response?.data?.message || 'Login failed. Please check your credentials.';

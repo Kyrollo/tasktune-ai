@@ -1,4 +1,3 @@
-﻿namespace TaskTune.Application.DTOs.Auth;
+namespace TaskTune.Application.DTOs.Auth;
 
-public record RefreshTokenRequestDto(string RefreshToken);
-
+public record RefreshTokenRequestDto(string? RefreshToken = null);

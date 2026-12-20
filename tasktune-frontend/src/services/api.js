@@ -1,7 +1,18 @@
 import axios from 'axios';
-import { getAccessToken, getAuthStorage, clearAllAuthStorage } from '../utils/authStorage';
+import {
+  getAccessToken,
+  setAccessToken,
+  getAuthStorage,
+  clearAllAuthStorage,
+  purgeLegacyTokens,
+} from '../utils/authStorage';
 
-export const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:5000/api';
+export const API_BASE_URL =
+  import.meta.env?.VITE_API_BASE_URL ||
+  import.meta.env?.VITE_API_URL ||
+  'http://localhost:5000/api';
+
+export const CSRF_HEADER_NAME = 'X-TaskTune-CSRF';
 
 const AUTH_BYPASS_PATHS = [
   '/auth/login',
@@ -17,17 +28,58 @@ export function shouldBypassAuthRefresh(url = '') {
   return AUTH_BYPASS_PATHS.some((path) => normalized.includes(path));
 }
 
+purgeLegacyTokens();
+
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+    [CSRF_HEADER_NAME]: '1',
+  },
 });
 
 let refreshPromise = null;
 
+export function refreshAccessToken() {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const { data } = await axios.post(
+        `${API_BASE_URL}/auth/refresh-token`,
+        {},
+        {
+          withCredentials: true,
+          headers: {
+            'Content-Type': 'application/json',
+            [CSRF_HEADER_NAME]: '1',
+          },
+        }
+      );
+      if (!data?.accessToken) {
+        throw new Error('Refresh response did not contain an access token.');
+      }
+      setAccessToken(data.accessToken);
+      if (data.user) {
+        try {
+          getAuthStorage().setItem('user', JSON.stringify(data.user));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      return data;
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
 api.interceptors.request.use((config) => {
+  config.headers = config.headers || {};
+  config.headers[CSRF_HEADER_NAME] = '1';
+  config.withCredentials = true;
   const token = getAccessToken();
   if (token) {
-    config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -42,28 +94,9 @@ api.interceptors.response.use(
     if (status === 401 && !originalRequest._retry && !shouldBypassAuthRefresh(originalRequest.url)) {
       originalRequest._retry = true;
       try {
-        if (!refreshPromise) {
-          refreshPromise = (async () => {
-            const store = getAuthStorage();
-            const refreshToken = store.getItem('refreshToken');
-            if (!refreshToken) {
-              throw new Error('No refresh token available');
-            }
-            const { data } = await axios.post(`${API_BASE_URL}/auth/refresh-token`, { refreshToken });
-            store.setItem('accessToken', data.accessToken);
-            store.setItem('refreshToken', data.refreshToken);
-            if (data.user) {
-              store.setItem('user', JSON.stringify(data.user));
-            }
-            return data.accessToken;
-          })().finally(() => {
-            refreshPromise = null;
-          });
-        }
-
-        const nextAccessToken = await refreshPromise;
+        const refreshed = await refreshAccessToken();
         originalRequest.headers = originalRequest.headers || {};
-        originalRequest.headers.Authorization = `Bearer ${nextAccessToken}`;
+        originalRequest.headers.Authorization = `Bearer ${refreshed.accessToken}`;
         return api(originalRequest);
       } catch (refreshError) {
         clearAllAuthStorage();

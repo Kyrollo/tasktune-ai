@@ -63,7 +63,10 @@ public sealed class ThreatGuardMiddleware
         if (status == StatusCodes.Status401Unauthorized &&
             path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase))
         {
-            await _threatGuard.RecordLoginFailureAndMaybeBlockAsync(db, ip, userAgent, path, context.RequestAborted);
+            if (!context.Items.ContainsKey("MfaChallengeIssued"))
+            {
+                await _threatGuard.RecordLoginFailureAndMaybeBlockAsync(db, ip, userAgent, path, context.RequestAborted);
+            }
         }
         else if (status is StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden or StatusCodes.Status404NotFound &&
                  !path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase))

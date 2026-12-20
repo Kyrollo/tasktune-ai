@@ -7,6 +7,7 @@ using System.Text.Json;
 using TaskTune.Application.DTOs.Auth;
 using TaskTune.Application.Interfaces;
 using TaskTune.API.Support;
+using TaskTune.API.Support.Security;
 using TaskTune.Infrastructure.Models;
 using TaskTune.Infrastructure.Services;
 
@@ -21,20 +22,25 @@ public class AuthController : ControllerBase
     private readonly TaskTuneDbContext _db;
     private readonly TotpMfaService? _mfaService;
     private readonly IConfiguration _configuration;
+    private readonly IWebHostEnvironment? _environment;
 
     public AuthController(
         IAuthService authService,
         AccountSecurityWorkflowService accountWorkflow,
         TaskTuneDbContext db,
         IConfiguration configuration,
-        TotpMfaService? mfaService = null)
+        TotpMfaService? mfaService = null,
+        IWebHostEnvironment? environment = null)
     {
         _authService = authService;
         _accountWorkflow = accountWorkflow;
         _db = db;
         _configuration = configuration;
         _mfaService = mfaService;
+        _environment = environment;
     }
+
+    private bool IsDevEnvironment => _environment?.IsDevelopment() ?? true;
 
     [HttpPost("login")]
     [EnableRateLimiting("auth")]
@@ -46,14 +52,25 @@ public class AuthController : ControllerBase
             Request.Headers.UserAgent.ToString(),
             HttpContext.Connection.RemoteIpAddress?.ToString());
 
-        return attempt.Outcome switch
+        if (attempt.Outcome == LoginOutcome.Succeeded && attempt.Tokens != null)
         {
-            LoginOutcome.Succeeded when attempt.Tokens != null => Ok(attempt.Tokens),
-            LoginOutcome.MfaRequired => Unauthorized(new
+            RefreshTokenCookieHelper.AppendRefreshCookie(
+                HttpContext, _configuration, attempt.Tokens.RefreshToken, IsDevEnvironment, dto.RememberMe);
+            return Ok(RefreshTokenCookieHelper.RedactIfBrowserClient(attempt.Tokens, HttpContext, _configuration));
+        }
+
+        if (attempt.Outcome == LoginOutcome.MfaRequired)
+        {
+            HttpContext.Items["MfaChallengeIssued"] = true;
+            return Unauthorized(new
             {
                 mfaRequired = true,
                 message = "Two-factor authentication code required."
-            }),
+            });
+        }
+
+        return attempt.Outcome switch
+        {
             LoginOutcome.InvalidMfaCode => Unauthorized(new
             {
                 mfaRequired = true,
@@ -66,11 +83,51 @@ public class AuthController : ControllerBase
     [HttpPost("refresh-token")]
     [EnableRateLimiting("auth")]
     [AllowAnonymous]
-    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto dto)
+    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto? dto = null)
     {
-        var result = await _authService.RefreshTokenAsync(dto.RefreshToken, Request.Headers.UserAgent.ToString(), HttpContext.Connection.RemoteIpAddress?.ToString());
-        if (result == null) return Unauthorized(new { message = "Invalid or expired refresh token." });
-        return Ok(result);
+        string? rawRefreshToken = null;
+        var usingCookie = RefreshTokenCookieHelper.IsCookieModeEnabled(_configuration) &&
+            Request.Cookies.TryGetValue(RefreshTokenCookieHelper.CookieName, out var cookieVal) &&
+            !string.IsNullOrWhiteSpace(cookieVal);
+
+        if (usingCookie)
+        {
+            var (csrfOk, csrfReason) = RefreshTokenCookieHelper.ValidateCookieCsrf(HttpContext, _configuration, IsDevEnvironment);
+            if (!csrfOk)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    code = "csrf_validation_failed",
+                    message = csrfReason
+                });
+            }
+            rawRefreshToken = Request.Cookies[RefreshTokenCookieHelper.CookieName];
+        }
+        else if (!_configuration.GetValue<bool>("Auth:RequireRefreshCookieOnly"))
+        {
+            rawRefreshToken = dto?.RefreshToken;
+        }
+
+        if (string.IsNullOrWhiteSpace(rawRefreshToken))
+        {
+            RefreshTokenCookieHelper.ClearRefreshCookie(HttpContext, _configuration, IsDevEnvironment);
+            return Unauthorized(new { message = "Invalid or expired refresh token." });
+        }
+
+        var result = await _authService.RefreshTokenAsync(
+            rawRefreshToken,
+            Request.Headers.UserAgent.ToString(),
+            HttpContext.Connection.RemoteIpAddress?.ToString());
+
+        if (result == null)
+        {
+            RefreshTokenCookieHelper.ClearRefreshCookie(HttpContext, _configuration, IsDevEnvironment);
+            return Unauthorized(new { message = "Invalid or expired refresh token." });
+        }
+
+        RefreshTokenCookieHelper.AppendRefreshCookie(
+            HttpContext, _configuration, result.RefreshToken, IsDevEnvironment, rememberMe: true);
+        return Ok(RefreshTokenCookieHelper.RedactIfBrowserClient(result, HttpContext, _configuration));
     }
 
     [Authorize]
@@ -87,6 +144,7 @@ public class AuthController : ControllerBase
             return Unauthorized();
 
         await _authService.LogoutAsync(userId, sessionId);
+        RefreshTokenCookieHelper.ClearRefreshCookie(HttpContext, _configuration, IsDevEnvironment);
         return Ok(new { message = "Logged out successfully." });
     }
 

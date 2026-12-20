@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.RateLimiting;
 using TaskTune.API.Support.Security;
 
@@ -18,11 +18,16 @@ public sealed class DistributedRateLimitMiddleware
 
     private readonly RequestDelegate _next;
     private readonly IDistributedRateLimitStore _store;
+    private readonly int _authLimitOverride;
 
-    public DistributedRateLimitMiddleware(RequestDelegate next, IDistributedRateLimitStore store)
+    public DistributedRateLimitMiddleware(
+        RequestDelegate next,
+        IDistributedRateLimitStore store,
+        IConfiguration? configuration = null)
     {
         _next = next;
         _store = store;
+        _authLimitOverride = Math.Max(1, configuration?.GetValue<int?>("RateLimits:AuthPermitLimit") ?? 8);
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -53,7 +58,8 @@ public sealed class DistributedRateLimitMiddleware
             return;
         }
 
-        if (result.Count > policy.Limit)
+        var effectiveLimit = policyName == "auth" ? _authLimitOverride : policy.Limit;
+        if (result.Count > effectiveLimit)
         {
             context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
             context.Response.Headers.RetryAfter = result.RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
