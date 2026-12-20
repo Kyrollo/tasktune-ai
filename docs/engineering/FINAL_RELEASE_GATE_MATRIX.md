@@ -1,3 +1,37 @@
+# Current scoped gate decision ? Phase 8.1
+
+**Current authority ? Phase 8.1, 2026-12-20.** Scoped local verification passed; production remains **NO-GO**. This is an uncommitted candidate based on `1e718db91199ff5eecfdd74badb06b85156482af`, with source snapshot `c8599eb24ceb36150f7c4b9f88e9c07ead19690ec61371e22d8bee3d742a3b9e` (496 files), not a new commit.
+
+See the [Phase 8.1 completion report](artifacts/phase8-1/20261220T181037Z-1e718db/COMPLETION_REPORT.md), [validation summary](artifacts/phase8-1/20261220T181037Z-1e718db/validation-summary.json), [artifact index](artifacts/phase8-1/20261220T181037Z-1e718db/artifact-index.json), and [current sidecar](artifacts/candidate-test-evidence.json).
+
+Both pre-existing edits were preserved byte-for-byte. The only test-code change makes missing SQL configuration fail explicitly in `WorkforceSqlMigrationIntegrationTests.cs`. Source manifest drift was traced to CRLF versus LF bytes of the same current `Wave2SaaSAndSecurityTests.cs` content; it was not stale functional logic. Current raw bytes now match the regenerated manifest.
+
+| Current Phase 8.1 verification | Observed result |
+|---|---|
+| Backend, disposable SQL fixtures | 256 passed, 0 failed, 3 explicitly deferred container tests; 259 total |
+| SQL prerequisite negative/positive checks | Missing configuration fails as expected; configured test passes |
+| Agent pytest | 48 passed, no failures/errors/skips |
+| Script pytest | 25 passed on isolated-temp retry; initial process exit 1 from pytest temp cleanup is retained and not counted as a passing run |
+| Frontend Vitest | 20 passed, no failed/pending tests |
+| Locked restore / Release build / Python compile / ESLint / Vite build | Exit 0; build retains one pre-existing CS0618 test warning |
+| Route metadata inventory | 235 actions match both CSV inventories; 53 both-positive/negative, 172 positive-only, 10 negative-only |
+
+Actual local tools: SDK `11.0.100-rc.1.26425.128` building/testing target `net10.0`, .NETCoreApp runtime `10.0.12`, Python `3.12.10`, Node `24.19.0`, npm `11.17.0`, Compose CLI `5.8.1`, SQL Server Express `17.0.1000.7`. CI SDK/Node/SQL parity was not established. Locked restore used only a local empty feed plus cached packages, with vulnerability auditing disabled; no current vulnerability/license/SBOM claim follows from this run.
+
+Playwright was not rerun; prior 6/6 evidence is historical. Redis/Qdrant/ClamAV runtime tests, remote CI, provider sandboxes, external email, security/load validation and production/off-host DR remain deferred. No Phase 8.2 or later work was executed. No commit, push, deployment or production credential access occurred.
+
+| Gate | Current decision |
+|---|---|
+| Remediation Phase 8.1 baseline/evidence reconciliation | Scoped verification passed; owner review pending |
+| Production readiness | NO-GO; external and subsequent-phase gates remain open |
+| Phase 8.2 onward execution | Not authorized; not started |
+
+---
+
+## Historical report retained below
+
+The following original report is preserved for provenance. Its dates, counts, fingerprints, scan claims and phase numbering describe an older candidate and do not apply to the current snapshot. In the older 0?12 taxonomy, Phase 8 means payroll; it is not remediation Phase 8.1. Current decisions above supersede historical current-release wording below.
+
 # Final Release Gate Matrix — TaskTune AI
 
 **Date:** 2026-12-02 (UTC+02:00)  
