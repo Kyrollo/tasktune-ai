@@ -580,13 +580,13 @@ public sealed class Wave2SaaSAndSecurityTests
                 Assert.Equal(1, invariantReader.GetInt32(0));
                 Assert.Equal(1, invariantReader.GetInt32(1));
                 Assert.Equal(1, invariantReader.GetInt32(2));
-                Assert.Equal(12, invariantReader.GetInt32(3));
+                Assert.Equal(14, invariantReader.GetInt32(3));
             }
 
             await AssertSqlServerBackupCanBeRestoredAsync(
                 masterBuilder.ConnectionString, dbName, companyId, userId);
             rehearsalTimer.Stop();
-            _output.WriteLine("Disposable upgrade from migration 010 through 022, synthetic row checks, checksum backup, VERIFYONLY, and restore completed in {0} ms.", rehearsalTimer.ElapsedMilliseconds);
+            _output.WriteLine("Disposable upgrade from migration 010 through 024, synthetic row checks, checksum backup, VERIFYONLY, and restore completed in {0} ms.", rehearsalTimer.ElapsedMilliseconds);
         }
         finally
         {
