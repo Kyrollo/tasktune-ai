@@ -1,7 +1,7 @@
 {
   "algorithm": "sha256(sorted(path UTF-8 + NUL + raw file SHA-256 digest))",
-  "source_snapshot_sha256": "d8ecb29edaac9841a97ebd0d1d731e0b2bea3a5aa9bec3756c39eb5389f9f0fd",
-  "source_file_count": 466,
+  "source_snapshot_sha256": "86a91a18e21c8fae80cb70884974ce44a47f20668b8a7e73d01be92708b18462",
+  "source_file_count": 478,
   "excluded_prefixes": [
     "docs/",
     ".git/",
@@ -10,8 +10,16 @@
   ],
   "files": [
     {
+      "path": ".gitattributes",
+      "sha256": "93416cbc66fb411b0c5b509bd526abda114e47496cc28dcf69a22b6e149db19d"
+    },
+    {
       "path": ".github/ISSUE_TEMPLATE/feature.yml",
       "sha256": "d7318727d9a7a97678e2ea394e97470ef67de24ba2332e9bae872d67002859b2"
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "sha256": "d468ebf2245bd3e4512717d08dcd1a6610518b2db6b59a093609a91561e73a0d"
     },
     {
       "path": ".github/pull_request_template.md",
@@ -19,7 +27,7 @@
     },
     {
       "path": ".github/workflows/dependency-scan.yml",
-      "sha256": "577bc580049068643453c637c7c318b24fec760ead3a2793fcfe77bb38963177"
+      "sha256": "50f02fa74266733996d36192d40309cef422d56c5748879447aeaea50354fae2"
     },
     {
       "path": ".github/workflows/e2e.yml",
@@ -27,11 +35,11 @@
     },
     {
       "path": ".github/workflows/license-policy.yml",
-      "sha256": "8e26a4cc88ead0c96a1bb90601aae54e19c92bfb4af7567a5f5ddffafcae042f"
+      "sha256": "e64e1db42dcfff2e910987040850a69385b41ad761aa8d23b849408539feafc0"
     },
     {
       "path": ".github/workflows/quality.yml",
-      "sha256": "aeae3fb3c2a26f3404949b7e8fb64baf241093771968c1e4599598fcbdb95426"
+      "sha256": "2aee026b39b9a2f58ecf537fe4cbcfdc156b256fcd6b81d9827a961963bd90b8"
     },
     {
       "path": ".gitignore",
@@ -99,15 +107,35 @@
     },
     {
       "path": "scripts/check-licenses.py",
-      "sha256": "e26886edad23ab370c72ac72b6265150bef936aab697865f637abc883ee14043"
+      "sha256": "e1008ad96b60b095265075758d2c3322dc671f9253f1e01f5bfad9181886019a"
+    },
+    {
+      "path": "scripts/check-python-vulns.py",
+      "sha256": "fee87f76a3b4ab0365780922788972b333a7eff12402614ef1cbbc6603f3d8bc"
     },
     {
       "path": "scripts/generate-sboms.py",
       "sha256": "9b614bb999a9df53730e08caed8086bceff36bffc23ee17a5d9b2396b0213043"
     },
     {
+      "path": "scripts/license-policy.json",
+      "sha256": "ca700b7014ba899b7aa77e5190ba249f6664154ae9d1d0a2d8b6560556f6279b"
+    },
+    {
       "path": "scripts/run-isolated-e2e.ps1",
       "sha256": "56d5cad3a4e8923bacc9e95c023a7b122ef6a56aa5c339fde53ef5b220cf18f5"
+    },
+    {
+      "path": "scripts/tests/test_check_licenses.py",
+      "sha256": "e421e515c029639fde4f6241a99f3379f964e9f49cdf44cd087504e487e5fc3e"
+    },
+    {
+      "path": "scripts/tests/test_check_python_vulns.py",
+      "sha256": "14fb1e0a507056a13fe29f0fba3e4eab548396a85f5010e5ace0a792f282c3ce"
+    },
+    {
+      "path": "scripts/vulnerability-waivers.json",
+      "sha256": "7c80369f91821f9f984fbdcc10003687f782dcccbdbc5aa93d53aa293861c7ef"
     },
     {
       "path": "task_plan.md",
@@ -539,7 +567,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/Directory.Build.props",
-      "sha256": "6cfcff4c25308813e3758d426fc1f5cae4e046ca49d71fe7b59454b34e596944"
+      "sha256": "9f038bbc4ca451c20798958a707c97d505a3d339ab29bf3418eca59c0b2a2d21"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/AIConfigController.cs",
@@ -723,7 +751,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Dockerfile",
-      "sha256": "b20ba088b577956f6a8a67be2c16ae16f36e4235911c5d055b379b0ee49c4047"
+      "sha256": "9cd9d8a589b6859be0b78965d08e8cdc8de26f5571a9d5deccdcce14b4dc25e6"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Middleware/DistributedRateLimitMiddleware.cs",
@@ -930,6 +958,10 @@
       "sha256": "200e3afb850d70e0bb16af1c01a206fa3790e9bae08aff29a170c72bb395c760"
     },
     {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/packages.lock.json",
+      "sha256": "8fc0a237288511bcc0216710229983c24e137de9de3dadb1cbbced66330b6baf"
+    },
+    {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/Auth/LoginRequestDto.cs",
       "sha256": "f309dbd0b2fc1f48af1a7ae8cd3c5b656561d00f45451d32e7db7652e2588836"
     },
@@ -986,6 +1018,10 @@
       "sha256": "bf0b55f0ffc77c04f54caafc14885d67111448625faddd497c457f2c7b040d36"
     },
     {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/packages.lock.json",
+      "sha256": "288de7b76138f70474f22c524007d0720cba8169e5825a8f982d4e7605e8f352"
+    },
+    {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.AttachmentMigration/AttachmentMigrationSafety.cs",
       "sha256": "42a7d814436026e96528ce8ac8f8a27be69bac19ed8ea515f7844b9e0f639cc7"
     },
@@ -1000,6 +1036,10 @@
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.AttachmentMigration/TaskTune.AttachmentMigration.csproj",
       "sha256": "fb3ec0e2f8c66f7b5140686372936d82f35a217ae9c2efb48cbcc6d267236698"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.AttachmentMigration/packages.lock.json",
+      "sha256": "813c88634dcabf02c9f7287906f4a24371b2c4c571b2b70c640c197f00b78aa6"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/AIActionsLog.cs",
@@ -1231,11 +1271,15 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/TaskTune.Infrastructure.csproj",
-      "sha256": "e2ce9f7f475188e7abdbebd843fbbc8d6d8ac656387c3f31e6ee90896bf1cc4b"
+      "sha256": "2445c1cdf881ceed996223c806d5e9f3dc90db5e23c7e7cb305e7f565c80a968"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/efpt.config.json",
       "sha256": "59361e99f12c4cecc37cb4cd544b3ed48d9ba3376c08ddb0728c07c36787abb8"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/packages.lock.json",
+      "sha256": "5e5bbab91281b8394cf2ae04811d11f38207ef15fb286048fef2988ff905b446"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/AIConfigurationStoreTests.cs",
@@ -1464,6 +1508,10 @@
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/WorkforceSqlMigrationIntegrationTests.cs",
       "sha256": "d4f153c549b938f63d067d19341d241b4bbd1426b2c6de4135bcbb20dc9c7062"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/packages.lock.json",
+      "sha256": "920ee6f2e57cbc3e141e29c95e62b6e4334dd4fdcb3187eaa211b195841cb483"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.slnx",

@@ -2,14 +2,14 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY TaskTune.slnx ./
-COPY TaskTune.Application/TaskTune.Application.csproj TaskTune.Application/
-COPY TaskTune.Infrastructure/TaskTune.Infrastructure.csproj TaskTune.Infrastructure/
-COPY TaskTune.API/TaskTune.API.csproj TaskTune.API/
-COPY TaskTune.AttachmentMigration/TaskTune.AttachmentMigration.csproj TaskTune.AttachmentMigration/
-COPY TaskTune.Tests/TaskTune.Tests.csproj TaskTune.Tests/
+COPY TaskTune.slnx Directory.Build.props ./
+COPY TaskTune.Application/TaskTune.Application.csproj TaskTune.Application/packages.lock.json TaskTune.Application/
+COPY TaskTune.Infrastructure/TaskTune.Infrastructure.csproj TaskTune.Infrastructure/packages.lock.json TaskTune.Infrastructure/
+COPY TaskTune.API/TaskTune.API.csproj TaskTune.API/packages.lock.json TaskTune.API/
+COPY TaskTune.AttachmentMigration/TaskTune.AttachmentMigration.csproj TaskTune.AttachmentMigration/packages.lock.json TaskTune.AttachmentMigration/
+COPY TaskTune.Tests/TaskTune.Tests.csproj TaskTune.Tests/packages.lock.json TaskTune.Tests/
 
-RUN dotnet restore TaskTune.API/TaskTune.API.csproj
+RUN dotnet restore TaskTune.API/TaskTune.API.csproj --locked-mode
 
 COPY . .
 RUN dotnet publish TaskTune.API/TaskTune.API.csproj -c Release -o /app/publish --no-restore
