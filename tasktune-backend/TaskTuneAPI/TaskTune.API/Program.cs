@@ -149,6 +149,7 @@ builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = Comp
 builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
 
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddSingleton<InMemoryEmailSink>();
 builder.Services.AddScoped<ITransactionalEmailSender, SmtpTransactionalEmailSender>();
 builder.Services.AddScoped<TenantSeatCapacityService>();
 builder.Services.AddScoped<AccountSecurityWorkflowService>();

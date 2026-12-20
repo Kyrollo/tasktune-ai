@@ -40,3 +40,11 @@ groups:
           severity: critical
         annotations:
           summary: "ClamAV daemon unreachable or /api/health/ready degraded (uploads fail closed)"
+
+      - alert: TaskTuneSystemEmailDeadLetterPresent
+        expr: tasktune_system_email_deadletter_total > 0 or tasktune_system_email_oldest_pending_age_seconds > 300
+        for: 5m
+        labels:
+          severity: high
+        annotations:
+          summary: "System email outbox has DeadLetter rows or pending emails older than 5 minutes"

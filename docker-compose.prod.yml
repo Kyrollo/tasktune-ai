@@ -74,6 +74,15 @@ services:
       MalwareScan__ClamAvPort: ${CLAMAV_PORT:-3310}
       MalwareScan__TimeoutMs: ${MALWARE_SCAN_TIMEOUT_MS:-5000}
       MalwareScan__QuarantineRetentionDays: ${MALWARE_QUARANTINE_RETENTION_DAYS:-30}
+      Email__Mode: ${EMAIL_MODE:-Disabled}
+      Email__Outbox__Enabled: ${EMAIL_OUTBOX_ENABLED:-false}
+      Email__AllowedRecipientDomains: ${EMAIL_ALLOWED_RECIPIENT_DOMAINS:-}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__From: ${SMTP_FROM:-}
+      Email__Smtp__Username: ${SMTP_USERNAME:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__EnableSsl: "true"
     volumes:
       - api_appdata:/app/App_Data
     depends_on:

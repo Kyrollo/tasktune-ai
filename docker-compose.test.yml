@@ -1,0 +1,19 @@
+# Isolated local/CI email capture profile (Mailpit — zero external SMTP egress)
+services:
+  mailpit:
+    image: axllent/mailpit:v1.22
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    networks:
+      - mailtest_internal
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  mailtest_internal:
+    internal: true

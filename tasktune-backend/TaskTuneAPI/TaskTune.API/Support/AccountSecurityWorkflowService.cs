@@ -98,10 +98,30 @@ public sealed class AccountSecurityWorkflowService
                 return new(false, TenantSeatCapacityService.GetErrorMessage(capacity));
             }
 
+            var useOutbox = _configuration.GetValue<bool>("Email:Outbox:Enabled");
+            var link = BuildFrontendLink("signup", "invite", rawToken);
+            const string inviteSubject = "Your TaskTune AI invitation";
+            var inviteBody = $"You have been invited to join a TaskTune AI workspace. Open this link to create your account and verify this email address:\n\n{link}\n\nThis invitation expires in 48 hours and can only be used once.";
+
             _db.AccountSecurityTokens.Add(invite);
+            if (useOutbox)
+            {
+                _db.SystemEmailOutbox.Add(SystemEmailOutboxService.CreateEnqueuedRow(
+                    companyId,
+                    "Invitation",
+                    normalizedEmail,
+                    inviteSubject,
+                    inviteBody,
+                    $"invite:{invite.TokenHash}",
+                    now));
+            }
+
             await _db.SaveChangesAsync(cancellationToken);
             if (transaction != null)
                 await transaction.CommitAsync(cancellationToken);
+
+            if (useOutbox)
+                return new(true);
         }
         catch
         {
@@ -240,16 +260,50 @@ public sealed class AccountSecurityWorkflowService
             CreatedAt = now,
             ExpiresAt = now.AddMinutes(30)
         };
-        _db.AccountSecurityTokens.Add(reset);
-        await _db.SaveChangesAsync(cancellationToken);
+        var useOutbox = _configuration.GetValue<bool>("Email:Outbox:Enabled");
+        var link = BuildFrontendLink("forgot-password", "token", rawToken);
+        const string resetSubject = "Reset your TaskTune AI password";
+        var resetBody = $"Use this one-time link to reset your password:\n\n{link}\n\nThe link expires in 30 minutes. If you did not request this, ignore this email.";
+
+        var relational = _db.Database.IsRelational();
+        await using var transaction = relational
+            ? await _db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        try
+        {
+            _db.AccountSecurityTokens.Add(reset);
+            if (useOutbox)
+            {
+                _db.SystemEmailOutbox.Add(SystemEmailOutboxService.CreateEnqueuedRow(
+                    user.CompanyId,
+                    "PasswordReset",
+                    normalizedEmail,
+                    resetSubject,
+                    resetBody,
+                    $"reset:{reset.TokenHash}",
+                    now));
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+            if (transaction != null)
+                await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            if (transaction != null)
+                await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+
+        if (useOutbox)
+            return;
 
         try
         {
-            var link = BuildFrontendLink("forgot-password", "token", rawToken);
             await _email.SendAsync(
                 normalizedEmail,
-                "Reset your TaskTune AI password",
-                $"Use this one-time link to reset your password:\n\n{link}\n\nThe link expires in 30 minutes. If you did not request this, ignore this email.",
+                resetSubject,
+                resetBody,
                 cancellationToken);
         }
         catch
