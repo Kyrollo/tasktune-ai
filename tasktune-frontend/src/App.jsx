@@ -6,6 +6,7 @@ import Landing from './pages/Landing';
 import Login from './pages/auth/Login';
 import SignUp from './pages/auth/SignUp';
 import ForgotPassword from './pages/auth/ForgotPassword';
+import AcceptInvitation from './pages/auth/AcceptInvitation';
 
 const WorkspaceOnboarding = lazy(() => import('./pages/onboarding/WorkspaceOnboarding'));
 const EmployeeDashboard = lazy(() => import('./pages/employee/Dashboard'));
@@ -88,6 +89,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
+        <Route path="/accept-invitation" element={<AcceptInvitation />} />
         <Route path="/onboarding" element={<WorkspaceOnboarding />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ForgotPassword />} />

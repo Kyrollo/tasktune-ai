@@ -105,6 +105,14 @@ export const TRANSLATIONS = {
     'Logout': 'تسجيل الخروج',
     'Search tasks, projects, users...': 'ابحث في المهام، المشاريع، المستخدمين...',
     'Platform Owner Console': 'وحدة تحكم مالك المنصة',
+    'Platform Console': 'لوحة المنصة',
+    'Switch workspace': 'تبديل مساحة العمل',
+    'Accept Workspace Invitation': 'قبول دعوة مساحة العمل',
+    'Skip to main content': 'الانتقال إلى المحتوى الرئيسي',
+    'Stripe Test Mode — Live billing disabled': 'وضع اختبار Stripe — الفوترة الحية معطلة',
+    'Workspace Past Due — Read-Only Mode': 'الدفعة متأخرة — مساحة العمل للقراءة فقط',
+    'Workspace Suspended': 'تم إيقاف مساحة العمل',
+    'AI Access Disabled': 'تم تعطيل الذكاء الاصطناعي',
 
     // Common actions
     'common.save': 'حفظ',

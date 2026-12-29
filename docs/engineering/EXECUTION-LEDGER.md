@@ -55,4 +55,17 @@
 - **Objective:** Draft 8 legal/privacy/commercial docs in `docs/commercial/` (`DRAFT — REQUIRES QUALIFIED LEGAL REVIEW`), add consolidated `.github/workflows/ci-release-pipeline.yml` (SHA-pinned, manual gated staging/prod jobs) and `workers/r4-2-gateway/wrangler.saas.template.toml` (leaving `wrangler.toml` untouched).
 - **Verification (`wave3-suite.json`):** ALL 11 checks PASS — Workers `76/76`, D1 migrations `21/21` (`0001`–`0015`), Wave-2 `PASS`, D1 tenant isolation `44/44`, ES governance `PASS`, API parity `PASS`, Python `144/144`, ESLint `0`, Vitest `21/21`, Vite build `PASS`, Playwright RC `10/10`.
 - **Cost / Remote Impact:** Zero remote calls, zero spend, zero Git push.
-- **Next Safe Action:** Execute Phase F — UI audit, honest v1 nav, multi-workspace switcher, EN/AR + RTL polish, and 3-tenant 20-journey Playwright suite (`J1`–`J20`).
+- **Next Safe Action:** Execute Phase G — security/isolation 17 families, observability/redaction, supply-chain scans, backup/restore & fault-injection drills, k6 perf script, STRIDE.
+
+### WP-F — UI Audit, Design System/RTL Polish, MFA Contract Fixes & 3-Tenant 20-Journey E2E (`phase-f-suite.json`)
+- **Date (UTC):** `2026-12-29T23:25Z`
+- **Objective:** Complete `UI-AUDIT.csv` (36 routes classified), hide deferred/excluded HR & Evaluations routes from active nav, wire `AcceptInvitation`, workspace switcher, `EntitlementBanner`, Stripe test-mode & D5 placeholder banners, DTO alignment (`WorkspaceOnboarding`, `PlatformConsole`, `UsageAndBilling`), Arabic translations, and run 3-tenant 20-journey Playwright E2E (`J1`–`J20`).
+- **Real Bugs Fixed During E2E:**
+  1. `WorkspaceOnboarding.jsx`: distinct React `key`s (`onboarding-continue` / `onboarding-launch`) to prevent React reconciling `type="button"` → `type="submit"` mid-click and auto-submitting step 1; removed stale 14-day trial copy per D5.
+  2. `Login.jsx`: added `htmlFor`/`id` associations on Email/Password inputs, `aria-label` on password toggle, and `role="alert"` on error banner.
+  3. `AuthContext.jsx`: handle HTTP `202` `{ mfaRequired: true }` in `login()` (previously only checked `catch`).
+  4. `cf05_auth_service.mjs`: accept both `mfaCode` and `totpCode` on `POST /api/auth/login`.
+  5. `cf05_auth_service.mjs`: emit `mfaVerified: true` + `mfaVerifiedAt` JWT claims (and `user.mfaEnabled`/`mfaVerified`) upon verified TOTP/recovery login so MFA-verified Admins/CEOs/HR are no longer trapped on `/settings`.
+- **Minor Screenshot Review Notes (Non-Blocking Polish Backlog):** `landing-mobile-390.png` header wraps at 390px; `landing-rtl.png` leaves 6 feature card/4 role descriptions in English pending O10 Arabic copy review; `billing-stripe-test-mode.png` floating chat FAB overlaps the Export button on `fullPage` captures.
+- **Verification (`phase-f-suite.json`):** ALL 11 checks PASS — Workers `76/76` (Local int), D1 migrations `21/21` (`0001`–`0015`), Wave-2 `PASS`, D1 tenant isolation `44/44` `0` errors (Static), ES governance `PASS` (Static), API parity `PASS` (`155/0/16/5/59`, Static), Python `144/144` (Unit/Local int), ESLint `0` errors (Static), Vitest `26/26` (9/9 files, Unit), Vite build `PASS` (Static), Playwright `30/30` (`10/10` RC + `20/20` SaaS J1–J20 — **Browser E2E: local Chromium + built Vite dist + local Worker Gateway + SQLite D1 0001-0015 + deterministic adapters**).
+- **Cost / Remote Impact:** Zero remote calls, zero spend, zero Git push.

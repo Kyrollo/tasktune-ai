@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Bell, Search, Menu } from 'lucide-react';
+import { Bell, Search, Menu, Globe } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
@@ -24,13 +24,30 @@ function flattenSearchResults(data) {
 }
 
 export default function TopHeader({ title, onOpenMobileMenu }) {
-  const { user } = useAuth();
-  const { t } = useTheme();
+  const { user, workspaces = [], switchWorkspace } = useAuth();
+  const { t, language, setLanguage } = useTheme();
+  const isAr = language === 'ar';
   const navigate = useNavigate();
   const [unreadCount, setUnreadCount] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [showResults, setShowResults] = useState(false);
+
+  const handleWorkspaceChange = async (e) => {
+    const nextId = Number(e.target.value);
+    if (!nextId || nextId === Number(user?.companyId) || typeof switchWorkspace !== 'function') return;
+    try {
+      const switched = await switchWorkspace(nextId);
+      const role = switched?.role || user?.role;
+      if (role === 'Admin') navigate('/admin/users');
+      else if (role === 'CEO' || role === 'Manager') navigate('/executive');
+      else if (role === 'HR') navigate('/hr');
+      else if (role === 'Supervisor') navigate('/supervisor');
+      else navigate('/dashboard');
+    } catch {
+      // Leave current workspace active on switch failure
+    }
+  };
 
   useEffect(() => {
     const fetchCount = async () => {
@@ -80,7 +97,32 @@ export default function TopHeader({ title, onOpenMobileMenu }) {
         <h1 className="text-lg sm:text-xl font-semibold text-text-primary truncate">{t(title, title)}</h1>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
+        <button
+          type="button"
+          data-testid="lang-toggle"
+          onClick={() => setLanguage(isAr ? 'en' : 'ar')}
+          aria-label={isAr ? 'Switch language to English' : 'التبديل إلى اللغة العربية'}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors"
+        >
+          <Globe size={14} />
+          <span>{isAr ? 'EN' : 'العربية'}</span>
+        </button>
+        {user && !user.isPlatformAdmin && workspaces.length > 0 && (
+          <select
+            data-testid="workspace-switcher"
+            aria-label={t('Switch workspace', 'Switch workspace')}
+            value={String(user.companyId ?? workspaces[0]?.companyId ?? '')}
+            onChange={handleWorkspaceChange}
+            className="hidden sm:block max-w-[180px] bg-bg border border-border rounded-lg px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-orange"
+          >
+            {workspaces.map((ws) => (
+              <option key={ws.companyId} value={String(ws.companyId)}>
+                {ws.companyName || ws.name || `Workspace ${ws.companyId}`}
+              </option>
+            ))}
+          </select>
+        )}
         {user?.isPlatformAdmin ? (
           <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-orange/15 text-orange border border-orange/30">
             {t('Platform Owner Console')}

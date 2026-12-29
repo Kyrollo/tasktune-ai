@@ -74,34 +74,43 @@ export default function Login() {
 
         <div className="bg-surface border border-border rounded-xl p-6">
           {error && (
-            <div className="mb-4 p-3 bg-danger/10 border border-danger/30 rounded-lg text-danger text-sm">
+            <div role="alert" className="mb-4 p-3 bg-danger/10 border border-danger/30 rounded-lg text-danger text-sm">
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm text-text-secondary mb-1.5">Email</label>
+              <label htmlFor="login-email" className="block text-sm text-text-secondary mb-1.5">Email</label>
               <input
+                id="login-email"
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
+                autoComplete="email"
                 className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors"
                 placeholder="you@company.com"
               />
             </div>
 
             <div>
-              <label className="block text-sm text-text-secondary mb-1.5">Password</label>
+              <label htmlFor="login-password" className="block text-sm text-text-secondary mb-1.5">Password</label>
               <div className="relative">
                 <input
+                  id="login-password"
                   type={showPw ? 'text' : 'password'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
+                  autoComplete="current-password"
                   className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors pe-10"
                   placeholder="••••••••"
                 />
-                <button type="button" onClick={() => setShowPw(!showPw)} className="absolute end-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary">
+                <button
+                  type="button"
+                  aria-label={showPw ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPw(!showPw)}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
+                >
                   {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>

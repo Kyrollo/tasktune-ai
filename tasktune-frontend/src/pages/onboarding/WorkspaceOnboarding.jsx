@@ -17,15 +17,16 @@ const FEATURE_LABELS = {
 
 const FALLBACK_PLANS = [
   {
-    planId: 1,
-    code: 'starter',
-    name: 'Starter',
-    description: 'Essential team workspace with BYOK AI assistance.',
-    monthlyPriceCents: 4900,
-    annualPriceCents: 49000,
+    planId: 101,
+    code: 'minimal',
+    name: 'Minimal (Placeholder Profile)',
+    description: 'Configurable minimal engineering profile (not final commercial pricing).',
+    monthlyPriceCents: 0,
+    annualPriceCents: 0,
     currency: 'USD',
-    maxUsers: 15,
-    maxStorageBytes: 5 * 1024 * 1024 * 1024,
+    isPlaceholderPricing: true,
+    maxUsers: 5,
+    maxStorageBytes: 100 * 1024 * 1024,
     byokRequired: true,
     features: [
       { featureCode: 'ai.chat', isEnabled: true },
@@ -33,35 +34,35 @@ const FALLBACK_PLANS = [
     ],
   },
   {
-    planId: 2,
-    code: 'growth',
-    name: 'Growth',
-    description: 'Complete multi-agent AI delivery & executive insights.',
-    monthlyPriceCents: 19900,
-    annualPriceCents: 199000,
+    planId: 102,
+    code: 'default',
+    name: 'Default (Placeholder Profile)',
+    description: 'Configurable default workspace profile with BYOK AI assistance.',
+    monthlyPriceCents: 0,
+    annualPriceCents: 0,
     currency: 'USD',
-    maxUsers: 75,
-    maxStorageBytes: 25 * 1024 * 1024 * 1024,
+    isPlaceholderPricing: true,
+    maxUsers: 25,
+    maxStorageBytes: 5 * 1024 * 1024 * 1024,
     byokRequired: true,
     recommended: true,
     features: [
       { featureCode: 'ai.chat', isEnabled: true },
       { featureCode: 'ai.task_guidance', isEnabled: true },
       { featureCode: 'ai.progress_analysis', isEnabled: true },
-      { featureCode: 'ai.report_generation', isEnabled: true },
-      { featureCode: 'ai.email_recommendations', isEnabled: true },
-      { featureCode: 'analytics.executive', isEnabled: true },
+      { featureCode: 'ai.reports', isEnabled: true },
     ],
   },
   {
-    planId: 3,
-    code: 'enterprise',
-    name: 'Enterprise',
-    description: 'Organization-wide controls, compliance exports, and BYOK governance.',
-    monthlyPriceCents: 49900,
-    annualPriceCents: 499000,
+    planId: 103,
+    code: 'max',
+    name: 'Max (Placeholder Profile)',
+    description: 'Configurable high-capacity profile for scale & isolation testing.',
+    monthlyPriceCents: 0,
+    annualPriceCents: 0,
     currency: 'USD',
-    maxUsers: null,
+    isPlaceholderPricing: true,
+    maxUsers: 250,
     maxStorageBytes: 100 * 1024 * 1024 * 1024,
     byokRequired: true,
     features: Object.keys(FEATURE_LABELS).map((featureCode) => ({ featureCode, isEnabled: true })),
@@ -84,7 +85,7 @@ export default function WorkspaceOnboarding() {
     email: '',
     password: '',
     confirmPassword: '',
-    planCode: 'growth',
+    planCode: 'default',
   });
 
   useEffect(() => {
@@ -97,9 +98,13 @@ export default function WorkspaceOnboarding() {
           setPlans(
             items.map((p) => ({
               ...p,
-              recommended: p.code === 'growth',
+              recommended: p.code === 'default' || p.code === 'growth',
             })),
           );
+          const preferred = items.find((p) => p.code === 'default') || items.find((p) => p.code === 'growth') || items[0];
+          if (preferred?.code) {
+            setForm((prev) => ({ ...prev, planCode: preferred.code }));
+          }
         }
       })
       .catch(() => {
@@ -170,6 +175,21 @@ export default function WorkspaceOnboarding() {
       if (data?.session?.accessToken) {
         await establishSession(data.session, true);
         navigate('/executive', { replace: true });
+      } else if (data?.accessToken) {
+        await establishSession(
+          {
+            accessToken: data.accessToken,
+            user: data.user || {
+              userId: data.ownerUserId ?? data.userId,
+              companyId: data.companyId,
+              role: data.role || 'Admin',
+              email: form.email.trim().toLowerCase(),
+              fullName: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
+            },
+          },
+          true,
+        );
+        navigate('/admin/users', { replace: true });
       } else {
         navigate('/login', { replace: true });
       }
@@ -192,7 +212,7 @@ export default function WorkspaceOnboarding() {
           </Link>
           <h1 className="text-3xl font-bold text-white">Create Your Company Workspace</h1>
           <p className="text-sm text-text-secondary mt-1">
-            Launch an isolated multi-tenant workspace with a 14-day full trial.
+            Launch an isolated multi-tenant workspace on a configurable placeholder profile.
           </p>
         </div>
 
@@ -349,7 +369,7 @@ export default function WorkspaceOnboarding() {
                       </p>
                     </div>
                     <div className="text-xs text-text-secondary">
-                      14-day trial active upon launch. Switch plans below before launching.
+                      Placeholder profile (D5) active upon launch. Switch profiles below before launching.
                     </div>
                   </div>
                 );
@@ -374,6 +394,7 @@ export default function WorkspaceOnboarding() {
 
             {step < 2 ? (
               <button
+                key="onboarding-continue"
                 type="button"
                 onClick={handleNext}
                 className="px-5 py-2.5 bg-orange hover:bg-orange-hover text-white text-sm font-medium rounded-lg flex items-center gap-2"
@@ -382,6 +403,7 @@ export default function WorkspaceOnboarding() {
               </button>
             ) : (
               <button
+                key="onboarding-launch"
                 type="submit"
                 disabled={submitting}
                 className="px-6 py-2.5 bg-orange hover:bg-orange-hover text-white text-sm font-medium rounded-lg disabled:opacity-50 flex items-center gap-2"

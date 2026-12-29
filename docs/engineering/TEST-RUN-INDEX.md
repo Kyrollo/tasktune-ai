@@ -64,3 +64,23 @@ Records exact executed commands, tool versions, environment, mocked dependencies
 | `npm.cmd test -- --run` | Unit | `0` | `21/21 PASS` | 4.44s |
 | `npm.cmd run build` | Static | `0` | `PASS` | 6.66s |
 | `npx.cmd playwright test e2e/cloudflare-rc-journeys.spec.js --reporter=list` | Browser E2E (local mocked Worker + Chromium) | `0` | `10/10 PASS` | 4.12s |
+
+## Run 5 — Wave 4 (Phase F) Full Local Regression + 3-Tenant 20-Journey E2E (`2026-12-29T23:25Z`)
+- **Repo:** `E:\TaskTune\tasktune-ai-remediation` (`feat/saas-v1`, base `b3e81d3` + Phase F UI/E2E + MFA contract fixes)
+- **Tool Versions:** Python `3.12.10`, Node `v24.19.0`, npm `11.17.0`, Git `2.55.0.windows.3`
+- **Mocked Dependencies:** `LocalD1ContractAdapter` (SQLite `0001`–`0015`), deterministic Stripe test-mode, R2, EICAR scanner, AI fetch, email, and Vectorize test adapters; zero live external calls.
+- **Evidence Path:** `E:\TaskTune\backups\TaskTune-LATEST\reports\phase-f-suite.json`, screenshots in `E:\TaskTune\backups\TaskTune-LATEST\reports\e2e-screenshots\` (visually inspected `billing-stripe-test-mode.png`, `landing-rtl.png`, `landing-mobile-390.png`).
+
+| Suite | Evidence Level | Exit | Result | Duration |
+|---|---|---:|---|---:|
+| `node --test` (25 `.test.mjs` files) | Unit / Local integration | `0` | `76/76 PASS` | 1.34s |
+| `pytest scripts/tests/test_r4_migrations.py -q` | Local integration | `0` | `21/21 PASS` (`0001`–`0015`) | 1.26s |
+| `python scripts/verify_r4_wave2.py` | Local integration | `0` | `PASS` | 0.69s |
+| `python scripts/verify_d1_tenant_isolation.py` | Static | `0` | `PASS` (`44/44` files, `0` errors) | 0.08s |
+| `python scripts/verify_es_governance.py` | Static | `0` | `PASS` | 0.20s |
+| `python scripts/verify_api_parity_inventory.py` | Static | `0` | `PASS` (`155/0/16/5/59`) | 0.11s |
+| `pytest scripts/tests tasktune-agents/tests -q --tb=short` | Unit / Local integration | `0` | `144/144 PASS` | 9.20s |
+| `npm.cmd run lint` | Static | `0` | `PASS` (`0` errors) | 1.56s |
+| `npm.cmd test -- --run` | Unit | `0` | `26/26 PASS` (9/9 files) | 4.72s |
+| `npm.cmd run build` | Static | `0` | `PASS` | 6.42s |
+| `npx.cmd playwright test e2e/cloudflare-rc-journeys.spec.js e2e/saas-20-journeys.spec.js --reporter=list` | Browser E2E (local Chromium + built Vite dist + local Worker Gateway + SQLite D1 `0001`–`0015` + deterministic adapters) | `0` | `30/30 PASS` (`10/10` RC + `20/20` J1–J20) | 9.06s |

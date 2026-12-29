@@ -197,13 +197,19 @@ export async function handlePersistentAuthRoute({ request, env, path, correlatio
     }
 
     // MFA check when enabled
+    let mfaVerified = false;
     if (Number(user.mfa_enabled) === 1) {
       const mfaRow = await db
         .prepare("SELECT secret_encrypted, recovery_codes_json, last_used_step FROM user_mfa_settings WHERE company_id = ? AND user_id = ? AND is_enabled = 1")
         .bind(user.company_id, user.id)
         .first();
       if (mfaRow) {
-        const mfaCode = typeof body?.mfaCode === "string" ? body.mfaCode.trim() : "";
+        const rawMfaCode = typeof body?.mfaCode === "string"
+          ? body.mfaCode
+          : typeof body?.totpCode === "string"
+            ? body.totpCode
+            : "";
+        const mfaCode = rawMfaCode.trim();
         const recoveryCode = typeof body?.recoveryCode === "string" ? body.recoveryCode.trim().toUpperCase() : "";
         if (!mfaCode && !recoveryCode) {
           return jsonResponse({ mfaRequired: true, message: "MFA verification code required." }, 202, correlationId);
@@ -231,6 +237,7 @@ export async function handlePersistentAuthRoute({ request, env, path, correlatio
           if (!stepUpd?.meta?.changes) {
             throw new GatewayError(401, "INVALID_MFA_CODE", "MFA code already used.");
           }
+          mfaVerified = true;
         } else {
           const recHash = await sha256Hex(recoveryCode);
           const codes = JSON.parse(mfaRow.recovery_codes_json || "[]");
@@ -252,6 +259,7 @@ export async function handlePersistentAuthRoute({ request, env, path, correlatio
           if (!recUpd?.meta?.changes) {
             throw new GatewayError(401, "INVALID_RECOVERY_CODE", "Recovery code concurrently consumed.");
           }
+          mfaVerified = true;
         }
       }
     }
@@ -292,14 +300,29 @@ export async function handlePersistentAuthRoute({ request, env, path, correlatio
     if (sessionManager) {
       await sessionManager.create({ sessionId, userId: Number(user.id), companyId: Number(user.company_id) });
     }
-    const accessToken = await jwt.issue({ sub: Number(user.id), companyId: Number(user.company_id), role: roleName, sid: sessionId });
+    const mfaVerifiedAt = mfaVerified ? Math.floor(Date.now() / 1000) : null;
+    const accessToken = await jwt.issue({
+      sub: Number(user.id),
+      companyId: Number(user.company_id),
+      role: roleName,
+      sid: sessionId,
+      ...(mfaVerified ? { mfaVerified: true, mfaVerifiedAt } : {}),
+    });
     return jsonResponse(
       {
         accessToken,
         refreshToken: rawRefresh,
         sessionId,
         rehashed: pwResult.needsRehash,
-        user: { userId: Number(user.id), companyId: Number(user.company_id), email: user.email, fullName: user.display_name, role: roleName },
+        user: {
+          userId: Number(user.id),
+          companyId: Number(user.company_id),
+          email: user.email,
+          fullName: user.display_name,
+          role: roleName,
+          mfaEnabled: Number(user.mfa_enabled) === 1,
+          mfaVerified,
+        },
       },
       200,
       correlationId,

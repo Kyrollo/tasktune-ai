@@ -33,7 +33,7 @@ export default function UsageAndBilling() {
       const sum = summaryRes.data;
       setSummary(sum);
       setExportHistory(exportRes.data?.items || []);
-      setKeyUsage(usageByKeyRes.data?.keys || []);
+      setKeyUsage(usageByKeyRes.data?.keys || usageByKeyRes.data?.items || []);
       if (sum?.customer) {
         setCustomerForm({
           billingEmail: sum.customer.billingEmail || '',
@@ -108,16 +108,20 @@ export default function UsageAndBilling() {
     setNotice('');
     try {
       const response = await billingService.downloadTenantExport();
-      const blob = new Blob([response.data], { type: 'application/zip' });
+      const rawType = response?.headers?.['content-type'] || '';
+      const isJson = rawType.includes('application/json') || (typeof response.data === 'object' && !(response.data instanceof Blob));
+      const blob = response.data instanceof Blob
+        ? response.data
+        : new Blob([isJson ? JSON.stringify(response.data, null, 2) : response.data], { type: isJson ? 'application/json' : 'application/zip' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `tasktune-export-${new Date().toISOString().slice(0, 10)}.zip`;
+      link.download = `tasktune-export-${new Date().toISOString().slice(0, 10)}.${isJson ? 'json' : 'zip'}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      setNotice('Workspace ZIP export downloaded.');
+      setNotice('Workspace export downloaded.');
       await loadAll();
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to export workspace data.');
@@ -171,6 +175,13 @@ export default function UsageAndBilling() {
 
         {error && <div role="alert" className="p-3 bg-danger/10 border border-danger/30 rounded-lg text-sm text-danger">{error}</div>}
         {notice && <div className="p-3 bg-success/10 border border-success/30 rounded-lg text-sm text-success">{notice}</div>}
+
+        <div data-testid="billing-mode-banner" className="p-3 rounded-xl border border-info/30 bg-info/10 text-xs text-info flex flex-wrap items-center justify-between gap-2">
+          <span>Stripe Test Mode — Live billing disabled</span>
+          {sub?.priceCents === 0 && (
+            <Badge variant="info">Placeholder Profile (D5)</Badge>
+          )}
+        </div>
 
         {/* Current Plan & Usage Meters */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">

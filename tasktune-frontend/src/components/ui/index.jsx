@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 export function Card({ children, className = '', ...props }) {
   return (
     <div className={`bg-surface border border-border rounded-xl p-5 ${className}`} {...props}>
@@ -57,30 +59,44 @@ export function Button({ children, variant = 'primary', className = '', ...props
   );
 }
 
-export function Input({ label, className = '', ...props }) {
+export function Input({ label, error, id, className = '', ...props }) {
+  const autoId = useId();
+  const inputId = id || autoId;
+  const errId = error ? `${inputId}-error` : undefined;
   return (
     <div className={className}>
-      {label && <label className="block text-sm text-text-secondary mb-1.5">{label}</label>}
+      {label && <label htmlFor={inputId} className="block text-sm text-text-secondary mb-1.5">{label}</label>}
       <input
-        className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors"
+        id={inputId}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={errId}
+        className={`w-full bg-bg border rounded-lg px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors ${error ? 'border-danger' : 'border-border'}`}
         {...props}
       />
+      {error && <p id={errId} role="alert" className="mt-1 text-xs text-danger">{error}</p>}
     </div>
   );
 }
 
-export function Select({ label, options, className = '', ...props }) {
+export function Select({ label, options, error, id, className = '', ...props }) {
+  const autoId = useId();
+  const selectId = id || autoId;
+  const errId = error ? `${selectId}-error` : undefined;
   return (
     <div className={className}>
-      {label && <label className="block text-sm text-text-secondary mb-1.5">{label}</label>}
+      {label && <label htmlFor={selectId} className="block text-sm text-text-secondary mb-1.5">{label}</label>}
       <select
-        className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-text-primary focus:outline-none focus:border-orange transition-colors appearance-none"
+        id={selectId}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={errId}
+        className={`w-full bg-bg border rounded-lg px-4 py-2.5 text-sm text-text-primary focus:outline-none focus:border-orange transition-colors appearance-none ${error ? 'border-danger' : 'border-border'}`}
         {...props}
       >
         {options.map(opt => (
           <option key={opt.value} value={opt.value}>{opt.label}</option>
         ))}
       </select>
+      {error && <p id={errId} role="alert" className="mt-1 text-xs text-danger">{error}</p>}
     </div>
   );
 }
@@ -92,7 +108,7 @@ export function DataTable({ columns, data, onRowClick }) {
         <thead>
           <tr className="border-b border-border">
             {columns.map(col => (
-              <th key={col.key} className="text-left py-3 px-4 text-xs font-medium text-text-muted uppercase tracking-wider">
+              <th key={col.key} className="text-start py-3 px-4 text-xs font-medium text-text-muted uppercase tracking-wider">
                 {col.label}
               </th>
             ))}
@@ -175,6 +191,27 @@ export function EmptyState({ icon: Icon, title, description }) {
       {Icon && <Icon size={48} className="text-text-muted mb-4" />}
       <h3 className="text-lg font-medium text-text-primary mb-2">{title}</h3>
       <p className="text-sm text-text-secondary max-w-md">{description}</p>
+    </div>
+  );
+}
+
+export function EntitlementBanner({ tone = 'warning', title, message, action }) {
+  const styles = {
+    warning: 'border-warning/40 bg-warning/10 text-warning',
+    danger: 'border-danger/40 bg-danger/10 text-danger',
+    info: 'border-info/40 bg-info/10 text-info',
+  };
+  return (
+    <div
+      role="status"
+      data-testid="entitlement-banner"
+      className={`mb-4 rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${styles[tone] || styles.warning}`}
+    >
+      <div className="min-w-0">
+        {title && <p className="text-sm font-semibold">{title}</p>}
+        {message && <p className="text-xs opacity-90">{message}</p>}
+      </div>
+      {action}
     </div>
   );
 }

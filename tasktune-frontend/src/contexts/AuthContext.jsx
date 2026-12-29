@@ -36,13 +36,20 @@ const readTokenClaims = (token) => {
 export const normalizeAuthUser = (u, token = getAccessToken()) => {
   if (!u) return null;
   const role = normalizeRole(u.role);
-  const claims = readTokenClaims(token);
-  const isPlatformAdmin = claims.platform_admin === true || claims.platform_admin === 'true';
-  const mfaAuthenticated = claims.mfa === true || claims.mfa === 'true';
-  const requiresMfaSetup = isPlatformAdmin || (['HR', 'CEO', 'Admin'].includes(role) && !mfaAuthenticated);
+  const claims = readTokenClaims(token) || {};
+  const isPlatformAdmin =
+    claims.platform_admin === true ||
+    claims.platform_admin === 'true' ||
+    claims.scope === 'platform_admin';
+  const mfaAuthenticated =
+    claims.mfa === true ||
+    claims.mfa === 'true' ||
+    claims.mfaVerified === true;
+  const requiresMfaSetup =
+    (isPlatformAdmin || ['HR', 'CEO', 'Admin'].includes(role)) && !mfaAuthenticated;
   return {
     id: u.userId ?? u.id,
-    companyId: u.companyId ?? null,
+    companyId: u.companyId ?? claims.companyId ?? null,
     name: u.fullName || u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'User',
     email: u.email || '',
     role,
@@ -64,7 +71,6 @@ const PAGE_NAV_MAP = {
   },
   Tasks: { _default: { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' } },
   Projects: { _default: { label: 'Projects', path: '/projects', icon: 'FolderKanban' } },
-  Evaluations: { _default: { label: 'My Evaluations', path: '/evaluations', icon: 'Star' } },
   Reports: { _default: { label: 'Reports', path: '/reports', icon: 'BarChart3' } },
   'HR Communications': { _default: { label: 'Communication Center', path: '/hr/communications', icon: 'MessageSquare' } },
   'Users Management': { _default: { label: 'Users Management', path: '/admin/users', icon: 'Users' } },
@@ -80,10 +86,6 @@ const PAGE_NAV_MAP = {
     Admin: { label: 'Security Center', path: '/admin/security', icon: 'ShieldCheck' },
   },
   'Knowledge Base': { _default: { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' } },
-  Leave: { _default: { label: 'Leave Management', path: '/leave', icon: 'CalendarDays' } },
-  Attendance: { _default: { label: 'Attendance & Shifts', path: '/attendance', icon: 'Clock3' } },
-  Workforce: { _default: { label: 'People & Benefits', path: '/workforce', icon: 'BriefcaseBusiness' } },
-  Payroll: { _default: { label: 'Payroll', path: '/payroll', icon: 'CreditCard' } },
   Settings: { _default: { label: 'Settings', path: '/settings', icon: 'Settings' } },
 };
 
@@ -135,7 +137,6 @@ const FALLBACK_NAV = {
     { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
     { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' },
     { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
-    { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
     { label: 'Org Directory', path: '/directory', icon: 'Building2' },
     { label: 'Notifications', path: '/notifications', icon: 'Bell' },
     { label: 'Settings', path: '/settings', icon: 'Settings' },
@@ -145,7 +146,6 @@ const FALLBACK_NAV = {
     { label: 'My Tasks', path: '/dashboard', icon: 'CheckSquare' },
     { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' },
     { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
-    { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
     { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
     { label: 'Reports', path: '/reports', icon: 'BarChart3' },
     { label: 'Org Directory', path: '/directory', icon: 'Building2' },
@@ -154,7 +154,6 @@ const FALLBACK_NAV = {
   ],
   Manager: [
     { label: 'Executive Dashboard', path: '/executive', icon: 'LayoutDashboard' },
-    { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
     { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
     { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' },
     { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
@@ -166,7 +165,6 @@ const FALLBACK_NAV = {
   ],
   CEO: [
     { label: 'Executive Dashboard', path: '/executive', icon: 'LayoutDashboard' },
-    { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
     { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
     { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' },
     { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
@@ -193,7 +191,6 @@ const FALLBACK_NAV = {
   ],
   Admin: [
     { label: 'Users Management', path: '/admin/users', icon: 'Users' },
-    { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
     { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
     { label: 'Tasks Management', path: '/tasks-management', icon: 'ListTodo' },
     { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' },
@@ -288,8 +285,21 @@ export function AuthProvider({ children }) {
   const [permissions, setPermissions] = useState([]);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const [entitlements, setEntitlements] = useState(null);
+  const [workspaces, setWorkspaces] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const refreshWorkspaces = useCallback(async () => {
+    try {
+      const { data } = await authService.getWorkspaces();
+      const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
+      setWorkspaces(items);
+      return items;
+    } catch {
+      setWorkspaces([]);
+      return [];
+    }
+  }, []);
 
   const refreshEntitlements = useCallback(async () => {
     try {
@@ -362,10 +372,12 @@ export function AuthProvider({ children }) {
         if (normalized?.isPlatformAdmin) {
           setPermissions([]);
           setEntitlements(null);
+          setWorkspaces([]);
           setPermissionsLoaded(true);
         } else {
           fetchPermissions(normalized.role);
           refreshEntitlements();
+          refreshWorkspaces();
         }
       } else {
         setPermissionsLoaded(true);
@@ -375,7 +387,7 @@ export function AuthProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [fetchPermissions, refreshEntitlements]);
+  }, [fetchPermissions, refreshEntitlements, refreshWorkspaces]);
 
   const establishSession = useCallback(async (sessionData, rememberMe = true) => {
     const userData = normalizeAuthUser(sessionData?.user || sessionData, sessionData?.accessToken);
@@ -390,20 +402,46 @@ export function AuthProvider({ children }) {
     if (userData?.isPlatformAdmin) {
       setPermissions([]);
       setEntitlements(null);
+      setWorkspaces([]);
       setPermissionsLoaded(true);
     } else {
-      await Promise.all([fetchPermissions(userData?.role), refreshEntitlements()]);
+      await Promise.all([fetchPermissions(userData?.role), refreshEntitlements(), refreshWorkspaces()]);
     }
     return userData;
-  }, [fetchPermissions, refreshEntitlements]);
+  }, [fetchPermissions, refreshEntitlements, refreshWorkspaces]);
+
+  const switchWorkspace = useCallback(async (targetCompanyId) => {
+    const { data } = await authService.switchWorkspace(Number(targetCompanyId));
+    return await establishSession(
+      {
+        accessToken: data?.accessToken,
+        user: data?.user || {
+          userId: data?.userId ?? user?.id,
+          companyId: data?.companyId ?? Number(targetCompanyId),
+          role: data?.role ?? user?.role,
+          email: data?.email ?? user?.email,
+          fullName: data?.fullName ?? user?.name,
+        },
+      },
+      true,
+    );
+  }, [establishSession, user]);
 
   const login = useCallback(async (email, password, rememberMe = true, mfa = null) => {
     setLoading(true);
     setError(null);
     try {
       const { data } = await authService.login(email, password, mfa, rememberMe);
+      if (data?.mfaRequired && !data?.accessToken) {
+        const msg = data.message || 'MFA verification code required.';
+        setError(msg);
+        const wrapped = new Error(msg);
+        wrapped.mfaRequired = true;
+        throw wrapped;
+      }
       return await establishSession(data, rememberMe);
     } catch (err) {
+      if (err?.mfaRequired) throw err;
       const msg = err.response?.data?.message || 'Login failed. Please check your credentials.';
       setError(msg);
       const wrapped = new Error(msg);
@@ -424,6 +462,7 @@ export function AuthProvider({ children }) {
       setUser(null);
       setPermissions([]);
       setEntitlements(null);
+      setWorkspaces([]);
       setPermissionsLoaded(false);
     }
   }, []);
@@ -444,7 +483,7 @@ export function AuthProvider({ children }) {
   const hasFeature = useCallback((featureCode) => {
     if (!entitlements || !Array.isArray(entitlements.features)) return true;
     const match = entitlements.features.find((f) => f.featureCode === featureCode);
-    return match ? Boolean(match.enabled) : Boolean(entitlements.hasActiveSubscription);
+    return match ? Boolean(match.isEnabled ?? match.enabled) : Boolean(entitlements.hasActiveSubscription ?? true);
   }, [entitlements]);
 
   const getNav = useCallback(() => {
@@ -462,9 +501,7 @@ export function AuthProvider({ children }) {
       ? buildNavFromPermissions(user.role, permissions)
       : [...(FALLBACK_NAV[user.role] || [])];
     const forcedByRole = {
-      Manager: [{ label: 'My Evaluations', path: '/evaluations', icon: 'Star' }],
       CEO: [
-        { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
         { label: 'Communication Center', path: '/hr/communications', icon: 'MessageSquare' },
         { label: 'Users Management', path: '/admin/users', icon: 'Users' },
         { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' },
@@ -473,7 +510,6 @@ export function AuthProvider({ children }) {
       ],
       Admin: [
         { label: 'Users Management', path: '/admin/users', icon: 'Users' },
-        { label: 'My Evaluations', path: '/evaluations', icon: 'Star' },
         { label: 'Role Matrix', path: '/admin/roles', icon: 'Shield' },
         { label: 'Billing & Usage', path: '/admin/billing', icon: 'CreditCard' },
         { label: 'Security Center', path: '/admin/security', icon: 'ShieldCheck' },
@@ -482,20 +518,10 @@ export function AuthProvider({ children }) {
     for (const item of forcedByRole[user.role] || []) {
       if (!nav.some((entry) => entry.path === item.path)) nav.push(item);
     }
-    const hrWorkspaceLinks = [
-      { label: 'Leave Management', path: '/leave', icon: 'CalendarDays' },
-      { label: 'Attendance & Shifts', path: '/attendance', icon: 'Clock3' },
-      { label: 'People & Benefits', path: '/workforce', icon: 'BriefcaseBusiness' },
-      { label: 'Payroll', path: '/payroll', icon: 'CreditCard' },
-    ];
-    for (const item of hrWorkspaceLinks) {
-      if (!nav.some((entry) => entry.path === item.path)) {
-        const settingsIdx = nav.findIndex((entry) => entry.path === '/settings');
-        if (settingsIdx >= 0) nav.splice(settingsIdx, 0, item);
-        else nav.push(item);
-      }
-    }
-    return nav;
+    // Excluded post-MVP HR routes (/leave, /attendance, /workforce, /payroll) and v1.1 /evaluations
+    // are intentionally omitted from active v1 navigation (RSK-12 & D3).
+    const hiddenPaths = new Set(['/leave', '/attendance', '/workforce', '/payroll', '/evaluations']);
+    return nav.filter((entry) => !hiddenPaths.has(entry.path));
   }, [user, permissions]);
 
   const getDefaultRoute = useCallback(
@@ -543,6 +569,9 @@ export function AuthProvider({ children }) {
         permissionsLoaded,
         entitlements,
         refreshEntitlements,
+        workspaces,
+        refreshWorkspaces,
+        switchWorkspace,
         hasPermission,
         hasFeature,
         loading,

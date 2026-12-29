@@ -34,7 +34,7 @@ export default function PlatformConsole() {
     ownerFirstName: '',
     ownerLastName: '',
     ownerPassword: '',
-    planCode: 'starter',
+    planCode: 'default',
     subscriptionStatus: 'Active',
   });
 
@@ -136,7 +136,9 @@ export default function PlatformConsole() {
       setError('Enter a lifecycle reason with at least 10 characters.');
       return;
     }
-    const suspended = tenantDetails?.company?.status === 'Suspended';
+    const suspended =
+      tenantDetails?.company?.status === 'Suspended' ||
+      tenantDetails?.lifecycle?.state === 'suspended';
     const reason = lifecycleReason.trim();
     setLifecycleReason('');
     runAction(
@@ -152,11 +154,15 @@ export default function PlatformConsole() {
       setError('Enter an AI governance reason with at least 10 characters.');
       return;
     }
-    const suspendAi = !tenantDetails?.company?.aiSuspended;
+    const currentlyDisabled =
+      Boolean(tenantDetails?.company?.aiSuspended) ||
+      tenantDetails?.lifecycle?.aiEnabled === false;
+    const suspendAi = !currentlyDisabled;
+    const aiEnabled = !suspendAi;
     const reason = aiKillReason.trim();
     setAiKillReason('');
     runAction(
-      () => platformService.setTenantAiAccess(selectedTenantId, { suspendAi, reason }),
+      () => platformService.setTenantAiAccess(selectedTenantId, { aiEnabled, suspendAi, reason }),
       suspendAi ? 'Tenant AI access suspended.' : 'Tenant AI access restored.',
     );
   };
@@ -166,9 +172,11 @@ export default function PlatformConsole() {
       setError('Choose a plan, start date and provide a reason of at least 10 characters.');
       return;
     }
+    const selectedPlan = plans.find((p) => Number(p.planId) === Number(assignment.planId));
     runAction(
       () => platformService.assignSubscription(selectedTenantId, {
         planId: Number(assignment.planId),
+        planCode: selectedPlan?.code || 'default',
         status: assignment.status,
         startsAt: dateToUtc(assignment.startsAt),
         endsAt: dateToUtc(assignment.endsAt),

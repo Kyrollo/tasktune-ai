@@ -21,4 +21,7 @@ export const authService = {
   enableMfa: (code) => api.post('/auth/mfa/enable', { code }),
   disableMfa: (currentPassword, code) => api.post('/auth/mfa/disable', { currentPassword, code }),
   register: (data) => api.post('/auth/register', data),
+  getWorkspaces: () => api.get('/auth/workspaces'),
+  switchWorkspace: (companyId) => api.post('/auth/switch-workspace', { companyId }),
+  acceptInvitation: (payload) => api.post('/users/invitations/accept', payload),
 };
