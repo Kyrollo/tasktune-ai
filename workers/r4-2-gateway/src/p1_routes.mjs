@@ -81,7 +81,22 @@ import {
   createChatThread,
   getChatThread,
 } from "./core/p3_ai_kb_core_repo.mjs";
-import { runDeferredTaskAiAction } from "./core/cf06_quota_and_ai.mjs";
+import {
+  runChatbotAiMessage,
+  runCommunicationRecommendationAi,
+  runDeferredTaskAiAction,
+  runReportAiGenerate,
+} from "./core/cf06_quota_and_ai.mjs";
+import {
+  authorizeAttachmentDownload,
+  deleteTaskAttachment,
+  listDeadLetterJobs,
+  listTaskAttachments,
+  processMalwareScan,
+  replayDeadLetterJob,
+  uploadAttachmentToQuarantine,
+} from "./core/cf06_integrations.mjs";
+import { hybridRagSearchWithD1Acl } from "./core/cf06_hybrid_rag.mjs";
 import {
   downloadTenantExport,
   getMyTenantEntitlements,
@@ -99,6 +114,7 @@ import {
   assertSeatQuota,
   consumePartitionedMeter,
   currentUtcMonthKey,
+  getStorageCapBytes,
 } from "./core/entitlement_engine.mjs";
 import { handleBillingRoute } from "./core/billing_service.mjs";
 import { WebCryptoJwtService } from "./core/auth_boundary.mjs";
@@ -725,7 +741,12 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
   }
   if (path === "/api/communications/recommendation" && request.method === "POST") {
     requireCompanyAdmin(tenant, true);
-    throw new GatewayError(503, "AI_PROVIDER_DISABLED", "Live AI communication recommendation is deferred to CF-06.");
+    if (typeof env?.AI_PROVIDER_FETCH !== "function") {
+      throw new GatewayError(503, "AI_PROVIDER_DISABLED", "Live AI communication recommendation is deferred to CF-06.");
+    }
+    const body = await readBoundedJson(request);
+    assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
+    return jsonResponse(await runCommunicationRecommendationAi(repo, env, { body, correlationId }), 200, correlationId);
   }
   if (path === "/api/communications/approvals" && request.method === "GET") {
     requireCompanyAdmin(tenant, true);
@@ -779,11 +800,19 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
   const reportReaders = new Set(["Supervisor", "Manager", "CEO", "HR", "Admin"]);
   if (path === "/api/reports/ai-health" && request.method === "GET") {
     if (!reportReaders.has(tenant.role)) throw new GatewayError(403, "FORBIDDEN", "Report access required.");
+    if (typeof env?.AI_PROVIDER_FETCH === "function") {
+      return jsonResponse({ online: true, statusCode: 200 }, 200, correlationId);
+    }
     return jsonResponse({ online: false, statusCode: 503 }, 200, correlationId);
   }
   if (path === "/api/reports/ai-generate" && request.method === "POST") {
     if (!reportReaders.has(tenant.role)) throw new GatewayError(403, "FORBIDDEN", "Report access required.");
-    throw new GatewayError(503, "AI_PROVIDER_DISABLED", "Live AI report generation is deferred to CF-06.");
+    if (typeof env?.AI_PROVIDER_FETCH !== "function") {
+      throw new GatewayError(503, "AI_PROVIDER_DISABLED", "Live AI report generation is deferred to CF-06.");
+    }
+    const body = await readBoundedJson(request);
+    assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
+    return jsonResponse(await runReportAiGenerate(repo, env, { body, correlationId }), 200, correlationId);
   }
   if (path === "/api/reports/generate" && request.method === "POST") {
     requireCompanyAdmin(tenant, true);
@@ -973,7 +1002,109 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
   }
   const chatMsg = path.match(/^\/api\/chatbot\/threads\/(\d+)\/messages$/);
   if (chatMsg && request.method === "POST") {
-    throw new GatewayError(503, "AI_PROVIDER_DISABLED", "Live AI chatbot reply is deferred to CF-06.");
+    if (typeof env?.AI_PROVIDER_FETCH !== "function") {
+      throw new GatewayError(503, "AI_PROVIDER_DISABLED", "Live AI chatbot reply is deferred to CF-06.");
+    }
+    const body = await readBoundedJson(request);
+    assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
+    const ragSearchFn = ({ query }) =>
+      hybridRagSearchWithD1Acl({
+        db: env.DB,
+        tenant,
+        query,
+        collectionId: body?.collectionId ?? null,
+        topK: 5,
+        vectorIndex: env?.VECTORIZE ?? null,
+        embedFn: typeof env?.EMBEDDING_FN === "function" ? env.EMBEDDING_FN : null,
+      });
+    return jsonResponse(await runChatbotAiMessage(repo, env, { threadId: Number(chatMsg[1]), body, correlationId, ragSearchFn }), 200, correlationId);
+  }
+
+  // ── Phase E: Task Attachments (R2 Quarantine + MIME Sniff + Scanner) ──
+  const attList = path.match(/^\/api\/tasks\/(\d+)\/attachments$/);
+  if (attList && env?.ENABLE_ATTACHMENTS === "true") {
+    const taskId = Number(attList[1]);
+    if (request.method === "GET") {
+      return jsonResponse(await listTaskAttachments(repo, taskId), 200, correlationId);
+    }
+    if (request.method === "POST") {
+      const body = await readBoundedJson(request);
+      assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
+      const { maxFileBytes, maxStorageBytes } = await getStorageCapBytes(env.DB, tenant);
+      let rawBytes;
+      if (typeof body?.contentBase64 === "string") {
+        rawBytes = Uint8Array.from(atob(body.contentBase64), (c) => c.charCodeAt(0));
+      } else {
+        rawBytes = new TextEncoder().encode(String(body?.content ?? ""));
+      }
+      if (env?.REQUIRE_SYNC_SCAN === "true" && typeof env?.SCANNER_ADAPTER !== "function") {
+        throw new GatewayError(503, "SCANNER_UNAVAILABLE", "Malware scanner adapter is required for uploads.");
+      }
+      const uploaded = await uploadAttachmentToQuarantine(repo, env?.R2_BUCKET ?? null, {
+        taskId,
+        fileName: body?.fileName,
+        contentType: body?.contentType,
+        contentBytes: rawBytes,
+        correlationId,
+        enforceMimeSniff: true,
+        maxFileBytes,
+        maxStorageBytes,
+      });
+      if (typeof env?.SCANNER_ADAPTER === "function") {
+        const scanRes = await processMalwareScan(repo, {
+          attachmentId: uploaded.attachmentId,
+          scannerAdapter: env.SCANNER_ADAPTER,
+          contentBytes: rawBytes,
+          correlationId,
+        });
+        if (scanRes.scanStatus === "Infected") {
+          if (env?.R2_BUCKET && typeof env.R2_BUCKET.delete === "function") {
+            await env.R2_BUCKET.delete(uploaded.r2ObjectKey);
+          }
+          throw new GatewayError(422, "MALWARE_DETECTED", "Attachment rejected by malware scan policy.");
+        }
+        return jsonResponse({ ...uploaded, scanStatus: scanRes.scanStatus }, 201, correlationId);
+      }
+      return jsonResponse(uploaded, 201, correlationId);
+    }
+  }
+  const attItem = path.match(/^\/api\/tasks\/(\d+)\/attachments\/(\d+)$/);
+  if (attItem && env?.ENABLE_ATTACHMENTS === "true") {
+    const taskId = Number(attItem[1]);
+    const attId = Number(attItem[2]);
+    if (request.method === "GET") {
+      const authz = await authorizeAttachmentDownload(repo, attId);
+      if (env?.R2_BUCKET && typeof env.R2_BUCKET.get === "function") {
+        const obj = await env.R2_BUCKET.get(authz.r2ObjectKey);
+        if (!obj) throw new GatewayError(404, "NOT_FOUND", "Attachment object missing from storage.");
+        const data = obj instanceof Uint8Array ? obj : (typeof obj.arrayBuffer === "function" ? new Uint8Array(await obj.arrayBuffer()) : obj.body);
+        return new Response(data, {
+          status: 200,
+          headers: {
+            "content-type": "application/octet-stream",
+            "content-disposition": `attachment; filename="${String(authz.fileName).replace(/["\r\n]/g, "_")}"`,
+            "x-content-type-options": "nosniff",
+            "x-correlation-id": correlationId,
+          },
+        });
+      }
+      return jsonResponse(authz, 200, correlationId, { "x-content-type-options": "nosniff" });
+    }
+    if (request.method === "DELETE") {
+      await deleteTaskAttachment(repo, env?.R2_BUCKET ?? null, { taskId, attachmentId: attId, correlationId });
+      return new Response(null, { status: 204, headers: { "x-correlation-id": correlationId } });
+    }
+  }
+
+  // ── Phase E: Async Jobs Dead-Letter Queue Admin Endpoints ─────────────
+  if (path === "/api/jobs/dead-letter" && request.method === "GET") {
+    requireCompanyAdmin(tenant);
+    return jsonResponse(await listDeadLetterJobs(repo), 200, correlationId);
+  }
+  const jobReplay = path.match(/^\/api\/jobs\/(\d+)\/replay$/);
+  if (jobReplay && request.method === "POST") {
+    requireCompanyAdmin(tenant);
+    return jsonResponse(await replayDeadLetterJob(repo, Number(jobReplay[1]), correlationId), 200, correlationId);
   }
   if (path === "/api/tenant/usage" && request.method === "GET") {
     const yParam = url.searchParams.get("year");

@@ -164,3 +164,143 @@ export function computeRetrievalMetrics(evaluations, k = 5) {
     crossTenantLeaks,
   };
 }
+
+// ── Phase E: Live D1 ACL Re-check, Vector Delete & Re-index ──────────────
+
+/**
+ * Queries lexical D1 + Vectorize dense index, fuses via RRF, and STRICTLY re-checks
+ * every returned chunk against live D1 knowledge_chunks + knowledge_access_grants.
+ * Even if stale vectors remain in Vectorize after deletion or ACL revocation,
+ * revoked/deleted chunks are NEVER returned.
+ */
+export async function hybridRagSearchWithD1Acl({ db, tenant, query, collectionId = null, topK = 5, vectorIndex = null, embedFn = null }) {
+  if (!tenant || !Number.isInteger(Number(tenant.companyId)) || Number(tenant.companyId) <= 0) {
+    throw new GatewayError(401, "INVALID_TENANT", "Valid tenant context is required for hybrid RAG.");
+  }
+  const cid = Number(tenant.companyId);
+  const uid = Number(tenant.userId);
+  const isPrivileged = ["Admin", "CEO", "HR"].includes(tenant.role);
+
+  const docsRes = await db
+    .prepare(
+      collectionId !== null
+        ? "SELECT id, collection_id, source_title, content FROM knowledge_chunks WHERE company_id = ? AND collection_id = ?"
+        : "SELECT id, collection_id, source_title, content FROM knowledge_chunks WHERE company_id = ?",
+    )
+    .bind(...(collectionId !== null ? [cid, Number(collectionId)] : [cid]))
+    .all();
+
+  const lexicalDocs = (docsRes.results || []).map((d) => ({
+    id: String(d.id),
+    companyId: cid,
+    collectionId: Number(d.collection_id),
+    title: d.source_title,
+    content: d.content,
+  }));
+
+  const candidates = await hybridRagSearch({
+    companyId: cid,
+    query,
+    collectionId,
+    topK: topK * 2,
+    lexicalDocs,
+    vectorIndex,
+    embedFn,
+  });
+  if (candidates.length === 0) return [];
+
+  // Fetch user's role_code, department_id, position_id for ACL grant evaluation
+  const userMeta = await db
+    .prepare(
+      `SELECT u.role_code, oa.department_id, oa.position_id
+       FROM users u
+       LEFT JOIN user_org_assignments oa ON oa.company_id = u.company_id AND oa.user_id = u.id
+       WHERE u.company_id = ? AND u.id = ? AND u.is_active = 1`,
+    )
+    .bind(cid, uid)
+    .first();
+  if (!userMeta) return [];
+
+  const liveById = new Map(lexicalDocs.map((d) => [d.id, d]));
+  const grantsRes = await db
+    .prepare(
+      "SELECT collection_id, user_id, role_id, department_id, position_id FROM knowledge_access_grants WHERE company_id = ?",
+    )
+    .bind(cid)
+    .all();
+  const grantsByCol = new Map();
+  for (const g of grantsRes.results || []) {
+    const colId = Number(g.collection_id);
+    if (!grantsByCol.has(colId)) grantsByCol.set(colId, []);
+    grantsByCol.get(colId).push(g);
+  }
+
+  const verified = [];
+  for (const cand of candidates) {
+    const live = liveById.get(String(cand.id));
+    if (!live) continue; // Deleted in D1 -> stale vector dropped!
+    if (!isPrivileged) {
+      const colGrants = grantsByCol.get(live.collectionId) || [];
+      if (colGrants.length > 0) {
+        const permitted = colGrants.some(
+          (g) =>
+            (g.user_id !== null && Number(g.user_id) === uid) ||
+            (g.role_id !== null && userMeta.role_code !== null && Number(g.role_id) === Number(userMeta.role_code)) ||
+            (g.department_id !== null && userMeta.department_id !== null && Number(g.department_id) === Number(userMeta.department_id)) ||
+            (g.position_id !== null && userMeta.position_id !== null && Number(g.position_id) === Number(userMeta.position_id)),
+        );
+        if (!permitted) continue; // ACL revoked -> dropped even if stale vector matched!
+      }
+    }
+    verified.push({
+      id: live.id,
+      companyId: cid,
+      collectionId: live.collectionId,
+      title: live.title,
+      content: live.content,
+      rrfScore: cand.rrfScore,
+    });
+    if (verified.length >= topK) break;
+  }
+  return verified;
+}
+
+export async function deleteDocumentVectors(vectorIndex, companyId, chunkIds) {
+  if (!vectorIndex || !Array.isArray(chunkIds) || chunkIds.length === 0) return { deleted: 0 };
+  const ids = chunkIds.map((id) => String(id));
+  await vectorIndex.deleteByIds(ids);
+  return { deleted: ids.length, companyId: Number(companyId) };
+}
+
+export async function reindexDocumentVectors(db, vectorIndex, embedFn, companyId, collectionId = null) {
+  const cid = Number(companyId);
+  const res = await db
+    .prepare(
+      collectionId !== null
+        ? "SELECT id, collection_id, source_title, content FROM knowledge_chunks WHERE company_id = ? AND collection_id = ?"
+        : "SELECT id, collection_id, source_title, content FROM knowledge_chunks WHERE company_id = ?",
+    )
+    .bind(...(collectionId !== null ? [cid, Number(collectionId)] : [cid]))
+    .all();
+  const rows = res.results || [];
+  if (rows.length === 0 || !vectorIndex || typeof embedFn !== "function") return { indexed: 0 };
+  const records = [];
+  for (const r of rows) {
+    const values = await embedFn(`${r.source_title} ${r.content}`);
+    records.push({
+      id: String(r.id),
+      values,
+      metadata: { company_id: cid, collection_id: Number(r.collection_id), title: r.source_title },
+    });
+  }
+  await vectorIndex.upsert(records);
+  await db
+    .prepare(
+      collectionId !== null
+        ? "UPDATE knowledge_chunks SET vector_synced = 1 WHERE company_id = ? AND collection_id = ?"
+        : "UPDATE knowledge_chunks SET vector_synced = 1 WHERE company_id = ?",
+    )
+    .bind(...(collectionId !== null ? [cid, Number(collectionId)] : [cid]))
+    .run();
+  return { indexed: records.length, companyId: cid };
+}

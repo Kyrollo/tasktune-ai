@@ -26,6 +26,7 @@ import {
   handlePlatformRoute,
 } from "./core/control_plane_repo.mjs";
 import { handleBillingWebhook } from "./core/billing_service.mjs";
+import { handleEmailDeliveryWebhook, handleSignedScanCallback } from "./core/cf06_integrations.mjs";
 import { classifyDataPlaneAction, isActionAllowedInLifecycle } from "./core/tenant_lifecycle.mjs";
 import { evaluateQuotaDecision } from "../../api/src/middleware/quota_guard.mjs";
 import { D1TenantScopedRepository } from "./core/d1_sql_repo.mjs";
@@ -135,6 +136,16 @@ export function createR42Gateway(deps = {}) {
           return await handleBillingWebhook({ request, db: env.DB, env, correlationId });
         }
 
+        // ── Phase E Internal HMAC-Verified Callbacks (pre-Bearer) ───────
+        if (path === "/api/internal/scan-callback" && request.method === "POST") {
+          if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
+          return await handleSignedScanCallback({ request, db: env.DB, env, correlationId });
+        }
+        if (path === "/api/internal/email-webhook" && request.method === "POST") {
+          if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
+          return await handleEmailDeliveryWebhook({ request, db: env.DB, env, correlationId });
+        }
+
         // ── CF-05 Persistent Auth (when enabled via env.ENABLE_PERSISTENT_AUTH === "true")
         if (
           env?.ENABLE_PERSISTENT_AUTH === "true" &&
@@ -163,9 +174,10 @@ export function createR42Gateway(deps = {}) {
           throw new GatewayError(503, "AUTH_UNAVAILABLE", "Persistent authentication is not configured.");
         }
 
-        // ── DEFERRED $0-Excluded Endpoints (explicit 501 only) ──────────
-        if ((path.startsWith("/api/attachments") && request.method === "POST") ||
-            /^\/api\/tasks\/\d+\/attachments(?:\/\d+)?$/.test(path)) {
+        // ── DEFERRED $0-Excluded Endpoints (explicit 501 unless enabled via env flag) ─
+        if (env?.ENABLE_ATTACHMENTS !== "true" &&
+            ((path.startsWith("/api/attachments") && request.method === "POST") ||
+             /^\/api\/tasks\/\d+\/attachments(?:\/\d+)?$/.test(path))) {
           throw new GatewayError(501, "FEATURE_DISABLED_ZERO_COST_PILOT", "Binary uploads require R2/ClamAV (excluded on $0 Free).");
         }
         if (["/api/auth/forgot-password", "/api/auth/reset-password"].includes(path) && request.method === "POST") {
@@ -220,6 +232,7 @@ export function createR42Gateway(deps = {}) {
           "/api/tenant/",
           "/api/tenant-export",
           "/api/billing",
+          "/api/jobs",
           "/api/onboarding/state",
           "/api/auth/workspaces",
           "/api/auth/switch-workspace",
