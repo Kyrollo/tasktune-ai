@@ -36,3 +36,23 @@
 - **Verification (`phase-c-suite.json`):** ALL 11 checks PASS — Workers `69/69` (Local int), D1 migrations `19/19` (`0001`–`0014`, Local int), Wave-2 `PASS`, D1 tenant isolation `42/42` files `0` errors (Static), ES governance `PASS` (Static), API parity `155 VERIFIED_PARITY / 0 PARTIAL_PARITY / 16 DEFERRED_EXTERNAL / 5 DEFERRED_POST_RC (Evaluations v1.1) / 59 NOT_APPLICABLE_WITH_EVIDENCE` (Static), Python regression `142/142` (Unit/Local int), ESLint `0` errors, Vitest `21/21` (Unit), Vite build `PASS`, Playwright `10/10` (Browser E2E local mocked Worker).
 - **Migrations Changed:** Added `0014_saas_identity_control_plane.sql` (strictly additive; `0001`–`0013` untouched).
 - **Cost / Remote Impact:** Zero remote calls, zero spend.
+- **Commit:** `d4d839e`
+
+### WP-D — Entitlement Engine, Partitioned Usage Meters & Stripe Test-Mode Billing (`8b97614`)
+- **Date (UTC):** `2026-12-29T22:51Z`
+- **Objective:** Additive migration `0015` (billing customers, checkout sessions, idempotent webhook inbox, refunds, invoice/subscription metadata, partitioned `tenant_usage_counters`), server-side entitlement checks (`402 PLAN_LIMIT_EXCEEDED`, `403 PLAN_FEATURE_LOCKED`, `409 DOWNGRADE_BLOCKED_OVER_LIMIT`), deterministic Stripe test-mode adapter & all 9 billing/webhook routes (HMAC + timestamp tolerance, monotonic ordering, payload scrubber, server-only pricing).
+- **Changed Files:** `0015_billing_webhooks_and_entitlement_meters.sql` (SHA-256 `c6627f666c41debb5a9664b0de8a9649d93bd83cf8fe0bc45fb5bb3fc38655ae`), `entitlement_engine.mjs`, `billing_service.mjs`, `cf06_quota_and_ai.mjs`, `control_plane_repo.mjs`, `p1_routes.mjs`, `router.mjs`, `phase_d_billing_entitlements.test.mjs`, `test_r4_migrations.py`, `verify_d1_tenant_isolation.py`, `TASKTUNE-API-PARITY-MASTER-INVENTORY.csv` (9 billing rows updated with notes, kept `DEFERRED_EXTERNAL` honestly until Phase H).
+- **Verification:** Workers `72/72` (incl. 200-parallel quota race `50/150` + noisy-neighbour + Stripe webhook matrix), `58/58` script tests, D1 lint `44/44`, `verify_r4_wave2.py PASS`.
+
+### WP-E — Attachments/R2/Scanner, 3 Live AI Routes, Queues/DLQ, Email Outbox & RAG D1 ACL (`d190ed4`)
+- **Date (UTC):** `2026-12-29T22:55Z`
+- **Objective:** Wire 4 attachment HTTP routes (`ENABLE_ATTACHMENTS=true`) with magic-byte MIME sniffing, EICAR test detection, per-plan upload/storage caps, signed scan callback; 3 deferred AI HTTP routes (`AI_PROVIDER_FETCH`) with prompt-injection boundary delimiters and circuit breaker; signed queue envelopes + suspended-tenant mid-job abort + DLQ replay; email bounce suppression + ambiguous timeout safety + webhook; hybrid RAG live D1 ACL re-check (`knowledge_access_grants`) + 24-query EN/AR fixture (`PENDING_OWNER_REVIEW_O10`).
+- **Changed Files:** `cf06_integrations.mjs`, `cf06_quota_and_ai.mjs`, `cf06_hybrid_rag.mjs`, `p1_routes.mjs`, `router.mjs`, `tests/fixtures/rag_en_ar_ground_truth.json`, `phase_e_integrations_rag.test.mjs`, `TASKTUNE-API-PARITY-MASTER-INVENTORY.csv` (7 attachment+AI rows updated with notes, kept `DEFERRED_EXTERNAL`).
+- **Verification:** Workers `76/76`, parity verifier `PASS` (`155/0/16/5/59`), D1 lint `44/44`.
+
+### WP-X2 & WP-X3 — Legal/Commercial Drafts, CI/CD Pipeline & Wrangler Template
+- **Date (UTC):** `2026-12-29T22:57Z`
+- **Objective:** Draft 8 legal/privacy/commercial docs in `docs/commercial/` (`DRAFT — REQUIRES QUALIFIED LEGAL REVIEW`), add consolidated `.github/workflows/ci-release-pipeline.yml` (SHA-pinned, manual gated staging/prod jobs) and `workers/r4-2-gateway/wrangler.saas.template.toml` (leaving `wrangler.toml` untouched).
+- **Verification (`wave3-suite.json`):** ALL 11 checks PASS — Workers `76/76`, D1 migrations `21/21` (`0001`–`0015`), Wave-2 `PASS`, D1 tenant isolation `44/44`, ES governance `PASS`, API parity `PASS`, Python `144/144`, ESLint `0`, Vitest `21/21`, Vite build `PASS`, Playwright RC `10/10`.
+- **Cost / Remote Impact:** Zero remote calls, zero spend, zero Git push.
+- **Next Safe Action:** Execute Phase F — UI audit, honest v1 nav, multi-workspace switcher, EN/AR + RTL polish, and 3-tenant 20-journey Playwright suite (`J1`–`J20`).

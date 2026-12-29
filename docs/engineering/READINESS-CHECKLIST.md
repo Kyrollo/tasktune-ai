@@ -9,8 +9,8 @@
 - [x] Current API inventory refreshed; 23 `PARTIAL_PARITY` gaps closed with exact executable assertions (Phase B, `7c2dcc5`).
 - [x] Platform tenant control plane (19 actions) and tenant lifecycle implemented and authenticated locally (Phase C — Local integration).
 - [ ] Onboarding, membership/invitations, workspace switching (D2), and role management work end-to-end (backend Phase C done; UI Phase F pending).
-- [ ] Plans/entitlements/usage enforcement (`minimal`/`default`/`max`, D5) work server-side (Phase D).
-- [ ] Billing provider sandbox (Stripe test mode, D4) and webhook lifecycle pass; live billing disabled (Phase D/H).
+- [x] Plans/entitlements/usage enforcement (`minimal`/`default`/`max`, D5) work server-side (Phase D `8b97614` — Local integration).
+- [ ] Billing provider sandbox (Stripe test mode, D4) and webhook lifecycle pass (local deterministic adapter PASS `8b97614`; live Stripe test-mode sandbox gated for Phase H).
 - [ ] All advertised core product modules work in frontend and API (Phase F).
 - [ ] EN/AR, RTL/LTR, responsive design, and accessibility (WCAG 2.2 AA) gates pass (Phase F).
 - [ ] Three-tenant authenticated E2E suite (J1–J20) passes with persisted backend assertions (Phase F).

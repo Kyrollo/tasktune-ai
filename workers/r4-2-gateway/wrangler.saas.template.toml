@@ -1,0 +1,115 @@
+# TaskTune AI SaaS — Named-Environment Cloudflare Worker Template (Track X3)
+# DO NOT overwrite workers/r4-2-gateway/wrangler.toml until Phase H owner approval!
+# Default top-level target is strictly LOCAL — it NEVER points to staging or production.
+# Canonical intended account (D7): 776f0b633de4beac53f0148f457c14ec (NO resources created yet).
+
+name = "tasktune-saas-local"
+main = "src/index.mjs"
+compatibility_date = "2026-04-01"
+workers_dev = false
+
+[vars]
+ENVIRONMENT = "local"
+ENABLE_PERSISTENT_AUTH = "false"
+ENABLE_ATTACHMENTS = "false"
+BILLING_PROVIDER = "stripe_test"
+ALLOW_SANDBOX_CHECKOUT = "false"
+
+[env.local]
+name = "tasktune-saas-local"
+[env.local.vars]
+ENVIRONMENT = "local"
+ENABLE_PERSISTENT_AUTH = "true"
+ENABLE_ATTACHMENTS = "false"
+BILLING_PROVIDER = "stripe_test"
+ALLOW_SANDBOX_CHECKOUT = "false"
+
+# ── STAGING (GATED — Phase H Approval + Budget Cap Required) ─────────────
+[env.staging]
+name = "tasktune-saas-staging"
+account_id = "REPLACE_WITH_APPROVED_ACCOUNT_776f0b633de4beac53f0148f457c14ec"
+workers_dev = true
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+ENABLE_PERSISTENT_AUTH = "true"
+ENABLE_ATTACHMENTS = "true"
+BILLING_PROVIDER = "stripe_test"
+ALLOW_SANDBOX_CHECKOUT = "false"
+
+[env.staging.assets]
+directory = "../../tasktune-frontend/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "tasktune-d1-staging"
+database_id = "REPLACE_WITH_STAGING_D1_ID"
+
+[[env.staging.r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "tasktune-files-staging"
+
+[[env.staging.vectorize]]
+binding = "VECTORIZE"
+index_name = "tasktune-kb-staging"
+
+[[env.staging.queues.producers]]
+binding = "JOBS_QUEUE"
+queue = "tasktune-jobs-staging"
+
+[[env.staging.queues.consumers]]
+queue = "tasktune-jobs-staging"
+dead_letter_queue = "tasktune-jobs-dlq-staging"
+
+[[env.staging.durable_objects.bindings]]
+name = "RATE_LIMITER_DO"
+class_name = "TenantRateLimiterDO"
+
+# ── PRODUCTION (GATED — Separate Phase J Go-Live Approval O9 Required) ───
+[env.production]
+name = "tasktune-saas-prod"
+account_id = "REPLACE_WITH_APPROVED_ACCOUNT_776f0b633de4beac53f0148f457c14ec"
+workers_dev = false
+
+[env.production.vars]
+ENVIRONMENT = "production"
+ENABLE_PERSISTENT_AUTH = "true"
+ENABLE_ATTACHMENTS = "true"
+BILLING_PROVIDER = "stripe"
+ALLOW_SANDBOX_CHECKOUT = "false"
+
+[env.production.assets]
+directory = "../../tasktune-frontend/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "tasktune-d1-prod"
+database_id = "REPLACE_WITH_PROD_D1_ID"
+
+[[env.production.r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "tasktune-files-prod"
+
+[[env.production.vectorize]]
+binding = "VECTORIZE"
+index_name = "tasktune-kb-prod"
+
+[[env.production.queues.producers]]
+binding = "JOBS_QUEUE"
+queue = "tasktune-jobs-prod"
+
+[[env.production.queues.consumers]]
+queue = "tasktune-jobs-prod"
+dead_letter_queue = "tasktune-jobs-dlq-prod"
+
+[[env.production.durable_objects.bindings]]
+name = "RATE_LIMITER_DO"
+class_name = "TenantRateLimiterDO"
+
+# Secrets (upload ONLY via `wrangler secret put --env <env>`, NEVER commit):
+# JWT_SECRET, BYOK_MASTER_KEY, STRIPE_WEBHOOK_SECRET, SCAN_CALLBACK_SECRET,
+# EMAIL_WEBHOOK_SECRET, HMAC_KEYRING_JSON

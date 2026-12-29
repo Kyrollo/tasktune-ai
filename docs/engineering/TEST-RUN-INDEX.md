@@ -45,3 +45,22 @@ Records exact executed commands, tool versions, environment, mocked dependencies
 | `npm.cmd test -- --run` | Unit | `0` | `21/21 PASS` | 4.67s |
 | `npm.cmd run build` | Static | `0` | `PASS` | 6.44s |
 | `npx.cmd playwright test e2e/cloudflare-rc-journeys.spec.js --reporter=list` | Browser E2E (local mocked Worker + Chromium) | `0` | `10/10 PASS` | 4.08s |
+
+## Run 4 — Wave 3 (Phases C, D, E + Tracks X2, X3) Full Local Regression (`2026-12-29T22:57Z`)
+- **Repo:** `E:\TaskTune\tasktune-ai-remediation` (`feat/saas-v1`, commits `d4d839e`, `8b97614`, `d190ed4` + X2/X3)
+- **Mocked Dependencies:** `LocalD1ContractAdapter` (SQLite), deterministic Stripe test-mode, R2, EICAR scanner, AI fetch, email, and Vectorize test adapters; zero live external calls.
+- **Evidence Path:** `E:\TaskTune\backups\TaskTune-LATEST\reports\wave3-suite.json`
+
+| Suite | Evidence Level | Exit | Result | Duration |
+|---|---|---:|---|---:|
+| `node --test` (all worker tests) | Unit / Local integration | `0` | `76/76 PASS` | 1.39s |
+| `pytest scripts/tests/test_r4_migrations.py -q` | Local integration | `0` | `21/21 PASS` (`0001`–`0015`) | 1.25s |
+| `python scripts/verify_r4_wave2.py` | Local integration | `0` | `PASS` | 0.64s |
+| `python scripts/verify_d1_tenant_isolation.py` | Static | `0` | `PASS` (`44/44` files, `0` errors) | 0.06s |
+| `python scripts/verify_es_governance.py` | Static | `0` | `PASS` | 0.22s |
+| `python scripts/verify_api_parity_inventory.py` | Static | `0` | `PASS` (`155` verified / `0` partial / `16` ext / `5` post-RC / `59` N/A) | 0.11s |
+| `pytest scripts/tests tasktune-agents/tests -q --tb=short` | Unit / Local integration | `0` | `144/144 PASS` | 9.08s |
+| `npm.cmd run lint` | Static | `0` | `PASS` (`0` errors) | 1.39s |
+| `npm.cmd test -- --run` | Unit | `0` | `21/21 PASS` | 4.44s |
+| `npm.cmd run build` | Static | `0` | `PASS` | 6.66s |
+| `npx.cmd playwright test e2e/cloudflare-rc-journeys.spec.js --reporter=list` | Browser E2E (local mocked Worker + Chromium) | `0` | `10/10 PASS` | 4.12s |

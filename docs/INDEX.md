@@ -24,13 +24,25 @@
 
 ## 3. Architecture Decision Records (Active)
 - [ADR-002 — Standalone Git & Workspace Consolidation](engineering/DECISIONS/ADR-002-git-workspace-consolidation.md)
+- [ADR-003 — Global Identity & Tenant Memberships (D2)](engineering/DECISIONS/ADR-003-global-identity-and-tenant-memberships.md)
 - [Enterprise Scalability ADRs](engineering/enterprise-scalability-plan/ARCHITECTURE_DECISION_RECORDS.md)
 - [Existing Decisions Directory](engineering/DECISIONS/)
 
 ## 4. Security, Operations, Commercial & Runtime Guides
 - Security policies & authorization matrices: `docs/security/`
 - Operations & runbooks: `docs/operations/`
-- Commercial & legal drafts: `docs/commercial/`
+- Commercial & legal drafts (Track X2 — **DRAFT, requires qualified legal review**):
+  - [PRIVACY-POLICY-DRAFT.md](commercial/PRIVACY-POLICY-DRAFT.md)
+  - [TERMS-OF-SERVICE-DRAFT.md](commercial/TERMS-OF-SERVICE-DRAFT.md)
+  - [DPA-SUBPROCESSORS-DRAFT.md](commercial/DPA-SUBPROCESSORS-DRAFT.md)
+  - [DATA-RETENTION-DELETION-POLICY.md](commercial/DATA-RETENTION-DELETION-POLICY.md)
+  - [BILLING-REFUND-POLICY-DRAFT.md](commercial/BILLING-REFUND-POLICY-DRAFT.md)
+  - [SECURITY-DISCLOSURE-AND-INCIDENT-POLICY.md](commercial/SECURITY-DISCLOSURE-AND-INCIDENT-POLICY.md)
+  - [DATA-RESIDENCY-ASSESSMENT.md](commercial/DATA-RESIDENCY-ASSESSMENT.md)
+  - [COMMERCIAL-PRICING-OPTIONS-PACKET.md](commercial/COMMERCIAL-PRICING-OPTIONS-PACKET.md)
+- CI/CD & Cloudflare templates (Track X3 — local config only, gated deploys):
+  - [.github/workflows/ci-release-pipeline.yml](../.github/workflows/ci-release-pipeline.yml)
+  - [workers/r4-2-gateway/wrangler.saas.template.toml](../workers/r4-2-gateway/wrangler.saas.template.toml)
 - Project setup: [README.md](../README.md), [SETUP_GUIDE.md](../SETUP_GUIDE.md)
 - Parity oracle (read-only reference): `tasktune-backend/` (`.NET 10` controllers, DTOs, authz policies, tests)
 
