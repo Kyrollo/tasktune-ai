@@ -31,7 +31,12 @@ CF06_ADDITIONS = {
     "workers/r4-2-gateway/migrations/0013_cf06_billing_quota_files_jobs.sql":
         "96ad53c33bf604c8cd3fe6a401d1274bb6fbe5092ed761279d1b005ef15fdf44",
 }
-HASHES = BASELINE | FROZEN_ADDITIONS | CF03_ADDITIONS | CF04_ADDITIONS | CF05_ADDITIONS | CF06_ADDITIONS
+# Explicit approved SaaS v1 Track X1 / Phase C additive migration (global identities, memberships, lifecycle, control plane).
+SAAS_V1_ADDITIONS = {
+    "workers/r4-2-gateway/migrations/0014_saas_identity_control_plane.sql":
+        "308998cd86f12973b62017d07fa42df649d6286ac275be3785902c5f203f9c5f",
+}
+HASHES = BASELINE | FROZEN_ADDITIONS | CF03_ADDITIONS | CF04_ADDITIONS | CF05_ADDITIONS | CF06_ADDITIONS | SAAS_V1_ADDITIONS
 FILES = sorted((ROOT / p for p in HASHES if p.endswith(".sql")), key=lambda p: p.name)
 
 
@@ -39,12 +44,13 @@ def test_frozen_assets():
     # A. Frozen historical assets (13 baseline + R4 0007-0009)
     assert len(BASELINE) == 13
     assert len(FROZEN_ADDITIONS) == 3
-    # B. Approved additive migrations (CF-03 0010, CF-04 0011, CF-05 0012, CF-06 0013)
+    # B. Approved additive migrations (CF-03 0010, CF-04 0011, CF-05 0012, CF-06 0013, SaaS v1 0014)
     assert len(CF03_ADDITIONS) == 1
     assert len(CF04_ADDITIONS) == 1
     assert len(CF05_ADDITIONS) == 1
     assert len(CF06_ADDITIONS) == 1
-    assert [p.name[:4] for p in FILES] == [f"{i:04}" for i in range(1, 14)]
+    assert len(SAAS_V1_ADDITIONS) == 1
+    assert [p.name[:4] for p in FILES] == [f"{i:04}" for i in range(1, 15)]
     assert set(FILES) == set((ROOT / "workers").glob("*/migrations/*.sql"))
     for path, expected in HASHES.items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, path
@@ -107,7 +113,7 @@ def test_upgrade_and_repeat(db, start):
     assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND sql IS NOT NULL").fetchone() == (33,)
 
 
-@pytest.mark.parametrize("stop", [5, 6, 7, 8, 9, 10, 11, 12, 13])
+@pytest.mark.parametrize("stop", [5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
 def test_interrupted_upgrade_and_conflict(db, stop):
     upgrade(db, stop - 1)
     db.execute("INSERT INTO companies(id,name,slug,created_at,updated_at) VALUES(1,'One','one','a','a')")
@@ -172,6 +178,29 @@ def test_cf04_additive_0011_upgrade(db):
         db.execute("INSERT INTO task_ai_artifacts(company_id,id,task_id,artifact_type,payload_json,model_version,created_at) VALUES(1,1,1,9,'{}','test',CURRENT_TIMESTAMP)")
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_saas_v1_additive_0014_upgrade(db):
+    upgrade(db, 13)
+    db.execute("INSERT INTO companies(id,name,slug,created_at,updated_at) VALUES(1,'One','one','a','a')")
+    db.execute("INSERT INTO users(company_id,id,email,display_name,role,password_hash,created_at,updated_at) VALUES(1,1,'u@t','U','Admin','fixture','a','a')")
+    upgrade(db, 14)
+    snapshot = list(db.iterdump())
+    upgrade(db, 14)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (14,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {
+        "identities", "tenant_memberships", "tenant_lifecycle", "onboarding_states",
+        "plan_features", "tenant_entitlement_overrides", "tenant_exports",
+        "platform_admins", "platform_audit_logs", "subscription_events",
+        "workspace_provisioning_idempotency",
+    }.issubset(tables)
+    assert db.execute("SELECT state, ai_enabled FROM tenant_lifecycle WHERE company_id=1").fetchone() == ("active", 1)
+    assert {r[0] for r in db.execute("SELECT code FROM subscription_plans").fetchall()} >= {"minimal", "default", "max"}
+    assert db.execute("SELECT COUNT(*) FROM plan_features").fetchone()[0] == 33
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
 
 
 def test_untracked_partial_upgrade_fails_closed(db):

@@ -42,7 +42,8 @@ def test_sqlserver_to_d1_representative_dry_run_idempotent_and_rejects_orphans()
     conn = sqlite3.connect(":memory:")
     try:
         mig_count = apply_all_d1_migrations(conn, ROOT)
-        assert mig_count == 13
+        expected_migrations = len(list((ROOT / "workers").glob("*/migrations/*.sql")))
+        assert mig_count == expected_migrations and mig_count >= 14
 
         res1 = migrate_dataset_to_d1(source, conn)
         assert res1["status"] == "PASS"

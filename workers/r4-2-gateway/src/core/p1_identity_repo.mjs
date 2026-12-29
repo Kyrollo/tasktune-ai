@@ -377,10 +377,22 @@ export async function deactivateUser(repo, userId, correlationId = "") {
     throw new GatewayError(400, "VALIDATION_ERROR", "You cannot deactivate your own account.");
   }
   const target = await repo.db
-    .prepare("SELECT id, is_active FROM users WHERE company_id = ? AND id = ?")
+    .prepare("SELECT id, role, role_code, is_active FROM users WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(userId))
     .first();
   if (!target) throw new GatewayError(404, "NOT_FOUND", "User not found.");
+
+  // D2 last-Owner/Admin protection: never deactivate the last active Owner/Admin in a company
+  const isTargetPrivileged = ["Owner", "Admin"].includes(target.role) || Number(target.role_code) === 5;
+  if (Number(target.is_active) === 1 && isTargetPrivileged) {
+    const remaining = await repo.db
+      .prepare("SELECT COUNT(*) AS cnt FROM users WHERE company_id = ? AND is_active = 1 AND id <> ? AND (role IN ('Owner','Admin') OR role_code = 5)")
+      .bind(repo.companyId, Number(userId))
+      .first();
+    if (Number(remaining?.cnt || 0) === 0) {
+      throw new GatewayError(409, "LAST_OWNER_PROTECTED", "Cannot deactivate the last active Owner or Admin in this workspace.");
+    }
+  }
 
   const ts = nowIso();
   await repo.db.batch([

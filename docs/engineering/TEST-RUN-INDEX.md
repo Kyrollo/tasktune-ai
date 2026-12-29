@@ -26,3 +26,22 @@ Records exact executed commands, tool versions, environment, mocked dependencies
 | `npm.cmd test -- --run` | Unit | `0` | `21/21 PASS` (8/8 files) | 4.64s |
 | `npm.cmd run build` | Static | `0` | `PASS` | 6.27s |
 | `npx.cmd playwright test e2e/cloudflare-rc-journeys.spec.js --reporter=list` | Browser E2E (local mocked Worker + Chromium) | `0` | `10/10 PASS` | 4.08s |
+
+## Run 3 — Wave 2 (Track X1 + Phase C) Full Local Regression (`2026-12-29T22:39Z`)
+- **Repo:** `E:\TaskTune\tasktune-ai-remediation` (`feat/saas-v1`, base `7c2dcc5` + X1/Phase C changes)
+- **Mocked Dependencies:** `LocalD1ContractAdapter` (SQLite), deterministic mocked AI/R2/scanner/email adapters; zero live external calls.
+- **Evidence Path:** `E:\TaskTune\backups\TaskTune-LATEST\reports\phase-c-suite.json`
+
+| Suite | Evidence Level | Exit | Result | Duration |
+|---|---|---:|---|---:|
+| `node --test` (23 `.test.mjs` files) | Unit / Local integration | `0` | `69/69 PASS` | 1.30s |
+| `pytest scripts/tests/test_r4_migrations.py -q` | Local integration | `0` | `19/19 PASS` (`0001`–`0014`) | 1.23s |
+| `python scripts/verify_r4_wave2.py` | Local integration | `0` | `PASS` | 0.62s |
+| `python scripts/verify_d1_tenant_isolation.py` | Static | `0` | `PASS` (`42/42` files: 11 api + 31 gateway, `0` errors) | 0.08s |
+| `python scripts/verify_es_governance.py` | Static | `0` | `PASS` | 0.19s |
+| `python scripts/verify_api_parity_inventory.py` | Static | `0` | `PASS` (`155` verified / `0` partial / `16` ext / `5` post-RC / `59` N/A) | 0.12s |
+| `pytest scripts/tests tasktune-agents/tests -q --tb=short` | Unit / Local integration | `0` | `142/142 PASS` | 9.34s |
+| `npm.cmd run lint` | Static | `0` | `PASS` (`0` errors) | 1.36s |
+| `npm.cmd test -- --run` | Unit | `0` | `21/21 PASS` | 4.67s |
+| `npm.cmd run build` | Static | `0` | `PASS` | 6.44s |
+| `npx.cmd playwright test e2e/cloudflare-rc-journeys.spec.js --reporter=list` | Browser E2E (local mocked Worker + Chromium) | `0` | `10/10 PASS` | 4.08s |

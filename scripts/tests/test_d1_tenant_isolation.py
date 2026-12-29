@@ -26,3 +26,20 @@ def test_lint_flags_raw_prepare_and_password_hash_leak(tmp_path):
     report = audit_workers_api(tmp_path)
     assert report["status"] == "FAIL"
     assert report["error_count"] >= 2
+
+
+def test_real_gateway_src_passes_lint():
+    gw_src = SCRIPTS_DIR.parent / "workers" / "r4-2-gateway" / "src"
+    report = audit_workers_api(gw_src, mode="gateway")
+    assert report["status"] == "PASS", report["errors"]
+    assert report["error_count"] == 0
+
+
+def test_gateway_lint_flags_raw_prepare_and_secret_columns(tmp_path):
+    (tmp_path / "unlisted_handler.mjs").write_text(
+        'export async function h(db){ return db.prepare("SELECT encrypted_api_key, secret_encrypted, password_hash FROM users"); }\n',
+        encoding="utf-8",
+    )
+    report = audit_workers_api(tmp_path, mode="gateway")
+    assert report["status"] == "FAIL"
+    assert report["error_count"] >= 2

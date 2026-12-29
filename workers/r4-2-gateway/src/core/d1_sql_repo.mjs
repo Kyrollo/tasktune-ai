@@ -97,10 +97,13 @@ export class D1TenantScopedRepository {
     return this.tenant.companyId;
   }
 
-  async assertActiveMembership() {
+  async assertActiveMembership({ allowNonActiveCompany = false } = {}) {
     const member = await this.db.prepare(
-      `SELECT u.role, u.role_code FROM users u JOIN companies c ON c.id=u.company_id
-       WHERE u.company_id=? AND u.id=? AND u.is_active=1 AND c.status='Active'`
+      allowNonActiveCompany
+        ? `SELECT u.role, u.role_code FROM users u JOIN companies c ON c.id=u.company_id
+           WHERE u.company_id=? AND u.id=? AND u.is_active=1`
+        : `SELECT u.role, u.role_code FROM users u JOIN companies c ON c.id=u.company_id
+           WHERE u.company_id=? AND u.id=? AND u.is_active=1 AND c.status='Active'`
     ).bind(this.companyId, this.tenant.userId).first();
     const roleNames = ["Employee","Supervisor","Manager","HR","CEO","Admin"];
     if (!member || (member.role_code === null ? member.role : roleNames[member.role_code]) !== this.tenant.role) {

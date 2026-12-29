@@ -6,9 +6,9 @@
 - [x] Documentation pruned and indexed (`docs/INDEX.md` + single Master Charter in `docs/` + single active trackers).
 - [x] Exactly one complete latest backup remains (`E:\TaskTune\backups\TaskTune-LATEST\`) and passed isolated restore + build/test verification.
 - [x] Source tree, base commit, manifests, backup, and preserved user/ignored files reconciled.
-- [ ] Current API inventory refreshed; 23 `PARTIAL_PARITY` gaps closed with exact executable assertions (Phase B — next).
-- [ ] Platform tenant control plane (19 actions) and tenant lifecycle implemented and authenticated (Phase C).
-- [ ] Onboarding, membership/invitations, workspace switching (D2), and role management work end-to-end (Phase C/F).
+- [x] Current API inventory refreshed; 23 `PARTIAL_PARITY` gaps closed with exact executable assertions (Phase B, `7c2dcc5`).
+- [x] Platform tenant control plane (19 actions) and tenant lifecycle implemented and authenticated locally (Phase C — Local integration).
+- [ ] Onboarding, membership/invitations, workspace switching (D2), and role management work end-to-end (backend Phase C done; UI Phase F pending).
 - [ ] Plans/entitlements/usage enforcement (`minimal`/`default`/`max`, D5) work server-side (Phase D).
 - [ ] Billing provider sandbox (Stripe test mode, D4) and webhook lifecycle pass; live billing disabled (Phase D/H).
 - [ ] All advertised core product modules work in frontend and API (Phase F).

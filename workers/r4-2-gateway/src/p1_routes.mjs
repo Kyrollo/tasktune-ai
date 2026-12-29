@@ -82,6 +82,16 @@ import {
   getChatThread,
 } from "./core/p3_ai_kb_core_repo.mjs";
 import { runDeferredTaskAiAction } from "./core/cf06_quota_and_ai.mjs";
+import {
+  downloadTenantExport,
+  getMyTenantEntitlements,
+  getOnboardingState,
+  listTenantExportHistory,
+  listUserWorkspaces,
+  switchUserWorkspace,
+  updateOnboardingState,
+} from "./core/control_plane_repo.mjs";
+import { WebCryptoJwtService } from "./core/auth_boundary.mjs";
 import { GatewayError, jsonResponse, readBoundedJson } from "./core/errors.mjs";
 import { parsePagination } from "./core/p0_dto_mappers.mjs";
 import { SUPPORTED_PROVIDERS } from "./core/provider_egress.mjs";
@@ -955,6 +965,35 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
       throw new GatewayError(400, "VALIDATION_ERROR", "Month must be between 1 and 12.");
     }
     return jsonResponse(await repo.getTenantUsage(), 200, correlationId);
+  }
+
+  // ── Phase C: Tenant Entitlements, Onboarding State, Export & Workspaces ─
+  if (path === "/api/tenant/entitlements" && request.method === "GET") {
+    return jsonResponse(await getMyTenantEntitlements(env.DB, tenant, env.ENVIRONMENT || "local"), 200, correlationId);
+  }
+  if (path === "/api/onboarding/state" && request.method === "GET") {
+    return jsonResponse(await getOnboardingState(env.DB, tenant), 200, correlationId);
+  }
+  if (path === "/api/onboarding/state" && request.method === "PUT") {
+    const body = await readBoundedJson(request);
+    assertBodyTenantMatches(tenant, body?.companyId ?? body?.company_id);
+    return jsonResponse(await updateOnboardingState(env.DB, tenant, body), 200, correlationId);
+  }
+  if (path === "/api/tenant-export/history" && request.method === "GET") {
+    requireCompanyAdmin(tenant);
+    return jsonResponse(await listTenantExportHistory(env.DB, tenant), 200, correlationId);
+  }
+  if (path === "/api/tenant-export/download" && request.method === "POST") {
+    requireCompanyAdmin(tenant);
+    return jsonResponse(await downloadTenantExport(env.DB, tenant, correlationId), 200, correlationId);
+  }
+  if (path === "/api/auth/workspaces" && request.method === "GET") {
+    return jsonResponse(await listUserWorkspaces(env.DB, tenant), 200, correlationId);
+  }
+  if (path === "/api/auth/switch-workspace" && request.method === "POST") {
+    const body = await readBoundedJson(request);
+    const jwt = new WebCryptoJwtService(env.JWT_SECRET);
+    return jsonResponse(await switchUserWorkspace(env.DB, jwt, tenant, body, sessionManager), 200, correlationId);
   }
 
   return null;

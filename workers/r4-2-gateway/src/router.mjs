@@ -18,6 +18,14 @@ import { InMemoryRateLimiter } from "./core/rate_limit.mjs";
 import { assertBodyTenantMatches, requireRole, resolveTenantContextFromBearer } from "./core/rbac.mjs";
 import { handleP1D1Route } from "./p1_routes.mjs";
 import { handlePersistentAuthRoute } from "./core/cf05_auth_service.mjs";
+import { resolvePlatformContextFromBearer } from "./core/platform_auth.mjs";
+import {
+  acceptUserInvitation,
+  createOnboardingWorkspace,
+  getAvailableOnboardingPlans,
+  handlePlatformRoute,
+} from "./core/control_plane_repo.mjs";
+import { classifyDataPlaneAction, isActionAllowedInLifecycle } from "./core/tenant_lifecycle.mjs";
 import { evaluateQuotaDecision } from "../../api/src/middleware/quota_guard.mjs";
 import { D1TenantScopedRepository } from "./core/d1_sql_repo.mjs";
 import { runAgent1Ts } from "../../r4-1-bench/src/agent1_ts.mjs";
@@ -92,8 +100,40 @@ export function createR42Gateway(deps = {}) {
           );
         }
 
+        // ── Track X1 / Phase C: Platform Control Plane (/api/platform/*) ─
+        if (path.startsWith("/api/platform/")) {
+          if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
+          const jwtPlat = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
+          const isMutation = !["GET", "HEAD", "OPTIONS"].includes(request.method);
+          const platformCtx = await resolvePlatformContextFromBearer(request, jwtPlat, env.DB, { requireStepUp: isMutation });
+          return await handlePlatformRoute({ request, db: env.DB, path, url, platformCtx, correlationId });
+        }
+
+        // ── Phase C Public Onboarding & Invitation Acceptance ───────────
+        if (path === "/api/onboarding/plans" && request.method === "GET") {
+          if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
+          return jsonResponse(await getAvailableOnboardingPlans(env.DB), 200, correlationId);
+        }
+        if (path === "/api/onboarding/workspaces" && request.method === "POST") {
+          if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
+          const body = await readBoundedJson(request);
+          const jwtOnb = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
+          const created = await createOnboardingWorkspace(env.DB, jwtOnb, body, correlationId, request.headers.get("idempotency-key"), sessionManager);
+          return jsonResponse(created, created.idempotentReplay ? 200 : 201, correlationId);
+        }
+        if (path === "/api/users/invitations/accept" && request.method === "POST") {
+          if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
+          const body = await readBoundedJson(request);
+          const jwtInv = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
+          return jsonResponse(await acceptUserInvitation(env.DB, jwtInv, body, sessionManager), 200, correlationId);
+        }
+
         // ── CF-05 Persistent Auth (when enabled via env.ENABLE_PERSISTENT_AUTH === "true")
-        if (env?.ENABLE_PERSISTENT_AUTH === "true" && path.startsWith("/api/auth/") && path !== "/api/auth/policy-status") {
+        if (
+          env?.ENABLE_PERSISTENT_AUTH === "true" &&
+          path.startsWith("/api/auth/") &&
+          !["/api/auth/policy-status", "/api/auth/workspaces", "/api/auth/switch-workspace"].includes(path)
+        ) {
           const authResp = await handlePersistentAuthRoute({
             request,
             env,
@@ -171,6 +211,10 @@ export function createR42Gateway(deps = {}) {
           "/api/chatbot",
           "/api/security/",
           "/api/tenant/",
+          "/api/tenant-export",
+          "/api/onboarding/state",
+          "/api/auth/workspaces",
+          "/api/auth/switch-workspace",
         ];
         if (!protectedPrefixes.some((p) => path.startsWith(p))) {
           throw new GatewayError(404, "NOT_FOUND", `Route not migrated or unknown: ${path}`);
@@ -181,8 +225,7 @@ export function createR42Gateway(deps = {}) {
         const rl = await rateLimiter.consume(`tenant:${tenant.companyId}`);
         const quotaHeaders = {};
         if (!deps.useInMemory && path !== "/api/security/roles") {
-          const d1Repo = new D1TenantScopedRepository(env.DB, tenant);
-          await d1Repo.assertActiveMembership();
+          // 1. Check persistent session revocation FIRST -> 401 SESSION_REVOKED
           if (env?.ENABLE_PERSISTENT_AUTH === "true" && tenant.sessionId) {
             const sessRow = await env.DB
               .prepare("SELECT revoked_at, expires_at FROM user_sessions WHERE company_id = ? AND id = ? AND user_id = ?")
@@ -192,6 +235,32 @@ export function createR42Gateway(deps = {}) {
               throw new GatewayError(401, "SESSION_REVOKED", "Session has been revoked or expired.");
             }
           }
+          // 2. Track X1 / Phase C: Tenant lifecycle enforcement (backwards-compatible if tenant_lifecycle absent in legacy tests)
+          let allowNonActiveCompany = false;
+          try {
+            const lcRow = await env.DB
+              .prepare("SELECT state, ai_enabled FROM tenant_lifecycle WHERE company_id = ?")
+              .bind(tenant.companyId)
+              .first();
+            if (lcRow) {
+              const actionClass = classifyDataPlaneAction(request.method, path);
+              if (!isActionAllowedInLifecycle(lcRow.state, actionClass)) {
+                throw new GatewayError(403, `TENANT_${String(lcRow.state).toUpperCase()}`, `Action '${actionClass}' is not permitted while workspace is '${lcRow.state}'.`);
+              }
+              if (actionClass === "ai" && Number(lcRow.ai_enabled) !== 1) {
+                throw new GatewayError(403, "AI_ACCESS_DISABLED", "AI access is currently disabled for this workspace by platform policy.");
+              }
+              if (lcRow.state !== "active" && lcRow.state !== "trialing") {
+                allowNonActiveCompany = true;
+              }
+            }
+          } catch (err) {
+            if (err instanceof GatewayError) throw err;
+            if (!/no such table:\s*tenant_lifecycle/i.test(String(err?.message || ""))) throw err;
+          }
+          // 3. Verify active user membership and role match
+          const d1Repo = new D1TenantScopedRepository(env.DB, tenant);
+          await d1Repo.assertActiveMembership({ allowNonActiveCompany });
         }
         if (!deps.useInMemory && env.ENFORCE_DAILY_QUOTA === "true") {
           const usage = await new D1TenantScopedRepository(env.DB, tenant).countDailyRequest();

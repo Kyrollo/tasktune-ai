@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""ES-6 static tenant-isolation lint for Cloudflare D1 API Workers (`workers/api/src/`).
+"""Static D1 tenant-isolation lint for Cloudflare D1 API Workers (`workers/api/src/` & `workers/r4-2-gateway/src/`).
 
 Enforces:
-1. Raw `env.DB.prepare` / `.db.prepare` only inside allow-listed repository files.
+1. Raw `env.DB.prepare` / `.db.prepare` only inside allow-listed repository/service files.
 2. Every query inside `tenant_scoped_repo.mjs` references `company_id`.
-3. Never return `password_hash` or `encrypted_api_key` in `SELECT` projections.
+3. Never return raw `password_hash`, `encrypted_api_key`, or `secret_encrypted` in SELECT projections
+   outside explicitly allow-listed auth/crypto modules.
 """
 from __future__ import annotations
 
@@ -14,8 +15,29 @@ import re
 import sys
 
 REPO_ALLOWLIST = {"tenant_scoped_repo.mjs"}
+GATEWAY_RAW_DB_ALLOWLIST = {
+    "d1_sql_repo.mjs",
+    "organization_repo.mjs",
+    "core_domain_repo.mjs",
+    "task_workflow_repo.mjs",
+    "p1_identity_repo.mjs",
+    "p2_collab_repo.mjs",
+    "p3_ai_kb_core_repo.mjs",
+    "cf05_auth_service.mjs",
+    "cf06_quota_and_ai.mjs",
+    "cf06_integrations.mjs",
+    "cf06_hybrid_rag.mjs",
+    "platform_auth.mjs",
+    "control_plane_repo.mjs",
+    "router.mjs",
+}
+SECRET_COLUMN_ALLOWLIST = {
+    "cf05_auth_service.mjs",
+    "control_plane_repo.mjs",
+    "password_policy.mjs",
+    "byok_crypto.mjs",
+}
 RAW_PREPARE_RE = re.compile(r"\b(?:env\.DB|this\.db|db)\.prepare\s*\(")
-SELECT_FORBIDDEN_RE = re.compile(r"\bSELECT\b[^;\"']*\b(password_hash|encrypted_api_key)\b", re.IGNORECASE)
 LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 BLOCK_COMMENT_RE = re.compile(r"/\*[\s\S]*?\*/")
 
@@ -24,27 +46,28 @@ def _strip_comments(text: str) -> str:
     return LINE_COMMENT_RE.sub("", BLOCK_COMMENT_RE.sub("", text))
 
 
-def audit_workers_api(api_src_dir: pathlib.Path) -> dict:
+def audit_workers_api(api_src_dir: pathlib.Path, *, mode: str = "api") -> dict:
     errors: list[str] = []
     files_checked = 0
+    allowlist = REPO_ALLOWLIST if mode == "api" else GATEWAY_RAW_DB_ALLOWLIST
     for path in sorted(api_src_dir.rglob("*.mjs")):
         files_checked += 1
         raw_text = path.read_text(encoding="utf-8")
         text = _strip_comments(raw_text)
-        if path.name not in REPO_ALLOWLIST and RAW_PREPARE_RE.search(text):
+        if path.name not in allowlist and RAW_PREPARE_RE.search(text):
             errors.append(f"Raw DB prepare() outside allow-listed repository: {path}")
         if path.name == "tenant_scoped_repo.mjs":
             for m in re.finditer(r'\.prepare\(\s*([`"])([\s\S]*?)\1', text):
                 sql = m.group(2)
                 if "company_id" not in sql:
                     errors.append(f"Query missing company_id scoping in {path.name}: {sql[:80]}")
-        # Flag any SELECT projection leaking raw password_hash or encrypted_api_key
-        for m in re.finditer(r'"([^"]*\bSELECT\b[^"]*)"|`([^`]*\bSELECT\b[^`]*)`', text, re.IGNORECASE):
-            sql = m.group(1) or m.group(2)
-            # Strip safe boolean check LENGTH(encrypted_api_key) before checking raw column leakage
-            sanitized = re.sub(r"LENGTH\s*\(\s*encrypted_api_key\s*\)", "LEN_CHECK", sql, flags=re.IGNORECASE)
-            if re.search(r"\b(password_hash|encrypted_api_key)\b", sanitized, re.IGNORECASE):
-                errors.append(f"Forbidden secret column in SELECT projection ({path.name}): {sql[:80]}")
+        # Flag any SELECT projection leaking raw secrets outside allow-listed auth/crypto modules
+        if path.name not in SECRET_COLUMN_ALLOWLIST:
+            for m in re.finditer(r'"([^"]*\bSELECT\b[^"]*)"|`([^`]*\bSELECT\b[^`]*)`', text, re.IGNORECASE):
+                sql = m.group(1) or m.group(2)
+                sanitized = re.sub(r"LENGTH\s*\(\s*encrypted_api_key\s*\)", "LEN_CHECK", sql, flags=re.IGNORECASE)
+                if re.search(r"\b(password_hash|encrypted_api_key|secret_encrypted)\b", sanitized, re.IGNORECASE):
+                    errors.append(f"Forbidden secret column in SELECT projection ({path.name}): {sql[:80]}")
     return {
         "status": "PASS" if not errors else "FAIL",
         "files_checked": files_checked,
@@ -54,7 +77,17 @@ def audit_workers_api(api_src_dir: pathlib.Path) -> dict:
 
 
 if __name__ == "__main__":
-    root = pathlib.Path(__file__).resolve().parents[1] / "workers" / "api" / "src"
-    report = audit_workers_api(root)
+    root_dir = pathlib.Path(__file__).resolve().parents[1]
+    api_report = audit_workers_api(root_dir / "workers" / "api" / "src", mode="api")
+    gw_report = audit_workers_api(root_dir / "workers" / "r4-2-gateway" / "src", mode="gateway")
+    combined_errors = api_report["errors"] + gw_report["errors"]
+    report = {
+        "status": "PASS" if not combined_errors else "FAIL",
+        "files_checked": api_report["files_checked"] + gw_report["files_checked"],
+        "api_files_checked": api_report["files_checked"],
+        "gateway_files_checked": gw_report["files_checked"],
+        "error_count": len(combined_errors),
+        "errors": combined_errors,
+    }
     print(json.dumps(report, indent=2))
     sys.exit(0 if report["status"] == "PASS" else 1)
