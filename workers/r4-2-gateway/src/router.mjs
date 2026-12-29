@@ -50,6 +50,18 @@ export function createR42Gateway(deps = {}) {
 
       try {
         // ── P0 Public Health & Auth Policy Status ───────────────────────
+        if (path === "/api/health" && request.method === "GET") {
+          const timestamp = new Date().toISOString();
+          try {
+            if (env?.DB) {
+              await env.DB.prepare("SELECT 1 AS ok").first();
+              return jsonResponse({ status: "Healthy", timestamp }, 200, correlationId);
+            }
+            return jsonResponse({ status: "Degraded", timestamp }, 503, correlationId);
+          } catch {
+            return jsonResponse({ status: "Unhealthy", timestamp }, 503, correlationId);
+          }
+        }
         if (path === "/api/health/live" && request.method === "GET") {
           return jsonResponse({ status: "live", service: "tasktune-r4-2-gateway" }, 200, correlationId);
         }

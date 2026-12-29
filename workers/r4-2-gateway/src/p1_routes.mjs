@@ -64,6 +64,8 @@ import {
   getRolePermissions,
   upsertRolePermissions,
   listReportingLines,
+  getEmployeeReportingLines,
+  getMyDirectReports,
   createReportingLine,
   closeReportingLine,
   getDashboardSummary,
@@ -851,7 +853,14 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
     return jsonResponse(await upsertRolePermissions(repo, body, correlationId), 200, correlationId);
   }
 
-  // ── Reporting Lines (4/4) ─────────────────────────────────────────────
+  // ── Reporting Lines (exact .NET paths + legacy aliases preserved) ──────
+  if (path === "/api/reporting-lines/me/direct-reports" && request.method === "GET") {
+    return jsonResponse(await getMyDirectReports(repo), 200, correlationId);
+  }
+  const rlEmp = path.match(/^\/api\/reporting-lines\/employee\/(\d+)$/);
+  if (rlEmp && request.method === "GET") {
+    return jsonResponse(await getEmployeeReportingLines(repo, Number(rlEmp[1])), 200, correlationId);
+  }
   if (path === "/api/reporting-lines" && request.method === "GET") {
     return jsonResponse(await listReportingLines(repo, null), 200, correlationId);
   }

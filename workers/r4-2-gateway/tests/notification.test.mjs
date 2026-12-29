@@ -64,6 +64,12 @@ for (const kind of ["departments","positions"]) {
       assert.equal((await send("GET",kind+"/42")).status,404);
       assert.equal((await send("POST",kind,admin,{[name]:"Foreign",[parent]:42})).status,400);
       assert.equal((await send("POST",kind,admin,root)).status,409);
+    } else {
+      db.exec("INSERT INTO positions(company_id,id,position_title,created_at,updated_at) VALUES(2,42,'OtherPos','a','a')");
+      const posRes = await send("GET",kind+"/1");
+      assert.equal(posRes.status,200);
+      assert.equal((await posRes.json()).positionTitle,"Root");
+      assert.equal((await send("GET",kind+"/42")).status,404);
     }
     const child = await send("POST",kind,manager,{[name]:"Child",[parent]:1});
     assert.equal(child.status,201);

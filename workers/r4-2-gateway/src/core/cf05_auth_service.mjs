@@ -533,20 +533,53 @@ export async function handlePersistentAuthRoute({ request, env, path, correlatio
   }
   if (path === "/api/auth/sessions" && request.method === "DELETE") {
     const now = nowIso();
-    await db.batch([
-      db.prepare("UPDATE user_sessions SET revoked_at = ? WHERE company_id = ? AND user_id = ? AND revoked_at IS NULL").bind(now, tenant.companyId, tenant.userId),
-      db.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE company_id = ? AND user_id = ? AND revoked_at IS NULL").bind(now, tenant.companyId, tenant.userId),
-    ]);
-    return new Response(null, { status: 204, headers: { "x-correlation-id": correlationId } });
+    let currentFamilyId = null;
+    if (tenant.sessionId) {
+      const current = await db
+        .prepare("SELECT refresh_family_id FROM user_sessions WHERE company_id = ? AND user_id = ? AND id = ?")
+        .bind(tenant.companyId, tenant.userId, tenant.sessionId)
+        .first();
+      currentFamilyId = current?.refresh_family_id ?? null;
+    }
+    let revokedCount = 0;
+    if (currentFamilyId) {
+      const res = await db
+        .prepare("UPDATE user_sessions SET revoked_at = ? WHERE company_id = ? AND user_id = ? AND revoked_at IS NULL AND refresh_family_id <> ?")
+        .bind(now, tenant.companyId, tenant.userId, currentFamilyId)
+        .run();
+      revokedCount = Number(res?.meta?.changes || 0);
+      await db
+        .prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE company_id = ? AND user_id = ? AND revoked_at IS NULL AND family_id <> ?")
+        .bind(now, tenant.companyId, tenant.userId, currentFamilyId)
+        .run();
+    } else {
+      const res = await db
+        .prepare("UPDATE user_sessions SET revoked_at = ? WHERE company_id = ? AND user_id = ? AND revoked_at IS NULL")
+        .bind(now, tenant.companyId, tenant.userId)
+        .run();
+      revokedCount = Number(res?.meta?.changes || 0);
+      await db
+        .prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE company_id = ? AND user_id = ? AND revoked_at IS NULL")
+        .bind(now, tenant.companyId, tenant.userId)
+        .run();
+    }
+    return jsonResponse({ revokedCount, message: "Other active devices have been signed out." }, 200, correlationId);
   }
   const delSess = path.match(/^\/api\/auth\/sessions\/([a-f0-9-]+)$/i);
   if (delSess && request.method === "DELETE") {
     const now = nowIso();
-    const res = await db
-      .prepare("UPDATE user_sessions SET revoked_at = ? WHERE company_id = ? AND user_id = ? AND id = ? AND revoked_at IS NULL")
-      .bind(now, tenant.companyId, tenant.userId, delSess[1])
-      .run();
-    if (!res?.meta?.changes) throw new GatewayError(404, "NOT_FOUND", "Session not found.");
+    const target = await db
+      .prepare("SELECT refresh_family_id FROM user_sessions WHERE company_id = ? AND user_id = ? AND id = ?")
+      .bind(tenant.companyId, tenant.userId, delSess[1])
+      .first();
+    if (!target) throw new GatewayError(404, "NOT_FOUND", "Session not found.");
+    await db.batch([
+      db.prepare("UPDATE user_sessions SET revoked_at = ? WHERE company_id = ? AND user_id = ? AND refresh_family_id = ? AND revoked_at IS NULL").bind(now, tenant.companyId, tenant.userId, target.refresh_family_id),
+      db.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE company_id = ? AND user_id = ? AND family_id = ? AND revoked_at IS NULL").bind(now, tenant.companyId, tenant.userId, target.refresh_family_id),
+    ]);
+    if (sessionManager) {
+      await sessionManager.revoke(delSess[1]);
+    }
     return new Response(null, { status: 204, headers: { "x-correlation-id": correlationId } });
   }
 
@@ -628,13 +661,59 @@ export async function handlePersistentAuthRoute({ request, env, path, correlatio
     return jsonResponse({ enabled: true }, 200, correlationId);
   }
   if (path === "/api/auth/mfa/disable" && request.method === "POST") {
+    const body = await readBoundedJson(request);
+    const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
+    const codeInput = typeof body?.code === "string" ? body.code.trim() : (typeof body?.recoveryCode === "string" ? body.recoveryCode.trim() : "");
+    const userRow = await db
+      .prepare("SELECT password_hash, is_active FROM users WHERE company_id = ? AND id = ?")
+      .bind(tenant.companyId, tenant.userId)
+      .first();
+    if (!userRow || Number(userRow.is_active) !== 1) {
+      throw new GatewayError(401, "UNAUTHORIZED", "Account not found or inactive.");
+    }
+    const pwCheck = currentPassword ? await verifyPassword(currentPassword, userRow.password_hash) : { valid: false };
+    if (!pwCheck.valid) {
+      throw new GatewayError(400, "INVALID_PASSWORD", "Current password verification failed.");
+    }
+    const setting = await db
+      .prepare("SELECT secret_encrypted, is_enabled, recovery_codes_json, last_used_step FROM user_mfa_settings WHERE company_id = ? AND user_id = ?")
+      .bind(tenant.companyId, tenant.userId)
+      .first();
+    if (!setting || Number(setting.is_enabled) !== 1) {
+      return jsonResponse({ enabled: false }, 200, correlationId);
+    }
+    let validSecondFactor = false;
+    let matchedStep = null;
+    if (codeInput) {
+      const { keyring } = resolveMfaKeyring(env);
+      const secret = await decryptByokSecret(setting.secret_encrypted, {
+        companyId: tenant.companyId,
+        agentKey: `mfa:${tenant.userId}`,
+        provider: "totp",
+        keyring,
+      });
+      const totpCheck = await verifyTotpCode(secret, codeInput, { lastUsedStep: setting.last_used_step });
+      if (totpCheck.valid) {
+        validSecondFactor = true;
+        matchedStep = totpCheck.matchedStep;
+      } else {
+        const recHash = await sha256Hex(codeInput.toUpperCase());
+        const codes = JSON.parse(setting.recovery_codes_json || "[]");
+        if (codes.some((c) => c.hash === recHash && !c.used)) {
+          validSecondFactor = true;
+        }
+      }
+    }
+    if (!validSecondFactor) {
+      throw new GatewayError(400, "INVALID_MFA_CODE", "Provide a valid 6-digit authenticator code or recovery code to disable 2FA.");
+    }
     const ts = nowIso();
     await db.batch([
-      db.prepare("UPDATE user_mfa_settings SET is_enabled = 0, updated_at = ? WHERE company_id = ? AND user_id = ?").bind(ts, tenant.companyId, tenant.userId),
+      db.prepare("UPDATE user_mfa_settings SET is_enabled = 0, recovery_codes_json = '[]', last_used_step = COALESCE(?, last_used_step), updated_at = ? WHERE company_id = ? AND user_id = ?").bind(matchedStep, ts, tenant.companyId, tenant.userId),
       db.prepare("UPDATE users SET mfa_enabled = 0, updated_at = ? WHERE company_id = ? AND id = ?").bind(ts, tenant.companyId, tenant.userId),
       audit.prepareInsert({ companyId: tenant.companyId, actorUserId: tenant.userId, action: "MFA_DISABLED", entityType: "User", entityId: tenant.userId, correlationId }),
     ]);
-    return jsonResponse({ enabled: false }, 200, correlationId);
+    return jsonResponse({ enabled: false, message: "Two-factor authentication disabled." }, 200, correlationId);
   }
 
   return null;

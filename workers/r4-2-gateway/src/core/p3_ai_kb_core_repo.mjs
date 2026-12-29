@@ -419,6 +419,85 @@ export async function upsertRolePermissions(repo, body, correlationId = "") {
 
 // ── ReportingLinesController (4/4) ───────────────────────────────────────
 
+export async function getEmployeeReportingLines(repo, employeeUserId) {
+  const empId = Number(employeeUserId);
+  if (!Number.isSafeInteger(empId) || empId < 1 || empId > 2147483647) {
+    throw new GatewayError(404, "NOT_FOUND", "Employee not found.");
+  }
+  const employee = await repo.db
+    .prepare("SELECT id FROM users WHERE company_id = ? AND id = ?")
+    .bind(repo.companyId, empId)
+    .first();
+  if (!employee) {
+    throw new GatewayError(404, "NOT_FOUND", "Employee not found.");
+  }
+  const today = nowIso().slice(0, 10);
+  const { results } = await repo.db
+    .prepare(
+      `SELECT rl.id, rl.employee_user_id, rl.manager_user_id,
+              m.display_name AS manager_name, m.email AS manager_email,
+              rl.relationship_type, rl.is_primary, rl.effective_from, rl.effective_to
+       FROM employee_reporting_lines rl
+       JOIN users m ON m.company_id = rl.company_id AND m.id = rl.manager_user_id
+       WHERE rl.company_id = ?
+         AND rl.employee_user_id = ?
+         AND rl.effective_from <= ?
+         AND (rl.effective_to IS NULL OR rl.effective_to >= ?)
+       ORDER BY rl.is_primary DESC, rl.relationship_type ASC`,
+    )
+    .bind(repo.companyId, empId, today, today)
+    .all();
+  return {
+    employeeUserId: empId,
+    items: (results || []).map((r) => ({
+      reportingLineId: Number(r.id),
+      employeeUserId: Number(r.employee_user_id),
+      managerUserId: Number(r.manager_user_id),
+      managerName: r.manager_name,
+      managerEmail: r.manager_email,
+      relationshipType: r.relationship_type,
+      isPrimary: Number(r.is_primary) === 1,
+      effectiveFrom: r.effective_from,
+      effectiveTo: r.effective_to ?? null,
+    })),
+  };
+}
+
+export async function getMyDirectReports(repo) {
+  const today = nowIso().slice(0, 10);
+  const { results } = await repo.db
+    .prepare(
+      `SELECT e.id AS user_id, e.display_name AS full_name, e.email,
+              ua.department_id, d.department_name,
+              ua.position_id, p.position_title
+       FROM employee_reporting_lines rl
+       JOIN users e ON e.company_id = rl.company_id AND e.id = rl.employee_user_id
+       LEFT JOIN user_org_assignments ua ON ua.company_id = e.company_id AND ua.user_id = e.id
+       LEFT JOIN departments d ON d.company_id = ua.company_id AND d.id = ua.department_id
+       LEFT JOIN positions p ON p.company_id = ua.company_id AND p.id = ua.position_id
+       WHERE rl.company_id = ?
+         AND rl.manager_user_id = ?
+         AND rl.is_primary = 1
+         AND rl.relationship_type = 'line'
+         AND rl.effective_from <= ?
+         AND (rl.effective_to IS NULL OR rl.effective_to >= ?)
+         AND e.is_active = 1
+       ORDER BY e.display_name ASC`,
+    )
+    .bind(repo.companyId, repo.tenant.userId, today, today)
+    .all();
+  const items = (results || []).map((e) => ({
+    userId: Number(e.user_id),
+    fullName: e.full_name,
+    email: e.email,
+    departmentId: e.department_id !== null && e.department_id !== undefined ? Number(e.department_id) : null,
+    departmentName: e.department_name ?? null,
+    positionId: e.position_id !== null && e.position_id !== undefined ? Number(e.position_id) : null,
+    positionTitle: e.position_title ?? null,
+  }));
+  return { items, totalCount: items.length };
+}
+
 export async function listReportingLines(repo, employeeUserId = null) {
   const conds = ["rl.company_id = ?"];
   const binds = [repo.companyId];
