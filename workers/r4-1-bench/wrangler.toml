@@ -1,0 +1,6 @@
+# ISOLATED R4-1 BENCHMARK WORKER — CLOUDFLARE FREE ONLY ($0.00/mo)
+# No R2, no Vectorize, no D1 mutation, no Paid features, no custom domains.
+name = "tasktune-r4-1-bench"
+main = "src/index.mjs"
+compatibility_date = "2026-04-01"
+workers_dev = true

@@ -1,0 +1,7 @@
+﻿"path","change","category","bytes","sha256","note"
+"workers/r4-2-gateway/migrations/0010_core_domain_parity.sql","ADD","migration","2636","d8c27f7dacb5a1fb050f168b712659a3f1aadb9b1c43261c8b2f63d369f8bc2d","Additive employee_reporting_lines & task_dependency_ids tables + covering indexes"
+"workers/r4-2-gateway/src/core/core_domain_repo.mjs","ADD","source","11191","64c30b7fabe2dcf38ed13f2fbc192f60904955084ff84feb48a1a577a71ebc0c","getOrgChart, listTaskDependencies, addTaskDependency (BFS cycle + batch), deleteTaskDependency"
+"workers/r4-2-gateway/src/p1_routes.mjs","MODIFY","source","19867","2d2b6ffda29cffa1a967524d33a8ab12fb1c6118634d069acce43638b1f66d11","Wire /api/org-chart and /api/tasks/{taskId}/dependencies[/{dependencyId}]"
+"workers/r4-2-gateway/src/router.mjs","MODIFY","source","18260","462a9162c79577c4ade6e64d14378e2c5bf5cf2bf9cadec0cd0e384c2f1ef880","Add /api/org-chart to protectedPrefixes"
+"workers/r4-2-gateway/tests/cf03_core_domain.test.mjs","ADD","test","7330","12f4539ca6ec076ecb3b0c09811b8968483025605c3cf1ede00495da8f857c58","Tenant isolation, email masking, role guard, self-edge, cycle, duplicate, cascade delete"
+"scripts/tests/test_r4_migrations.py","MODIFY","test","6726","caf2430967c9c6c836e9e4e5cbf694693f2c1a7b49f6426b8deb521ed46b8f08","Explicitly separate frozen 0001-0009 hashes from approved additive CF-03 0010 hash + tests"

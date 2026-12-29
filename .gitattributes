@@ -10,3 +10,4 @@
 *.mp4 binary
 *.pdf binary
 *.zip binary
+tasktune-agents/agent1_chatbot/nodes.py text eol=crlf

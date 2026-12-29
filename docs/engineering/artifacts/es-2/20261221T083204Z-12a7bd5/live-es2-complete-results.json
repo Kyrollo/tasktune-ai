@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-21",
+  "account": {
+    "id": "776f0b633de4beac53f0148f457c14ec",
+    "plan": "Cloudflare Workers Free ($0.00/mo — no Paid plan, no billing, no R2, no custom domains)"
+  },
+  "resources_provisioned_for_es2": {
+    "d1_database": {
+      "name": "tasktune-es2-test",
+      "id": "56aa4dbe-48ec-4fc7-9868-b88de2a4419a",
+      "region": "WEUR"
+    },
+    "durable_object": {
+      "class_name": "TenantRateLimiterDO",
+      "storage": "SQLite-backed (Free plan)"
+    },
+    "js_probe_worker": {
+      "name": "tasktune-es2-api-probe",
+      "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev",
+      "version_id": "c51cff59-a261-4820-b430-053e42b4bf09",
+      "upload_kib": 31.27,
+      "gzip_kib": 8.50,
+      "startup_time_ms": 2
+    },
+    "python_probe_worker": {
+      "name": "tasktune-es2-python-agent-probe",
+      "url": "https://tasktune-es2-python-agent-probe.es2-feasibility.workers.dev",
+      "version_id": "ad77399d-6caa-42e2-afd5-af823740e4fc",
+      "vendored_modules": 1861,
+      "upload_kib": 25495.05,
+      "gzip_kib": 5920.23,
+      "startup_time_ms": 2918
+    }
+  },
+  "live_js_worker_tests": {
+    "health": { "status": "PASS", "hasD1": true, "hasDurableObject": true, "cpuTime_ms": 1 },
+    "byok_aes_gcm_v2": { "status": "PASS", "prefix": "enc:v2:es2:", "roundtrip_match": true, "cpuTime_ms": 2 },
+    "jwt_hs256_tenant_context": { "status": "PASS", "companyId": 42, "rejectedMissingTenant": true, "cpuTime_ms": 2 },
+    "d1_batch_rollback_isolation_seq": {
+      "status": "PASS",
+      "partial_failure_rolled_back": true,
+      "cross_tenant_read_blocked": true,
+      "sequence_value": 1001,
+      "cpuTime_ms": 7,
+      "wallTime_ms": 338
+    },
+    "sqlite_do_rate_limiter": {
+      "status": "PASS",
+      "sequence": ["allowed:true,rem:1", "allowed:true,rem:0", "allowed:false,rem:0"],
+      "cpuTime_ms_range": "0-1"
+    },
+    "password_cpu_telemetry_hash_plus_verify": {
+      "pbkdf2_sha256_100k": { "outcome": "ok", "cpuTime_ms": 39, "wallTime_ms": 39, "note": "Both hash + verify in one request (~19.5 ms each)" },
+      "bcrypt_cost_10_plus_upgrade": { "outcome": "ok", "cpuTime_ms": 241, "wallTime_ms": 244, "note": "Hash + verify + PBKDF2 upgrade in one request" },
+      "bcrypt_cost_11_plus_upgrade": { "outcome": "ok", "cpuTime_ms": 433, "wallTime_ms": 436, "note": "Hash + verify + PBKDF2 upgrade in one request" },
+      "caveat": "Cloudflare Free allowed individual soft bursts (outcome=ok) above 10 ms CPU, but sustained >10 ms CPU cannot be assumed guaranteed on Free. Password hashing was NOT weakened."
+    },
+    "external_llm_egress_tls_checks_no_inference": {
+      "groq": { "status": "PASS", "http": 404, "cpuTime_ms": "0-1" },
+      "openai": { "status": "PASS", "http": 401, "cpuTime_ms": "0-1" },
+      "anthropic": { "status": "PASS", "http": 405, "cpuTime_ms": "0-1" },
+      "gemini": { "status": "PASS", "http": 404, "cpuTime_ms": "0-1" },
+      "mistral": { "status": "PASS", "http": 401, "cpuTime_ms": "0-1" },
+      "openrouter": { "status": "PASS", "http": 200, "cpuTime_ms": "0-1" },
+      "together": { "status": "PASS", "http": 401, "cpuTime_ms": "0-1" },
+      "deepseek": { "status": "PASS", "http": 401, "cpuTime_ms": "0-1" },
+      "azure_openai": { "status": "PASS", "http": 530, "cpuTime_ms": "0-1" },
+      "ollama_localhost": { "status": "BLOCKED_AS_EXPECTED", "reason": "https_required_on_workers_edge" },
+      "custom_ssrf_169_254": { "status": "BLOCKED_AS_EXPECTED", "reason": "https_required_on_workers_edge" }
+    }
+  },
+  "live_python_worker_tests": {
+    "full_legacy_bundle_5265_modules": {
+      "status": "FAIL",
+      "error": "Cloudflare API code 10021: multipart: message too large (47456.62 KiB / 5265 modules)"
+    },
+    "slim_bundle_1861_modules": {
+      "status": "PASS",
+      "health": { "ok": true, "runtime": "cloudflare-python-workers" },
+      "imports_ok": ["fastapi", "pydantic", "httpx", "httpcore", "langchain_core", "langgraph", "pypdf"],
+      "intentionally_excluded_due_to_10021": ["langchain", "langchain_openai", "langchain_groq", "openai", "sqlalchemy"]
+    }
+  },
+  "overall_es2_verdict": "CONDITIONAL PASS"
+}

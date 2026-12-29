@@ -34,3 +34,7 @@
 | Error | Resolution |
 |-------|------------|
 | Synthetic rotation setup failed because legacy key ID was not present in the rotation ring | Included old key under `default`, reran focused test successfully |
+
+## 2026-12-29 Revision 4
+
+See the [R4 continuation](docs/engineering/enterprise-scalability-plan/revision-4/continuation/EXECUTION_LEDGER.md) for R4-6.5.11 verification and remaining work. Local execution only.

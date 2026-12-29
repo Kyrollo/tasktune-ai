@@ -10,7 +10,7 @@ import {
 export const API_BASE_URL =
   import.meta.env?.VITE_API_BASE_URL ||
   import.meta.env?.VITE_API_URL ||
-  'http://localhost:5000/api';
+  (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api');
 
 export const CSRF_HEADER_NAME = 'X-TaskTune-CSRF';
 
@@ -85,9 +85,20 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+function notifyServiceStatus(response) {
+  const code = response?.status === 501 ? response.data?.error : response?.headers?.['x-tasktune-quota-status'];
+  if (typeof code === 'string' && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('tasktune:service-notice', { detail: code }));
+  }
+}
+
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    notifyServiceStatus(response);
+    return response;
+  },
   async (error) => {
+    notifyServiceStatus(error.response);
     const originalRequest = error.config || {};
     const status = error.response?.status;
 

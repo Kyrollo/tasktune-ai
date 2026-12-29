@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from langgraph.graph import END, StateGraph
+from tasktune_shared.pure_state_runner import END as PURE_END, PureAsyncStateRunner
 
 from .nodes import (
     analyze_progress,
@@ -16,31 +16,35 @@ from .nodes import (
 from .state import ProgressTrackingState, ProgressTrackingInput
 
 
-def build_progress_tracking_graph() -> StateGraph:
-    """Construct and compile the Progress Tracking state graph.
+def build_progress_tracking_pure_runner() -> PureAsyncStateRunner:
+    """Build Progress Tracking workflow on PureAsyncStateRunner (zero langgraph; Cloudflare-safe)."""
+    return (
+        PureAsyncStateRunner()
+        .add_node("analyze_progress", analyze_progress)
+        .add_node("predict_completion", predict_completion)
+        .add_node("assess_risk", assess_risk)
+        .add_node("generate_recommendations", generate_recommendations)
+        .add_node("compile_output", compile_output)
+        .set_entry_point("analyze_progress")
+        .add_edge("analyze_progress", "predict_completion")
+        .add_edge("predict_completion", "assess_risk")
+        .add_edge("assess_risk", "generate_recommendations")
+        .add_edge("generate_recommendations", "compile_output")
+        .add_edge("compile_output", PURE_END)
+    )
 
-    Graph topology::
 
-        START
-          │
-          ▼
-        analyze_progress
-          │
-          ▼
-        predict_completion
-          │
-          ▼
-        assess_risk
-          │
-          ▼
-        generate_recommendations
-          │
-          ▼
-        compile_output
-          │
-          ▼
-         END
-    """
+async def arun_progress_tracking_pure(input_data: dict[str, Any]) -> dict[str, Any]:
+    """Async entrypoint using PureAsyncStateRunner (eliminates Cloudflare Worker 1101)."""
+    runner = build_progress_tracking_pure_runner()
+    result = await runner.ainvoke({"input": input_data, "messages": []})
+    return result["final_output"]
+
+
+def build_progress_tracking_graph():
+    """Construct and compile the Progress Tracking LangGraph (CPython backward-compat)."""
+    from langgraph.graph import END, StateGraph
+
     builder = StateGraph(ProgressTrackingState)
 
     builder.add_node("analyze_progress", analyze_progress)
@@ -76,4 +80,11 @@ def run_progress_tracking(input_data: dict[str, Any]) -> dict[str, Any]:
     """
     graph = build_progress_tracking_graph()
     result = graph.invoke({"input": input_data, "messages": []})
+    return result["final_output"]
+
+
+async def arun_progress_tracking(input_data: dict[str, Any]) -> dict[str, Any]:
+    """Async LangGraph entrypoint for Cloudflare Python Workers (avoids executor threads)."""
+    graph = build_progress_tracking_graph()
+    result = await graph.ainvoke({"input": input_data, "messages": []})
     return result["final_output"]

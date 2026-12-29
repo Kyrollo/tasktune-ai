@@ -1,0 +1,186 @@
+﻿{
+    "GET /diag/langgraph":  {
+                                "detail":  "error code: 1101\n",
+                                "status":  "FAIL",
+                                "error":  "The remote server returned an error: (500) Internal Server Error."
+                            },
+    "GET /diag/combined":  {
+                               "status":  "PASS",
+                               "data":  {
+                                            "ok":  true,
+                                            "providers_ok":  true,
+                                            "pypdf_ok":  true,
+                                            "agents_ok":  true
+                                        },
+                               "ms":  78
+                           },
+    "POST /diag/minimal":  {
+                               "status":  "PASS",
+                               "data":  {
+                                            "ok":  true,
+                                            "method":  "POST",
+                                            "step":  "minimal_asgi"
+                                        },
+                               "ms":  83
+                           },
+    "GET /diag/minimal":  {
+                              "status":  "PASS",
+                              "data":  {
+                                           "ok":  true,
+                                           "method":  "GET",
+                                           "step":  "minimal_asgi"
+                                       },
+                              "ms":  712
+                          },
+    "GET /diag/pure-agents":  {
+                                  "status":  "PASS",
+                                  "data":  {
+                                               "ok":  true,
+                                               "agents":  {
+                                                              "agent1_chatbot":  {
+                                                                                     "agent":  "agent1_chatbot",
+                                                                                     "prompt":  "Ù\u0085Ø±Ø­Ø¨Ø§ Hello",
+                                                                                     "reply":  "chat:Ù\u0085Ø±Ø­Ø¨Ø§ Hello"
+                                                                                 },
+                                                              "agent2_task_guidance":  {
+                                                                                           "agent":  "agent2_task_guidance",
+                                                                                           "title":  "Build API",
+                                                                                           "complexity":  "detailed",
+                                                                                           "route":  "detailed_guidance",
+                                                                                           "steps":  [
+                                                                                                         "Analyze Build API",
+                                                                                                         "Implement",
+                                                                                                         "Verify"
+                                                                                                     ]
+                                                                                       },
+                                                              "agent3_progress_tracking":  {
+                                                                                               "agent":  "agent3_progress_tracking",
+                                                                                               "done":  3,
+                                                                                               "total":  4,
+                                                                                               "percent":  75.0,
+                                                                                               "status":  "on_track"
+                                                                                           },
+                                                              "agent4_Report_Agent":  {
+                                                                                          "agent":  "agent4_Report_Agent",
+                                                                                          "tasks":  [
+                                                                                                        "T1",
+                                                                                                        "T2"
+                                                                                                    ],
+                                                                                          "summary":  "Report for 2 tasks"
+                                                                                      },
+                                                              "agent5_email":  {
+                                                                                   "agent":  "agent5_email",
+                                                                                   "subject":  "ØªØ­Ø¯ÙØ« Ø§ÙÙ\u0085Ø´Ø±ÙØ¹",
+                                                                                   "draft":  "Draft:ØªØ­Ø¯ÙØ« Ø§ÙÙ\u0085Ø´Ø±ÙØ¹"
+                                                                               }
+                                                          }
+                                           },
+                                  "ms":  75
+                              },
+    "GET /diag/pypdf":  {
+                            "status":  "PASS",
+                            "data":  {
+                                         "ok":  true,
+                                         "pages":  1,
+                                         "text":  "TaskTune ES2 Live PDF Test"
+                                     },
+                            "ms":  775
+                        },
+    "GET /diag/providers":  {
+                                "status":  "PASS",
+                                "data":  {
+                                             "ok":  true,
+                                             "sse_ar_delta":  "Ù\u0085Ø±Ø­Ø¨Ø§",
+                                             "redacted":  "Error [REDACTED] [REDACTED]",
+                                             "anthropic_cost_usd":  0.00105,
+                                             "providers":  {
+                                                               "groq":  {
+                                                                            "ok":  true,
+                                                                            "https":  true,
+                                                                            "auth_keys":  [
+                                                                                              "authorization",
+                                                                                              "content-type"
+                                                                                          ]
+                                                                        },
+                                                               "openai":  {
+                                                                              "ok":  true,
+                                                                              "https":  true,
+                                                                              "auth_keys":  [
+                                                                                                "authorization",
+                                                                                                "content-type"
+                                                                                            ]
+                                                                          },
+                                                               "anthropic":  {
+                                                                                 "ok":  true,
+                                                                                 "https":  true,
+                                                                                 "auth_keys":  [
+                                                                                                   "anthropic-version",
+                                                                                                   "content-type",
+                                                                                                   "x-api-key"
+                                                                                               ]
+                                                                             },
+                                                               "gemini":  {
+                                                                              "ok":  true,
+                                                                              "https":  true,
+                                                                              "auth_keys":  [
+                                                                                                "content-type",
+                                                                                                "x-goog-api-key"
+                                                                                            ]
+                                                                          },
+                                                               "mistral":  {
+                                                                               "ok":  true,
+                                                                               "https":  true,
+                                                                               "auth_keys":  [
+                                                                                                 "authorization",
+                                                                                                 "content-type"
+                                                                                             ]
+                                                                           },
+                                                               "openrouter":  {
+                                                                                  "ok":  true,
+                                                                                  "https":  true,
+                                                                                  "auth_keys":  [
+                                                                                                    "authorization",
+                                                                                                    "content-type"
+                                                                                                ]
+                                                                              },
+                                                               "together":  {
+                                                                                "ok":  true,
+                                                                                "https":  true,
+                                                                                "auth_keys":  [
+                                                                                                  "authorization",
+                                                                                                  "content-type"
+                                                                                              ]
+                                                                            },
+                                                               "deepseek":  {
+                                                                                "ok":  true,
+                                                                                "https":  true,
+                                                                                "auth_keys":  [
+                                                                                                  "authorization",
+                                                                                                  "content-type"
+                                                                                              ]
+                                                                            },
+                                                               "azure_openai":  {
+                                                                                    "ok":  true,
+                                                                                    "https":  true,
+                                                                                    "auth_keys":  [
+                                                                                                      "api-key",
+                                                                                                      "content-type"
+                                                                                                  ]
+                                                                                },
+                                                               "ollama":  {
+                                                                              "ok":  false,
+                                                                              "blocked_reason":  "Blocked non-HTTPS URL on Cloudflare Workers edge: \u0027http\u0027"
+                                                                          },
+                                                               "custom":  {
+                                                                              "ok":  true,
+                                                                              "https":  true,
+                                                                              "auth_keys":  [
+                                                                                                "authorization",
+                                                                                                "content-type"
+                                                                                            ]
+                                                                          }
+                                                           }
+                                         },
+                                "ms":  88
+                            }
+}

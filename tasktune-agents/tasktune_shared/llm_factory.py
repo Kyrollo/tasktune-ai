@@ -10,7 +10,13 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
-from tasktune_shared.provider_egress import build_safe_httpx_client, get_shared_safe_httpx_client
+from tasktune_shared.provider_egress import (
+    build_safe_httpx_client,
+    build_workers_safe_async_httpx_client,
+    get_shared_safe_httpx_client,
+    is_workers_runtime,
+    validate_workers_egress_url,
+)
 
 
 class AgentConfigurationError(RuntimeError):
@@ -55,15 +61,11 @@ class AnthropicMessagesChatModel(BaseChatModel):
     def _llm_type(self) -> str:
         return "anthropic-messages"
 
-    def _generate(
+    def _build_anthropic_request(
         self,
         messages: list[BaseMessage],
         stop: list[str] | None = None,
-        run_manager: CallbackManagerForLLMRun | None = None,
-        **kwargs: Any,
-    ) -> ChatResult:
-        import httpx
-
+    ) -> tuple[str, dict[str, str], dict[str, Any]]:
         system_parts: list[str] = []
         formatted_messages: list[dict[str, str]] = []
         for msg in messages:
@@ -90,20 +92,14 @@ class AnthropicMessagesChatModel(BaseChatModel):
             payload["system"] = "\n\n".join(system_parts)
         if stop:
             payload["stop_sequences"] = stop
+        headers = {
+            "x-api-key": self.api_key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        }
+        return endpoint, headers, payload
 
-        with build_safe_httpx_client() as client:
-            resp = client.post(
-                endpoint,
-                headers={
-                    "x-api-key": self.api_key,
-                    "anthropic-version": "2023-06-01",
-                    "content-type": "application/json",
-                },
-                json=payload,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-
+    def _parse_anthropic_response(self, data: Mapping[str, Any]) -> ChatResult:
         blocks = data.get("content") or []
         text_chunks = [b.get("text", "") for b in blocks if isinstance(b, Mapping) and b.get("type") == "text"]
         content = "\n".join(chunk for chunk in text_chunks if chunk).strip()
@@ -127,6 +123,39 @@ class AnthropicMessagesChatModel(BaseChatModel):
             response_metadata={"provider": "anthropic", "model": self.model},
         )
         return ChatResult(generations=[ChatGeneration(message=ai_msg)])
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        endpoint, headers, payload = self._build_anthropic_request(messages, stop)
+        with build_safe_httpx_client() as client:
+            resp = client.post(endpoint, headers=headers, json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+        return self._parse_anthropic_response(data)
+
+    async def _agenerate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: Any = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        endpoint, headers, payload = self._build_anthropic_request(messages, stop)
+        if is_workers_runtime():
+            validate_workers_egress_url(endpoint)
+            client = build_workers_safe_async_httpx_client()
+        else:
+            client = build_safe_httpx_client(asynchronous=True)
+        async with client:
+            resp = await client.post(endpoint, headers=headers, json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+        return self._parse_anthropic_response(data)
 
 
 def _as_dict(agent_config: Any) -> Mapping[str, Any]:
@@ -183,10 +212,13 @@ def build_chat_llm(
         resolved_ant_key = str(api_key or os.getenv("ANTHROPIC_API_KEY") or "").strip()
         if not resolved_ant_key:
             raise AgentConfigurationError("No Anthropic API key is configured for this agent.")
+        ant_base_url = provider_base_url or "https://api.anthropic.com/v1"
+        if is_workers_runtime():
+            validate_workers_egress_url(ant_base_url)
         return AnthropicMessagesChatModel(
             model=model,
             api_key=resolved_ant_key,
-            base_url=provider_base_url or "https://api.anthropic.com/v1",
+            base_url=ant_base_url,
             temperature=float(temperature),
             max_tokens=int(max_tokens or 1200),
         )
@@ -234,10 +266,15 @@ def build_chat_llm(
     if provider == "azure_openai":
         kwargs["default_headers"] = {"api-key": resolved_key}
 
-    # The endpoint can be tenant-configured. Pin DNS answers at socket connect
-    # time so a hostname rebinding cannot redirect the provider key/prompt to an
-    # internal service. The async client is also used by LangChain async paths.
-    kwargs["http_client"] = get_shared_safe_httpx_client()
-    kwargs["http_async_client"] = get_shared_safe_httpx_client(asynchronous=True)
+    # The endpoint can be tenant-configured. On CPython, pin DNS answers at socket
+    # connect time to prevent rebinding. On Cloudflare Python Workers (Pyodide),
+    # threads and raw TCP socket backends are unavailable, so use the thread-free
+    # URL/IP SSRF guard and cookie-free async transport.
+    if is_workers_runtime():
+        validate_workers_egress_url(base_url or "https://api.openai.com/v1")
+        kwargs["http_async_client"] = build_workers_safe_async_httpx_client()
+    else:
+        kwargs["http_client"] = get_shared_safe_httpx_client()
+        kwargs["http_async_client"] = get_shared_safe_httpx_client(asynchronous=True)
 
     return ChatOpenAI(**kwargs)

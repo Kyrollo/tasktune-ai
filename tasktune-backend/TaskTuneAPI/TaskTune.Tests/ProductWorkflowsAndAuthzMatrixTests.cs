@@ -185,7 +185,8 @@ public sealed class ProductWorkflowsAndAuthzMatrixTests
         Assert.IsType<OkObjectResult>(await leave.UpdateLeaveType(leaveTypeId,
             new SaveLeaveTypeRequest("ANNUAL", "Annual PTO", "Paid PTO", true, false, true, 22m, 10m, true)));
 
-        var year = DateTime.UtcNow.Year;
+        var futureMon = LeaveTestDates.FutureMonday(DateOnly.FromDateTime(DateTime.UtcNow));
+        var year = futureMon.Year;
         Assert.IsType<OkObjectResult>(await leave.SetBalance(empA.UserId, leaveTypeId, year, new SetLeaveBalanceRequest(20m, 2m)));
         Assert.IsType<OkObjectResult>(await leave.GetEmployeeBalances(empA.UserId, year));
         Assert.IsType<CreatedAtActionResult>(await leave.CreateHoliday(new CreateCompanyHolidayRequest("New Year", new DateOnly(year, 1, 1), true)));
@@ -196,8 +197,6 @@ public sealed class ProductWorkflowsAndAuthzMatrixTests
         // Employee submits leave request, HR approves
         leave.ControllerContext = BuildUserContext(cA, empA.UserId, "Employee");
         Assert.IsType<OkObjectResult>(await leave.GetMyBalances(year));
-        var futureMon = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(7));
-        while (futureMon.DayOfWeek != DayOfWeek.Monday) futureMon = futureMon.AddDays(1);
         var reqRes = Assert.IsType<CreatedAtActionResult>(await leave.CreateRequest(
             new CreateLeaveRequest(leaveTypeId, futureMon, futureMon.AddDays(1), "Family trip")));
         var reqId = ReadIntProp(reqRes.Value!, "LeaveRequestId");

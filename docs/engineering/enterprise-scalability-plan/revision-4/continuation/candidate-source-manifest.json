@@ -1,0 +1,2369 @@
+{
+  "algorithm": "sha256(sorted(path UTF-8 + NUL + raw file SHA-256 digest))",
+  "source_snapshot_sha256": "7d31a318382a852cecc89f8d9eff28df5fcb4cd44f85a642f048b55adc3ee1b9",
+  "source_file_count": 589,
+  "excluded_prefixes": [
+    "docs/",
+    ".git/",
+    "node_modules/",
+    ".venv-remediation/"
+  ],
+  "files": [
+    {
+      "path": ".gitattributes",
+      "sha256": "9d72de2284d2de957f42b103028bd3bc1ade4d9f3cd7a6590497d87ac0dbb31d"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature.yml",
+      "sha256": "d7318727d9a7a97678e2ea394e97470ef67de24ba2332e9bae872d67002859b2"
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "sha256": "d468ebf2245bd3e4512717d08dcd1a6610518b2db6b59a093609a91561e73a0d"
+    },
+    {
+      "path": ".github/pull_request_template.md",
+      "sha256": "f1e6beb1847df14453f6add0c64f553392686e913f9423387eef30ede8b764c1"
+    },
+    {
+      "path": ".github/workflows/dependency-scan.yml",
+      "sha256": "50f02fa74266733996d36192d40309cef422d56c5748879447aeaea50354fae2"
+    },
+    {
+      "path": ".github/workflows/e2e.yml",
+      "sha256": "9ca3497b435b9e5aa71be0a9da050da2c65cbdd727b43fccacb749889f131d43"
+    },
+    {
+      "path": ".github/workflows/license-policy.yml",
+      "sha256": "e64e1db42dcfff2e910987040850a69385b41ad761aa8d23b849408539feafc0"
+    },
+    {
+      "path": ".github/workflows/quality.yml",
+      "sha256": "81ee40722bd767696ca9e96ac6ab83cfb08931b2c8d2bc5950549e0f55554949"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "14e932dcd7e7ad22d41f17f2f682ffbd6bf2b7811c083f888597e4d3875e8143"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "44b57cfae791bb5351436baec3ce7ee19af3f9fb8219fdee7aa11cfb1af23444"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "31785d5e71484429e69edad30a0ac36208241d1dba37a9effd360de338d20552"
+    },
+    {
+      "path": "README.md",
+      "sha256": "e087d95f55dd38b2e88a14241f9e43cdd0becaf9f96ab36c60fdb3349845bca5"
+    },
+    {
+      "path": "SETUP_GUIDE.md",
+      "sha256": "b2bb3f4500505c21b89c970c1b48ad264340f7eead12b3090fdd916d054fbf74"
+    },
+    {
+      "path": "deploy/Caddyfile",
+      "sha256": "22ae252a2024a72f30eaa6f8555a497187748dd89f020b6a69970daea112a349"
+    },
+    {
+      "path": "deploy/Dockerfile.caddy",
+      "sha256": "526ad2033225ec4a8fb1f724dbd3819ebecd53d43777a39e5b1b75df82586784"
+    },
+    {
+      "path": "deploy/cloudflare-security-rules.json",
+      "sha256": "bf37635fa135c4b81d1c5240eb1c2b04e7cd11e177b609d6843c741d78bd8796"
+    },
+    {
+      "path": "deploy/cloudflared/SETUP_RUNBOOK.md",
+      "sha256": "77b5c3b75534ffcc743668c2804d654c020a1d3a3cd625aa46e7df991b460db9"
+    },
+    {
+      "path": "deploy/cloudflared/config.yml.template",
+      "sha256": "04346e018f9a2b1ca7fd8f86019e430e8735382daf237c0bcbf48dd9efc36b4d"
+    },
+    {
+      "path": "deploy/dotnet-gateway/Program.cs",
+      "sha256": "652a3b028233dd3cfd653d42229dc5f888a14519aac50a68d85d8fc2407d5aa2"
+    },
+    {
+      "path": "deploy/dotnet-gateway/TaskTune.AgentGateway.csproj",
+      "sha256": "7d23d42d600042397b7c5f2c049070fd60e7da88644323cc065ecbfaf3cd92f2"
+    },
+    {
+      "path": "deploy/monitoring/alerts.yml",
+      "sha256": "a69a47946e2bafe2790c901bd2c2b72ee1d39bd599d6b7e0b03ed08a36e161a3"
+    },
+    {
+      "path": "docker-compose.prod.yml",
+      "sha256": "036711bea1884ca665ec0e9331febe064ac6309fcbd3c33076fbc77a3287bab6"
+    },
+    {
+      "path": "docker-compose.test.yml",
+      "sha256": "1c3db0462990e87b58a5d18c3a1c17d05335bd619cfc05b434178a6eb3fe1ad5"
+    },
+    {
+      "path": "findings.md",
+      "sha256": "bc52d634c303a3d7d7a5a3ca8d2ce729c6f2a782f72b3558c50becee39bd83c8"
+    },
+    {
+      "path": "global.json",
+      "sha256": "3cb12634aaeb5ae4aed5367e52ff1db9ed6ccf8eeff4bcd90710f46e634070da"
+    },
+    {
+      "path": "load/k6-ramp-5000.js",
+      "sha256": "f1f9b771d094db6bff311c6d737ce887c72e3904fdedd33d47ca85acbeda44b9"
+    },
+    {
+      "path": "progress.md",
+      "sha256": "579f6317f5bde433ffc07919fb13eb9e65adfa5c18dff642e0694531b60228e3"
+    },
+    {
+      "path": "pytest.ini",
+      "sha256": "bda7a909340b6a797bc194a64092d27dfda893f358597e668567d0e903e23f6e"
+    },
+    {
+      "path": "run.bat",
+      "sha256": "7e87ee858b99a77d5b425230152fd4e187e6b5db9abd4bc3d3295568dfc47bc6"
+    },
+    {
+      "path": "scripts/backup-and-restore-drill.ps1",
+      "sha256": "8f30a14c8fdf5031c86ced9f6caa46ebaa62dd210b6e7fa118d773940bd8bbc0"
+    },
+    {
+      "path": "scripts/build-route-authorization-coverage.py",
+      "sha256": "22f4d276ea12eb51a46b7127833ccd5e010235bae3de1dd7a30aa6aaae14f6d5"
+    },
+    {
+      "path": "scripts/build_cloudflare_migration_inventory.py",
+      "sha256": "befcaa79b14cb3c8702137fc4681bfe02c739bed143784a28e8ac025176f7f6d"
+    },
+    {
+      "path": "scripts/check-licenses.py",
+      "sha256": "e1008ad96b60b095265075758d2c3322dc671f9253f1e01f5bfad9181886019a"
+    },
+    {
+      "path": "scripts/check-python-vulns.py",
+      "sha256": "fee87f76a3b4ab0365780922788972b333a7eff12402614ef1cbbc6603f3d8bc"
+    },
+    {
+      "path": "scripts/generate-sboms.py",
+      "sha256": "9b614bb999a9df53730e08caed8086bceff36bffc23ee17a5d9b2396b0213043"
+    },
+    {
+      "path": "scripts/license-policy.json",
+      "sha256": "ca700b7014ba899b7aa77e5190ba249f6664154ae9d1d0a2d8b6560556f6279b"
+    },
+    {
+      "path": "scripts/r4_route_inventory.py",
+      "sha256": "0189b8d90a23328ee75c17597d44d78b9c8768329d7958ac8b46f27333e72bd4"
+    },
+    {
+      "path": "scripts/run-isolated-e2e.ps1",
+      "sha256": "82910d95aac9c5dca0fdde94957eb0c18603afd3e631fc96ac68d8f65abef482"
+    },
+    {
+      "path": "scripts/tests/test_check_licenses.py",
+      "sha256": "0c70c2e3501cf31963e4dc38d782ff8feb91d56c5140b30579720e73d8ca87fe"
+    },
+    {
+      "path": "scripts/tests/test_check_python_vulns.py",
+      "sha256": "14fb1e0a507056a13fe29f0fba3e4eab548396a85f5010e5ace0a792f282c3ce"
+    },
+    {
+      "path": "scripts/tests/test_cloudflare_migration_inventory.py",
+      "sha256": "226c405cdd39fc6f7e4eb5e8d385446794b2c0fd3fddccf16d66d485ec18beaa"
+    },
+    {
+      "path": "scripts/tests/test_compose_topology.py",
+      "sha256": "591805abfc0f12bdfde014c53e9f62fd649fd51434caaa12370f8dcb880059a0"
+    },
+    {
+      "path": "scripts/tests/test_d1_tenant_isolation.py",
+      "sha256": "dad92fdd7388e63065451821f402b8e68c505c79a3450180e2eb959801dd991a"
+    },
+    {
+      "path": "scripts/tests/test_es_governance.py",
+      "sha256": "3210bbcce9ad01e02913b55ceec640ffc8989dd2747900ef41319f7b0491e986"
+    },
+    {
+      "path": "scripts/tests/test_infra_security.py",
+      "sha256": "35aa3ea18053478362941fe13ef16d879c89a66b7917bc0b177448cab6a70ef1"
+    },
+    {
+      "path": "scripts/tests/test_r4_migrations.py",
+      "sha256": "2b446964e9d72cac251e1aee36093aaf610fc153fdac3021526c74912491cae8"
+    },
+    {
+      "path": "scripts/validate-compose.py",
+      "sha256": "87635fc3e7c7cd922b19fbbd1d60a91c000a2d4eff974dd58158504eec04ad73"
+    },
+    {
+      "path": "scripts/verify_d1_tenant_isolation.py",
+      "sha256": "6b53d0bc86d367ffa53e16778db4e890bc7a399046f77e5ebee1d24dd4d51c73"
+    },
+    {
+      "path": "scripts/verify_es_governance.py",
+      "sha256": "c5c8b1666ba358ab09f9f5f94a3ef929f099437c1a9bb2d5b71b93864a16628e"
+    },
+    {
+      "path": "scripts/verify_r4_local.cjs",
+      "sha256": "cfc0701643d82455c22d1daad6ddbda9f6f4aef65f4a6d94fe295e4195c1fc60"
+    },
+    {
+      "path": "scripts/verify_r4_wave2.py",
+      "sha256": "6c4a713f810408dd23f116817c55a852b3bcc4b1a4547bd32454bbb24e1d332c"
+    },
+    {
+      "path": "scripts/vulnerability-waivers.json",
+      "sha256": "7c80369f91821f9f984fbdcc10003687f782dcccbdbc5aa93d53aa293861c7ef"
+    },
+    {
+      "path": "task_plan.md",
+      "sha256": "4bae7c76b12d04ccd2960782daa3fa81986a00b9654d72aff5cdf9494bca14df"
+    },
+    {
+      "path": "tasktune-agents/.dockerignore",
+      "sha256": "18e1c4a8edfa6ae2297917c0bb15578b1697dbb8b02d5303e2d73949a60cbc0a"
+    },
+    {
+      "path": "tasktune-agents/.env.example",
+      "sha256": "18c1500a1fa2e107435859993ba721598c294944ddc3bb937a9cc8c42c2cafd4"
+    },
+    {
+      "path": "tasktune-agents/.gitignore",
+      "sha256": "b7bdfdfe350d829ae1f67e98264d6db5cff37096b3c131dfe5cbb7074159cb91"
+    },
+    {
+      "path": "tasktune-agents/Dockerfile",
+      "sha256": "99f7822d34e2f6c6590e0d9519e24e1bfb9d6d59163c0d651a2dd33c3a6180fb"
+    },
+    {
+      "path": "tasktune-agents/agent1_chatbot/__init__.py",
+      "sha256": "881b57e48bebc5f9aa44e4ce712c408c8e2bab13ed2ff85762b23e0cb3267923"
+    },
+    {
+      "path": "tasktune-agents/agent1_chatbot/__main__.py",
+      "sha256": "047abb7b57b51f102dac1141725907bcf17781028b999fa4b8f42950d2be3733"
+    },
+    {
+      "path": "tasktune-agents/agent1_chatbot/graph.py",
+      "sha256": "0dd22deab0a9795925d96ea2e7c154271f477f7c1f1d5fe8f9bd3f3ea5ae7ffd"
+    },
+    {
+      "path": "tasktune-agents/agent1_chatbot/models.py",
+      "sha256": "649aa10f6582ac99f0b6265707dddaf69df45b6571992e806e57399ecbe70088"
+    },
+    {
+      "path": "tasktune-agents/agent1_chatbot/nodes.py",
+      "sha256": "35b82d5876c4b466cf7e617b11849fd05b456cf67061ff304db38eac63db85ed"
+    },
+    {
+      "path": "tasktune-agents/agent1_chatbot/server.py",
+      "sha256": "462696c9ea82b30cb9c776c288d1efbefac5b9357f0d725e5c84446a1d2a2d06"
+    },
+    {
+      "path": "tasktune-agents/agent1_chatbot/state.py",
+      "sha256": "a9ea5d3fa9a147e00af9ef06373fb0b862d9073d402b8f6b98a3585ac5b081b0"
+    },
+    {
+      "path": "tasktune-agents/agent2_task_guidance/__init__.py",
+      "sha256": "af7ed59b0b238f0a99681bb2b54e79027276bd1e55380a0ab046329d1019def3"
+    },
+    {
+      "path": "tasktune-agents/agent2_task_guidance/__main__.py",
+      "sha256": "0160c583e746ef655b62f2080e5a8756146ea87b22a64153b6453cf4bd6440ef"
+    },
+    {
+      "path": "tasktune-agents/agent2_task_guidance/demo.py",
+      "sha256": "cedb28147b687e27d3bbbc467b26287c2fcd5ed8c196c4090fe3fd87a683d492"
+    },
+    {
+      "path": "tasktune-agents/agent2_task_guidance/graph.py",
+      "sha256": "e2bc5b4a679ca13b35307a264a587024851f7ffc064d38b55630d18c117c2e67"
+    },
+    {
+      "path": "tasktune-agents/agent2_task_guidance/models.py",
+      "sha256": "8fa77a873723b339a58f534122cb44de041d13fae38419a7699c98a5e8616896"
+    },
+    {
+      "path": "tasktune-agents/agent2_task_guidance/nodes.py",
+      "sha256": "c3ad1f7f6c62201e9bf2b2e6d6ad9cd82c0b3641494280a4c4646c36b7ed1651"
+    },
+    {
+      "path": "tasktune-agents/agent2_task_guidance/prompts.py",
+      "sha256": "4a314b7ea5cd8787a88347efcff8e05874e69ee07d56c5a7fa2e9c1cb24939a3"
+    },
+    {
+      "path": "tasktune-agents/agent2_task_guidance/server.py",
+      "sha256": "a979082970ee246ef919ef36930d978a72f0b988d56808d9cd533a81c7a7c7fe"
+    },
+    {
+      "path": "tasktune-agents/agent2_task_guidance/state.py",
+      "sha256": "a6b92228b8a246b9ce6b8208a0374b58b3ebcb12a3bad92949adb64fa7e0bbff"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/.env.example",
+      "sha256": "bc70157bb93ddac6922b0fcf3b580ef44ed673edb9d5b6e1e6e88ee91cae878d"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/.gitignore",
+      "sha256": "156912154bd2b695bfba8f47b8540e07e0c1bcb1ec824d947ba2c12397cf6b19"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/README.md",
+      "sha256": "333cb732d332659967959d5630bede65884039d754c8afcb82fb1bc51ddb88d8"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/__init__.py",
+      "sha256": "bb143e91229c8ae5707e3c3a13cbfadc2e97d82345d4da7765435ac0e3240c55"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/__main__.py",
+      "sha256": "5437345ba964dde3ee9adb98a297c9b8547e196223c07e045f272129fdb564a3"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/demo.py",
+      "sha256": "f158241b63227074372cf3c71c393cb4f42a07589d18b5d4e962b0930a121047"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/graph.py",
+      "sha256": "7aaf9251cb22641cf58338d2a0cd18ea064f08f9665d48d2d3597a8226f529b5"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/models.py",
+      "sha256": "f72fecbe2e0f76204a29c886274aef85eac5842c8caaa656595a7c72ed2c0c8e"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/nodes.py",
+      "sha256": "0a8f36d6ad62e46e252f997f3f087ff8a68c95874bd5d39761c30ac505d1e8af"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/prompts.py",
+      "sha256": "9084c5018a66d990bcd5775169df0101370eb504d4c963b4c7ee9fe7850ca0b7"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/requirements.txt",
+      "sha256": "637e45204bf2706599d920ff51a511c9f34eaad649e30d7caf5fd92ab3459855"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/server.py",
+      "sha256": "7325edd93f5f874eca7b95e9e6cb7a46733ff9dc7345c1aea700d52ca22a88da"
+    },
+    {
+      "path": "tasktune-agents/agent3_progress_tracking/state.py",
+      "sha256": "17fb5f29cf6549f438d6550970511908dc4796b7931470dfefa758a526dda822"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/.gitignore",
+      "sha256": "aed34b8f5920f559fb9fcec6f4a8f9cca374bb1689b0f87a2c667568179e50c4"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/__init__.py",
+      "sha256": "c81ced445be232e43939e7b7961aa71df7c67f8220e324fb3fea8f9fc17f719b"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/__main__.py",
+      "sha256": "2dcece940aa3d73cc01384693753dd04e7576c22bdbd48354b1d4ff490902730"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/agents/__init__.py",
+      "sha256": "341278b48208213f45584a297e03e2080cd7c2d93dbb228ebd40c40923170a46"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/agents/nodes/__init__.py",
+      "sha256": "6e51fd6bb8aa42fe98264819f6a983eced8241c27b0623899d5618ae7009474d"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/agents/nodes/analyze.py",
+      "sha256": "7b55bfd593d9cfd9df289d5d575677b28c3e74b8a56242a9bdd8bc5dac62b2e0"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/agents/nodes/build_report.py",
+      "sha256": "8f13c752c848f09a5dfe9a518cdc3b7a4fd4ca236c9483492a35fd34f05b8034"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/agents/nodes/fetch_data.py",
+      "sha256": "68eee7324a76cd7c21247262b11d3033e00d8977f82f4cb574ecac9bd33ec04b"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/agents/nodes/validate.py",
+      "sha256": "93f2be13aa33642a931bdc10b50d50dfbf4f4aa216f988f57795268bdc11cbbf"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/agents/progress_agent.py",
+      "sha256": "5de22d9f4d6db36efd54ba0f30410f63ac219ec3715fef2ba36a7b1a0376127d"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/config.py",
+      "sha256": "e19e8b695e237d508a0da0b7e15ce832648275be39cfe462ffa734417382ef58"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/models/__init__.py",
+      "sha256": "88faa048df000329b542ef653b86375bcf369be74ba1e92f591324b24ecdde7b"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/models/schemas.py",
+      "sha256": "2ebf62fb255cb073c7b79cf2f37518145c71ff7e11a3ca2f54357ca2b3c19da0"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/models/state.py",
+      "sha256": "5aef9a58b335df007990d76083ac94d26be327099512cbd198d6f81dcabfc3d1"
+    },
+    {
+      "path": "tasktune-agents/agent4_Report_Agent/server.py",
+      "sha256": "54ed9ba80198deefba87df73a8240dc2d141551f2aa9b1a7bce0bab7b8e44bfc"
+    },
+    {
+      "path": "tasktune-agents/agent5_email/__init__.py",
+      "sha256": "e94831020aa068fb6fa14def65b6dd589b9eba7314a669b65d4426433345269f"
+    },
+    {
+      "path": "tasktune-agents/agent5_email/__main__.py",
+      "sha256": "ac550ba300449ed4d041974d0ebd57257d5b3a933979c4acd7fd8f8a1150e74d"
+    },
+    {
+      "path": "tasktune-agents/agent5_email/graph.py",
+      "sha256": "5ccb76a40a64e951fb955b71685e1c3ef2389a6c8b9ab21afa515770d9f556b1"
+    },
+    {
+      "path": "tasktune-agents/agent5_email/models.py",
+      "sha256": "6992e6426548654356ad4b47a2195be4816604001e3f6a05d15c50471286b207"
+    },
+    {
+      "path": "tasktune-agents/agent5_email/nodes.py",
+      "sha256": "142c8040ef86648381ad31ae4e2ebe0a92976bae34bb643604f39a9263879bbe"
+    },
+    {
+      "path": "tasktune-agents/agent5_email/requirements.txt",
+      "sha256": "b29c4b2f19cd713680bc2b53080b46007c6235f2381ce8c1e27df5df4ac50e17"
+    },
+    {
+      "path": "tasktune-agents/agent5_email/server.py",
+      "sha256": "c43404aae4292c1ea8a01df047df7be3f44b9b578376ff12d164ba560f8636cf"
+    },
+    {
+      "path": "tasktune-agents/agent5_email/state.py",
+      "sha256": "417a66114a33b750ba4a053b3363dea4d72e1414c9994a9c56691551be463042"
+    },
+    {
+      "path": "tasktune-agents/agent_security.py",
+      "sha256": "2f3938b0a3213c7184f1e7397c7af07d1d92b759c65e1113c865d0c581ccb397"
+    },
+    {
+      "path": "tasktune-agents/constraints.txt",
+      "sha256": "93c9943e91711de8a5b2309046e121a6e1d5eb88fff7d58876d7366c099257d0"
+    },
+    {
+      "path": "tasktune-agents/eval/eval_dataset_5agents.json",
+      "sha256": "fa498fff3e748dd21270b56dbf69fcb49acb8c0babcfc13f239796892c3ca88e"
+    },
+    {
+      "path": "tasktune-agents/internal_service/app.py",
+      "sha256": "1e6d264f020a9d637184878342b8bc4b6c9921a924330350f5dfb1884f6a51e0"
+    },
+    {
+      "path": "tasktune-agents/project_run_guide.md",
+      "sha256": "ee47c83e96dfe0ce1d63ed9e56e2b051fb93624b9723ed055b49f91891a3c4a8"
+    },
+    {
+      "path": "tasktune-agents/requirements.txt",
+      "sha256": "59b6f654b9d4cbb24dae1ee2279c57847e91fbf141b4e132accd69ef89bc5499"
+    },
+    {
+      "path": "tasktune-agents/service_auth.py",
+      "sha256": "ba15e0670c06378b2a1000f7d826aee670217ecf26ab502a1fa21b84140c824c"
+    },
+    {
+      "path": "tasktune-agents/start_all_agents.py",
+      "sha256": "6b98c9528c3499c4b51d914ebb049259ca5fa353a4610e79b7f167df005462aa"
+    },
+    {
+      "path": "tasktune-agents/tasktune_shared/__init__.py",
+      "sha256": "164831b8fbb072f73843727dad9af9c7e11ef4d841ab25a21071d68cc7a3db83"
+    },
+    {
+      "path": "tasktune-agents/tasktune_shared/llm_factory.py",
+      "sha256": "a0691f87f837136e9a8589e8b7af91e506830fdd63f4656d853870b62164733e"
+    },
+    {
+      "path": "tasktune-agents/tasktune_shared/prompt_guard.py",
+      "sha256": "dcc6a0df81a2eb4563b39219d8f89068ec63d9264d6358f19a6bac09cbb17e97"
+    },
+    {
+      "path": "tasktune-agents/tasktune_shared/provider_egress.py",
+      "sha256": "9c749bde3a917e6af81a1b96196743f4facbfea1a7a606f9fd521353fba76b1b"
+    },
+    {
+      "path": "tasktune-agents/tasktune_shared/pure_state_runner.py",
+      "sha256": "7fa645f7b1af24bb2dfb55be26db3f6d0f04ac1205b8244511bdb3b8f8257536"
+    },
+    {
+      "path": "tasktune-agents/tests/test_agent_security.py",
+      "sha256": "bbe5e2101a71b0acb1a03bd2a7fe3ec4e1a9204c0b73b85ab83a60dd183a7622"
+    },
+    {
+      "path": "tasktune-agents/tests/test_agents_endpoints_and_grounding.py",
+      "sha256": "affb46536fc7c04253748696f01259e7d769ef7225f2ce355f88e83d548ac4e6"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es2_all_providers_and_agents.py",
+      "sha256": "4d0b0edae25a2cf5ef9ab83891604c0ecb12ed6bddd2449a98f4260990b7ce86"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es2_slim_direct_http_5agents.py",
+      "sha256": "318fc832e7a2e19779d9a45971f64110a9ef5cedcf7d35609280ef825c36dfad"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es7_actual_agents_pure_runner.py",
+      "sha256": "f4ffbee07ca5a3c1585a0cab5da707696742484996c3af34f3dbcfa36a6bc8b2"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es7_agents_1_4_5_equiv.py",
+      "sha256": "12397175d03b8dd85a01fe66b40fc88c089dc05743ffa5272aed57f27215cca1"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es7_hmac_security_and_rotation.py",
+      "sha256": "50a7683f5254c756d514fd16eb93fd962630b6cac093987543db1fc28e8675ac"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es7_internal_service_and_eval.py",
+      "sha256": "ea7fa56db9cb74eb07e9351d483d7910889015f87fff5de3ea77ea3e23305725"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es7_pure_state_runner_equiv.py",
+      "sha256": "4b47c4b7766f5163a14687764236058c199de22a96abafa1f3ba353c5da75372"
+    },
+    {
+      "path": "tasktune-agents/tests/test_migration_registry.py",
+      "sha256": "4726317c85910a3d67e8f0297107eba2c30ac18553114b1d51214170fd2c8016"
+    },
+    {
+      "path": "tasktune-agents/tests/test_multi_provider_and_rag.py",
+      "sha256": "9e27ed24ed3bc488ab129ef45c2589f4c04fd544e4be13b56a66ca35659f9964"
+    },
+    {
+      "path": "tasktune-agents/tests/test_provider_egress.py",
+      "sha256": "320854a13894055887d6c4e37f3b3caa238ed9e8836f614fde41132b20c78c33"
+    },
+    {
+      "path": "tasktune-agents/tests/test_usage_metadata.py",
+      "sha256": "dc1aa12e97074031005113294018aa63228481dd3a7d257ea589e778295de77e"
+    },
+    {
+      "path": "tasktune-agents/usage_metadata.py",
+      "sha256": "180491f23c3705583c634069b814bd3df730011732a905cea4cdb876dcfea5ed"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261117_002_account_security.sql",
+      "sha256": "bcf8aa4409609c0e46b082b02c9620d525681a51896d24119ee00930c28e7431"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261117_003_communication_approval_outbox.sql",
+      "sha256": "54fd75b7980e2af7324332d7959c69c1753ee8bbf7acf107204d278208a99b30"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261117_004_communication_outbox_leases.sql",
+      "sha256": "0f3f90047d874e5f18972f5bdff22bbe32bd665f33e44fe13537b4229d15b05a"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261118_006_tenant_lifecycle.sql",
+      "sha256": "31e58ace029a9922c1b3583e00f0593d86060e6ce4e4aa7682701e54bdd43922"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261118_007_subscription_entitlements.sql",
+      "sha256": "9c334bde4cfe72e3908970a88a8a6c0f6064583a3bca99b66af20e1fd527b501"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261118_008_usage_metering.sql",
+      "sha256": "05596aa2dd1fea3ab700a82fe4ba152f8bb5e551ddda4a0345372ca9b8dbe133"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261128_009_schema_reconciliation_and_platform_audit.sql",
+      "sha256": "7c880ab796906254963b55f8b68a383bac1ccc7e7b71c8a05ebb77415d398705"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261128_010_ai_quotas_billing_onboarding.sql",
+      "sha256": "6271c6d9019560ed0cd8ebfacb1282237582f5aab5e905986b0432fc01707267"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261128_011_byok_plans_and_platform_owner.sql",
+      "sha256": "9b6d9291fccf7b1ce9313d49490eb82ff1e913528e47f89c841cee4dfc6e097e"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261128_012_api_key_consumption_tracking.sql",
+      "sha256": "494fa28f3822a6f1f40ff67ad1ae040055b336a6c73eef13c74910b4bbce04db"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261128_013_knowledge_base_rag.sql",
+      "sha256": "ba930e916c3545b3983a53bc1a6b96bdf0e0097d6e053d34e46849a38f3130c9"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261128_014_security_threatguard_and_mfa.sql",
+      "sha256": "0bdaa028718860c8174c007a9fc064c04c0bb69e4a28315c2372083d1565898c"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261129_015_employee_access_and_reporting.sql",
+      "sha256": "ab4a96405b2843a696d243f4913aa19749a630204a185708c74d4d98aa5962b5"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261129_016_leave_management.sql",
+      "sha256": "30c0127fbb5097d08218f15bda369701acc87664e8b34f87ac8b7acf37615d9c"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261129_017_attendance_and_shifts.sql",
+      "sha256": "18d7b5a5ae3eeef5ac92d59539bdb884cb3bde262f9fc414f739cac54834212c"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261129_018_attendance_system_capture_source.sql",
+      "sha256": "fd1a46680475268a4e05af80fca85874136d8cdcf143cc1603a9be1c23cab052"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261129_019_hr_workforce_lifecycle.sql",
+      "sha256": "a426c0c84bcc9ef556191b32be82a6fe3167f4418092e49206e56330e09a77bf"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261129_020_payroll_foundation.sql",
+      "sha256": "f54249c60da2d073c3981cb44839a2edf43dffc2e62d41050123f5ee38c2e472"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261129_021_hr_module_feature_entitlements.sql",
+      "sha256": "dabde7179ef89fecde690cd6f11de3032d7906651fd0f6128794a8ba713aa1e4"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261130_022_privileged_session_mfa_assurance.sql",
+      "sha256": "f2e5c74d836d7ba2456cbd589548f2cecd5770606e79f8af738962d6a8dd8fcf"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261220_023_system_email_outbox.sql",
+      "sha256": "1f39c17b30a58e8ea6137803c7e7e720c995b855ff838a81ba3709d6df352385"
+    },
+    {
+      "path": "tasktune-backend/Script Database/Migrations/20261220_024_billing_invoices_refunds_sequences.sql",
+      "sha256": "e101cf6cc572669ac1f81d83d7be3e4e6751d9487f465e293bc2430155e14087"
+    },
+    {
+      "path": "tasktune-backend/Script Database/TaskTuneAI_Full.sql",
+      "sha256": "7f5d4898a33c563d7798c0b519bf54940625b8d703136949fa48398dad8afa06"
+    },
+    {
+      "path": "tasktune-backend/Script Database/TaskTuneAI_Full_v2.sql",
+      "sha256": "5f70ea3597e7956af5dde0f95bf3bd13445d704cb8570bb5dc127f5a225a9c44"
+    },
+    {
+      "path": "tasktune-backend/Script Database/TaskTuneMerged.sql",
+      "sha256": "a86e67993611ee4699de0da002aeedbf0ccaa6a5fdcd24634ad98d5b0eb0c4c3"
+    },
+    {
+      "path": "tasktune-backend/Script Database/fix_mock_org_and_dash.sql",
+      "sha256": "a0b3a7b1628b17d84210de5e082b0ffce35bdb4ae30a25042d7969dd237ad5b5"
+    },
+    {
+      "path": "tasktune-backend/Script Database/insert_tasktune_mock_data.sql",
+      "sha256": "56301e2b8ea240783fe975b4123cd3bcfb6a73cbc7966fda038aeb35a6cc4b06"
+    },
+    {
+      "path": "tasktune-backend/Script Database/insert_tasktune_users.sql",
+      "sha256": "73a732e1e87399777d330e9dc970851504ed61335a6de6f322c4c0f4b8a253c2"
+    },
+    {
+      "path": "tasktune-backend/Script Database/seed_auditlogs.sql",
+      "sha256": "83aab853c5a4cc9d2c4d8a8327519f76040609d7789c429b98b4b0301fcaea66"
+    },
+    {
+      "path": "tasktune-backend/Script Database/seed_historical_6mo_tasktune.sql",
+      "sha256": "52fc04468fbcea7353300ecc17f4a5ef03ba45be68d18ac09e8270ec58427828"
+    },
+    {
+      "path": "tasktune-backend/Script Database/seed_massive_tasktune_data.sql",
+      "sha256": "cbbbe2634872156e44199bce911aefb2865ded9e60cc613fd06c02dc3ea5e0e6"
+    },
+    {
+      "path": "tasktune-backend/Script Database/seed_real_multitenant_data.sql",
+      "sha256": "79ebe1b5b3ed695b88137a8e39ccea46ddb5bc5d5bbd0d9cedd89a984fdff523"
+    },
+    {
+      "path": "tasktune-backend/Script Database/setup_database.sql",
+      "sha256": "cf162461171597b10aa6b7c9b26a79d8fdb2a6771d15ed84d4ac67779345265c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/.dockerignore",
+      "sha256": "ae1f470b10c842b2255d08153ddc2227444a9e532efbb14e33d2cca2eb54e2bd"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/.gitignore",
+      "sha256": "af0a8b6d0a07bf3e64ce93e65ca7862d5f40f270ed9c49eeede462a6103c2a4f"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/Directory.Build.props",
+      "sha256": "db6b1372cd41af9cf98980a4262aaa455d35d8f194c10a5b4ba7726f185f3122"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/AIConfigController.cs",
+      "sha256": "c0d45f3734f7080ddeb1680bf3ebe6f1f5cd6d1c0111c3d4be1671f32a45d828"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/AttachmentsController.cs",
+      "sha256": "2ca4c3578319ec9b4bed1d8b857e65a5f112d9e784af3f3e1beef1d4f31aaecf"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/AttendanceController.cs",
+      "sha256": "3197dac273afa4858b1d1abd2f3b15050e046a04c94124c39bf6eba3d972dfd5"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/AuditLogsController.cs",
+      "sha256": "bfdb920cd567d3cace089eb1106405accf78d859daea2efcfa62520887267021"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/AuthController.cs",
+      "sha256": "cf45ed88fe3ae663a37717f8ea8c8344058b042364101ee4fa0c29637823ae16"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/BaseApiController.cs",
+      "sha256": "64f213694e462917aaf68763e1cd532ac8cd7240d54f8a6129c8bc9136ee6243"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/BillingController.cs",
+      "sha256": "0735dfb85f92a6c82d736810eb89e9c934f7d6e1b1e21aa36dcb88cc3195217e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/BillingWebhooksController.cs",
+      "sha256": "be19b57ed314282705547bd13ef0c0f0cd5416d583e9f8846e68c10d334e5a49"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/BugsController.cs",
+      "sha256": "e70fb58e471419e83614947ca4858395332a9da1961ad5ad118609168c1e9071"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/ChatbotController.cs",
+      "sha256": "7d80a5843f9d1c51cdea963a6fb5d992489cb26b62f8457140dda6cabef0fe6b"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/CommentsController.cs",
+      "sha256": "f8c2418fe753a911a7e84ccbfa5ce860a6c27a6b8eada4300f4001ac9a11e803"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/CommunicationsController.cs",
+      "sha256": "d18a1fba5522faf361db141e4e50faa1de5c18035143b2cbaac2439c4f96d9bc"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/CompaniesController.cs",
+      "sha256": "87f4ac0e11f693b1396a413584138e0d4c63e69bfdf209301fb97ccc24f1ced6"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/DashboardsController.cs",
+      "sha256": "0ee020b75c5372122474bf95d7bac5bd20a0b015c6b724a7daaf71e20b9fc24e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/DepartmentsController.cs",
+      "sha256": "2b0036188110f454f797efa00215534c4a9cee5317f52a4fdac7f18e879e98d4"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/EvaluationsController.cs",
+      "sha256": "ea6ba99f35e5c5e8a70aebc00364db587506d41a0949448a955229f5dcb370cc"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/HRWorkforceController.cs",
+      "sha256": "0b2ec6b3a55ae45b0d62348cf0244483a6303f053accdb12ec8c51981f23fddd"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/HealthCheckController.cs",
+      "sha256": "2adf75ecc288b2874f2467b0685d384fdf1fd903117721f70843d60c2f5ba4df"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/KnowledgeBaseController.cs",
+      "sha256": "4981687f16ae92564a1637007eb018041fa6d773b19d96b769f0ca7f40244c34"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/LeaveController.cs",
+      "sha256": "ea3965b939fcac7a8529d02739db81ac34249a0e32536f29fba84dc8db96b7c8"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/NotificationsController.cs",
+      "sha256": "4a31ca99e5310ed074f75b6d7787cc9587969587e875f8c17637aa8065b62de2"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/OnboardingController.cs",
+      "sha256": "16e1dd65f94e7004d599cd884eec0a34a8e789c2c173acc60603b5b2a1193507"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/OrgChartController.cs",
+      "sha256": "2cbb7d898ba53d17bb63de7e6f96961b82595b5bfc14e20046480ea0ef7eba81"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/PayrollController.cs",
+      "sha256": "c44c9686908d95248b4d334fd134f57b39cadd22f00d07e3da6ce2c12d316013"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/PlatformAuditLogsController.cs",
+      "sha256": "d12da872a9a8197d7187121b9839faf9baeaefcb85169013aedaa14459b51ff4"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/PlatformPlansController.cs",
+      "sha256": "6a42cdfa318c23893e1b3b05a4a912478ae986b64182f2347dd26ee221f87b36"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/PlatformSubscriptionsController.cs",
+      "sha256": "3ba5563deb40b89195e38c43c6413e0db33423effb683912ecb3c53329f2979c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/PlatformTenantsController.cs",
+      "sha256": "a34955fd0995d07df18252b672c68172d8f4a8d708882b4b6f95f8cad87e60c2"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/PositionsController.cs",
+      "sha256": "eb395a2fd5db417050ea9dfdc8db09fcd5f6e3a476fd90d764ca80155c667d62"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/ProjectsController.cs",
+      "sha256": "fbc4f0eac466c718b559f24534fe4cfff22bd1edfb522b57b8cfc3d298ff93a5"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/ReportingLinesController.cs",
+      "sha256": "22309e4468cd2b5d6eee404ac55dfc88768bf308e51d4b3fe58501b99e7e25f5"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/ReportsController.cs",
+      "sha256": "13edda2952e6e9e9e0ee8b368ce08c5302ead9526873715d62a5b5558cb01b0d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/RolePermissionsController.cs",
+      "sha256": "86599a25d192bc00a6c2ac0c4a9082e54414390866400365b8eb6a8903fb121e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/SearchController.cs",
+      "sha256": "c54049330319589b803fc795cbe044de0b96b87e6423580a8f02adefa157a007"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/SecurityCenterController.cs",
+      "sha256": "a03fea8d4510ff949dbc38d8e899ac75f6b07e519d7bf094d09500ade32ff403"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/SettingsController.cs",
+      "sha256": "e288552110b2bb7ce7275dcb280bcfa394b26aa80d3ad381825e15cfb0646f9f"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/SubtasksController.cs",
+      "sha256": "1f105901d6349040dbf504ed21e645220316831bb49eebae5832bced90c8d03a"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/TaskDependenciesController.cs",
+      "sha256": "b9a929872540481582c90d065180e7aa4ba14616178c795834e3d8f2dea12169"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/TasksController.cs",
+      "sha256": "41a77f1f472572f407a957cf53241d6a6ca53a42bfd0a9e29db86e87dbcd3ccd"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/TenantEntitlementsController.cs",
+      "sha256": "dad0a907e567eef4b16bbeeef2c5492c02cbdb82602a2f8eec1f3a2e078847c9"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/TenantExportController.cs",
+      "sha256": "a5fa2ed0148b03cbfee7fedb6e8affe868169b391b28d281236b7f8bba94498f"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/TenantUsageController.cs",
+      "sha256": "aead9f4ee3f3ce7cf970878092cb8d0972fe24bfb87ac85b30b91f8a30f959c3"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/UserPermissionsController.cs",
+      "sha256": "a8a8fa588be343b1eb77e4c78451116e7c20349f5286c4dd7a78ba8077aaf6a2"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/UsersController.cs",
+      "sha256": "3fc1ea82c5bbe7bc3a4410c36ab2ef2ea34ae2d125cb0b73dc596164c2c8437e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers/WorkShiftsController.cs",
+      "sha256": "e1cffdd5c58dd3ae8f2b8309fb05c680b8058c5597608d222880ea8c35486a76"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Dockerfile",
+      "sha256": "f9034d1f60e29f8d1ee1dc531a9f80d3213e06988e33f7e260315cad1ec0e5b3"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Middleware/DistributedRateLimitMiddleware.cs",
+      "sha256": "a0fc4c70786eeac6188f2a3fe5cbae15be35852dea888398686f5380d2de06a0"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Middleware/GlobalExceptionHandler.cs",
+      "sha256": "c25acd95bcb96d3dcc4dd3c4d73f84f56e7b266ac5a6de9bd2f4df8553485498"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Middleware/MfaStepUpMiddleware.cs",
+      "sha256": "bea194013e7ef1700174eb3db59eed08bd3b7a430778a734c70145d7a4b9b709"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Middleware/TenantMembershipMiddleware.cs",
+      "sha256": "291727bbf4d6c79962370c912cacdbc0a800da4e8af2634de622afc7d273be4a"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Middleware/ThreatGuardMiddleware.cs",
+      "sha256": "c6dc77225027da22f81f4b5c48f1838932d32ec7c41f37dd5a6bab8526b8869c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Program.cs",
+      "sha256": "bf6d6563cfd07daed19f09c9045803e04eedd61049c901bc9c89a8ba37c3bc72"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Properties/serviceDependencies.json",
+      "sha256": "b1ed864003eb432fd3bc971ae20f87d0fee164a40bf878fbc32219f7734a985d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Properties/serviceDependencies.local.json",
+      "sha256": "7d668447c3c8360256817e45b237d65e7d502007b6f1a0cce19aef09011d3c05"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/AIConfigurationStore.cs",
+      "sha256": "7ccfd94a8c45fa97f53af5d3ad4705ba352812716ecd72ea14bfe6723c209472"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/AIProviderHttpHandlerFactory.cs",
+      "sha256": "e6a13510f76103002786ad35112b252b27651a2749a94504a2e3df4a5fc98c0b"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/AIProviderRegistry.cs",
+      "sha256": "41242eeb56acc6e524b925d422d23a0d08272598b312d0d68a88bbff958b7fab"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/AccountSecurityWorkflowService.cs",
+      "sha256": "2edc7aa3629e6984b77c5ab0734d6af5fac26ab5c5c58bd5cadb556680a00f79"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/AgentServiceSecurity.cs",
+      "sha256": "55671d870b088ed8b98817ef9a238b33b3eeac2ed8b7d7b3820e9b10e886f296"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/AttendanceScheduleCalculator.cs",
+      "sha256": "e4154d2f2a8789dd0c64d58a0a8edeb3383045c5f2b4f2eb1a388adaf9051800"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/AuditLogWriter.cs",
+      "sha256": "9bc6e900b43a4751cc97cab3bb67c61d99fe7e4ac9abf93a61a7fcc1304e5354"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Billing/BillingCheckoutAdapter.cs",
+      "sha256": "5c462c7b96f9bbafc45697d624a75c6ff1219d22aa07b14b854531c185dc0ed6"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/BillingWebhookVerifier.cs",
+      "sha256": "1c5310e782a9562c543f3685f4e916cdf9d9af214fb9148deef7a4da70e5237a"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/CommunicationApprovalService.cs",
+      "sha256": "cef3629f59b369484e8aad932dadbad05450424be18a18925ee6691105a64515"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/CommunicationOutboxDeliveryProcessor.cs",
+      "sha256": "eddb0e49a5f66f59de881962ae8a2573d97e197739720349c20c06a26d5b02ea"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/CommunicationOutboxMetricsService.cs",
+      "sha256": "f593d1164f868c68cef4d9444765cf8af2b840d13c3630dbb49fee3a07fbfbbf"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/CommunicationOutboxOperationsService.cs",
+      "sha256": "1e4136aa1d3bdee6247c553530ad977d4966abd107f9dfa0ef2ac98c430aac69"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/CommunicationOutboxWorker.cs",
+      "sha256": "744ebaea4133383851e8836fe965e36a45db1c7ec41e90191ebcd1698a53ef4e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/HRWorkflowPolicy.cs",
+      "sha256": "0f5dedd6ab1a4c4159e3f50bedf50b4fa405c5ecdebfe31440a1c1ddd5bb666a"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Knowledge/ClamAvMalwareScanner.cs",
+      "sha256": "0614a897f8b33f63e70bcbc4296d586247699095b40eac87ab717c1338d12ae1"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Knowledge/DocumentTextExtractor.cs",
+      "sha256": "ef149cb38efd35f5ddf730c258e7150e31ee36a5bbfab89b3f3226ebd11a218d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Knowledge/KnowledgeAccessService.cs",
+      "sha256": "be3741807d0f314246c5c4b8dedbe57048f1edcb141a3121026a37bcaf4ef299"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Knowledge/KnowledgeBlobStorageService.cs",
+      "sha256": "4bb547f4d57b4d05e3df05eb5eadbbdb01e88eb8553b0cf4ba7199e761b6cf22"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Knowledge/KnowledgeEmbeddingService.cs",
+      "sha256": "dc3561bf37c75349a0300b7a0d6f5b11e487c81346b2028c3f158804c025ebb2"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Knowledge/KnowledgeVectorStore.cs",
+      "sha256": "4339ed4dcc4c1e2241217e685a866156c0ac48d1ae253543263244d82858967c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/LeaveCalendarCalculator.cs",
+      "sha256": "1cfaf6677af518c7e6defbd35b8929a66440546e164db902ffb9236c797bd231"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/PayrollCalculationPolicy.cs",
+      "sha256": "a45699ef97ee3d7e5d2440acb0cdb83151a9772a2ffe9a4340844aae9e947e81"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/RequireModuleAttribute.cs",
+      "sha256": "f309d084bd13007eab91cacb764369a8c24c054bc003a41554a4508b75136784"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/RequiresTenantFeatureAttribute.cs",
+      "sha256": "cf359656dc21222c9eeb20f0a9a3195b20e010cb6e64e8c29948dcfbbd50b68f"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Security/DistributedRateLimitStore.cs",
+      "sha256": "677c70215a7e3f8bd1b142b394efb4c87ccc268a0ff6fffab51ce59b1dc08f27"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Security/IThreatGuardCounterStore.cs",
+      "sha256": "81d41272e8d8fd488b82c5ef29bb280a5c518b769cf7444f2eed21932ac1aaa6"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Security/ProductionSecurityConfigValidator.cs",
+      "sha256": "53229f65e02943c9eb551f26793f4a305b2928146d84955b3104f95244bcb0cc"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Security/RefreshTokenCookieHelper.cs",
+      "sha256": "73f1305df0750b5adddc70700fe1485c8ea5d900333f2ad4dd579b7194213112"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Security/TenantAiConcurrencyGate.cs",
+      "sha256": "bd285caf758a0568f4210a447ea4c39f60aab3aa0018d916996648c1f9801a02"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/Security/ThreatGuardService.cs",
+      "sha256": "de93977caea2ab4926a68785257c1f01805244026e6fa492e2a43a6ca3eb791f"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/SystemEmailOutboxService.cs",
+      "sha256": "8aee70da445470990e5b8980d62029af935641789542ad3d598c8276a5b06f85"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/TenantAiQuotaReservationService.cs",
+      "sha256": "4912fad3dffa083104cdf08c6de4d7a90cf1bba37ee215082087e003af932116"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/TenantEntitlementService.cs",
+      "sha256": "26be37b9909b7022ad1e6a525169cdb34baa71b94f643a93c4a661ba5d5f6b90"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/TenantLifecycleService.cs",
+      "sha256": "e3dfa6be13d03b115b22646c78a0418a486b7f5afbbf1b747dd777960e9c1166"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/TenantSeatCapacityService.cs",
+      "sha256": "63ceceedeb2faeb5954dd0861975be4f71239841d5e16dd936ffeb18adb95d59"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/TenantStorageCapacityService.cs",
+      "sha256": "ea0617173329c705875757d7cb7ad1bfd554de94223184edf75451d751756823"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/TenantSubscriptionAdministrationService.cs",
+      "sha256": "2a9715b298551bb9cbd0e9f1e796305c5fb7434404d3e5972e2d7d6c162a0c7e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/TenantUsageMeterService.cs",
+      "sha256": "d20c5b9b236baa6911721e4d4746dfa053df8bcce8ca8f85530f15a40cef44dc"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/TransactionalEmailSender.cs",
+      "sha256": "08e6b7cca8ecebdd2a391b47c0f5705560639de3b5cec39d2f4b95919f10b5e4"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Support/WorkCalendarSettingsStore.cs",
+      "sha256": "8c53341f44069dc229cf78b594d7a30770de31c726f6ec88d7927ce7066ddd4d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/TaskTune.API.csproj",
+      "sha256": "fe3de5cd162743c52f111e645433731c3ed281c5131cfbabc1d76f97d99367ca"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/TaskTune.API.http",
+      "sha256": "dbbe0566ffb119c687c330a841d90e24c78623f5476123f4e538d26dcb46b1d8"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/Tenancy/HttpTenantContext.cs",
+      "sha256": "6747ad5c60fc4404a10903cd2a67f96ae326f18d22699a56d2c4065d2d21bd7f"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/appsettings.Development.json",
+      "sha256": "200332b434757a0054a3d356c91cde01f2c48712be8aa2bcb0f3e973619f06e3"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/appsettings.json",
+      "sha256": "200e3afb850d70e0bb16af1c01a206fa3790e9bae08aff29a170c72bb395c760"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.API/packages.lock.json",
+      "sha256": "0fa299a5228f1d3c4ad7fceb8706e0429058747b49cc000c5d2a5423f5a5433f"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/Auth/LoginRequestDto.cs",
+      "sha256": "c8de7e5d79a46dc7f365f03705d3585cc5780fd6633314596144dfcfa6c8192d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/Auth/RefreshTokenRequestDto.cs",
+      "sha256": "a351e0316cd54dad862b6a3b1c5f757858b2bd1349ff34ec4129e8508117797a"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/Auth/TokenResponseDto.cs",
+      "sha256": "420c1501eba7d93f8679bc97e49d020542c5050416ca8315d48a67889cc00578"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/Evaluations/Evaluations.cs",
+      "sha256": "09c78a05d0d313937d0d1d7e891ba6981089cd5dfc0e782ce2b56fd2d05b21b1"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/PagedResultDto.cs",
+      "sha256": "9bc0b274566cb313674f7592053feb96d27ad1bf62fdb9538cef582b9efbeccd"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/Tasks/CreateTaskDto.cs",
+      "sha256": "d498df6aa891d82cd756bd5dfa6eda082f021c1a1a8e98414fd4f2aec11bd58b"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/Tasks/SubmitProgressDto.cs",
+      "sha256": "18a16d153c30c4de5c1eba8fffe634cd87227b5b6949f16766e1432e1d035f99"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/Tasks/TaskResponseDto.cs",
+      "sha256": "1b508b090305d377fac3d914167ea985a7f4fd1430ac3938c0cb2672af8d50d1"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/UserSummaryDto.cs",
+      "sha256": "e224f214c001cd61c587a45365e7a4d0e32f492c634c85fedef392bd7ddcd2fd"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/Users/CreateUserDto.cs",
+      "sha256": "79f28cd61a0a42e26de59b2518fd4a7bcf7800459592301e3e8fee244afda490"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/DTOs/Users/UpdateUserDto.cs",
+      "sha256": "9f7e3621ffbc447842204f6a5f478c4147396eb2299642a3c10ffef3575a3880"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/Interfaces/IAuthService.cs",
+      "sha256": "b4bf2e87ca9ef61eb321e902f2f142b59e1f807b7caeeb19b4223ab145ac13ea"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/Interfaces/ITaskService.cs",
+      "sha256": "c5bf3bf04a35a2d395ee7e8612691ba6d597faabebf4111d0a1b4df5833a23ba"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/TaskTune.Application.csproj",
+      "sha256": "bf0b55f0ffc77c04f54caafc14885d67111448625faddd497c457f2c7b040d36"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Application/packages.lock.json",
+      "sha256": "43d8e2245c7aedb0b6fb839e200d91eaab999fa15151a8f9711318525776fc33"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.AttachmentMigration/AttachmentMigrationSafety.cs",
+      "sha256": "42a7d814436026e96528ce8ac8f8a27be69bac19ed8ea515f7844b9e0f639cc7"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.AttachmentMigration/Program.cs",
+      "sha256": "ecc9149305c90f4b0a2697119354de7aa486710988fbd4d0d6fcbc4f075cf95f"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.AttachmentMigration/README.md",
+      "sha256": "acf3c03f3f5c0958ab2c9532f5411112b8d49ec10a72f8976929d47bffbc38ed"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.AttachmentMigration/TaskTune.AttachmentMigration.csproj",
+      "sha256": "fb3ec0e2f8c66f7b5140686372936d82f35a217ae9c2efb48cbcc6d267236698"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.AttachmentMigration/packages.lock.json",
+      "sha256": "98472a13af0d0ae2aed680016e296c466edc885c27844d0ad97013aef4b3e92d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/AIActionsLog.cs",
+      "sha256": "3f76cf39fdf5dc69f7d7ae74fe24b678da8a4b2514ce01e36d74d5f0b184271e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/AccountSecurityToken.cs",
+      "sha256": "4b030e1bdfd68c9af235f9908a215229eef3c1a613215b99a203e82a6b0e9db5"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/AttendanceRecord.cs",
+      "sha256": "ebd7b3cd499d1c699a60cbd9679b3c8d4d7eefb33e60a376cd0fab71dd64c2dc"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/AuditLog.cs",
+      "sha256": "88ebd7409a6d109dff6daa508f18305ea45776649ef869f92177edc439c4280d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Bug.cs",
+      "sha256": "5020e7fa9d50ffa2b6d187dc30c8af8dad77ef9c6af227ab262b93eda4ea2232"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/ChatMessage.cs",
+      "sha256": "0e71c43be19d2152251f90ca5999952dc26409868d45eff15901de4f5dfa1cbd"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/ChatThread.cs",
+      "sha256": "9fbe3f9bc74b157eecd569ba302ff29da9fd7173cd469808905a4301e7ee885c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/CommunicationApproval.cs",
+      "sha256": "23ef8823052124d6095e70ef647090ea1798748708135ac185efb21bcf1a52cd"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/CommunicationLog.cs",
+      "sha256": "a5da7acd4771f03ff8828ff7b898f08e014c238621d5298059b5364a08e581f7"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/CommunicationOutbox.cs",
+      "sha256": "b1876aa358041ae0b4b385d4635f698f52768487240127b3d6b4191fdb45227e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Company.Lifecycle.cs",
+      "sha256": "d6581087f935c71c0fb736d65242c8a9b7541ad1f79e10dedb63217b6018364d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Company.cs",
+      "sha256": "ff9d66c4406cf909cade6f5017c4d491274b15fd0bd95713bdb6486ccbaa6430"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/CompanyHoliday.cs",
+      "sha256": "330158b6bc13c0f4699923010b22338d71a45dc2a7a3a389fd3b17ee2ed1cc8c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Department.cs",
+      "sha256": "df3920fc4d9a8154655265e85c3f602d37159f4fc48f68830fe0fe203b54e1c6"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/EmployeeReportingLine.cs",
+      "sha256": "86336b14d7d071cd12ce7a5220e7aaee86c2cb4c5a7332f0b1b1ea0390b32d71"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/EmployeeShiftAssignment.cs",
+      "sha256": "7b79948b8588f07398eb3661937acddffa12ad3d0b4b080f708a57d0fc941589"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Evaluation.cs",
+      "sha256": "04148270aa4d5faf3766b113b8287a72709153796991c92907cff2f629d5bc39"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/HRWorkforceDbSets.cs",
+      "sha256": "e7b7d9fd0ea145add6fe8aa1d38b4f9d9139dc9e8995403e84296e2c69c9e1ce"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/HRWorkforceEntities.cs",
+      "sha256": "3337089ef28b24db8773d2bf5c052a04e89b3e874613f9b2d463d2af0292d0f9"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/ITenantContext.cs",
+      "sha256": "9e1a6527bc5f586460ee140fd63d2af61f8e933d511f7205d10fed41bf34c96c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/LeaveBalance.cs",
+      "sha256": "c3411b396edee2feadfd7bd801f4143387b0a2c651f3d003489a9a9ce3e2bf5c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/LeaveRequest.cs",
+      "sha256": "0a51db78935fec69aec1df883303ff6b751980618ef090a4334a5d5a7d98c9a2"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/LeaveRequestBalanceAllocation.cs",
+      "sha256": "1296b8dfbb460cfc366b57eb678ca7eaabe55a95b2c2125a877c73d86e22497e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/LeaveType.cs",
+      "sha256": "8b5122772f48b6a4d6b26d76490340a873afc3c72f07f81b0030f454bc364c01"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Notification.cs",
+      "sha256": "a5e473ac81e4f0b46c569066454cacc91e70e7e9b1aedeee25cf91b872a00f83"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/PayrollDbSets.cs",
+      "sha256": "87b39110967345d7fd6240761e70483b0d1579788585f7be31d06f05e2f81b11"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/PayrollEntities.cs",
+      "sha256": "786694e117c5f8d130a8d6a534662de7b118d5d62b93b95bae872a4adb21ad98"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Position.cs",
+      "sha256": "c897b83838877d586b8f0f1cb1c18b8f4e999b95104f60ea146a3a6a23a4c67c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Project.cs",
+      "sha256": "9ec595cd5bbbe42fd5f2d032554acefb5ca9abfc1da7c30380fdfe23ce76bfb1"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Report.cs",
+      "sha256": "41a88c0fb876286bdf8f9c08b4f52ead9d1046d64b7da17a348515101dd6c70f"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/RolePermission.cs",
+      "sha256": "9ab69c700d9175decb8f5e2027e15ac16eeb4a4106b010487bd0478837e60cc4"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/SaaSModels.cs",
+      "sha256": "69722641f7aecff724e333420360d2155a4bae68f494f2e53ce0113a857be7c1"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/SubscriptionPlan.cs",
+      "sha256": "f5d727693af429af46f631d65574252b43ae790b380491334e4b6af0f118eab2"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/SubscriptionPlanFeature.cs",
+      "sha256": "dd9de5dd74f5c79e81900df9d8525d76e3daa744b005d3fe88b7ea1308460135"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Subtask.cs",
+      "sha256": "637c3ba57c6c0886014e8609aa8158729ed1357b96fc75792f6f4b50e6ac7428"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/SystemEmailOutbox.cs",
+      "sha256": "e5c1ca45fc1684c8dba0584165d4634c21d748c64182382cd4fe9e4089411ff9"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/Task.cs",
+      "sha256": "dd0628ddf3981c2f8eca2f052c6120a53991d0626fdc8bdbcf59c65c8a8fb2b9"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TaskAccessControl.cs",
+      "sha256": "355ff94e2bb8949311381d3579fa8e3f7c157b8d3fdb2cd745a3687e6e1ac3a0"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TaskAttachment.cs",
+      "sha256": "582e9767989cc780b1758b536fb540c4197fa39cdba872727a2c23142bc13adf"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TaskComment.cs",
+      "sha256": "cc83465768b24729e585f21b8debcbd9406980018f420b1ad302e020f0681fc9"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TaskDependency.cs",
+      "sha256": "2083363288396f28ee6dd097f6c19f16c1156484fa24aca6d0093c598e47b1e7"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TaskProgress.cs",
+      "sha256": "bf34d727c905981ef014c0ec2814946913e6b37d84d16472d24da7d883eeb629"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TaskTuneDbContext.Partial.cs",
+      "sha256": "51c010f5c367ee7a8b113c4383d1d8ab3522dd6cf34293a22a59039b273c94c2"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TaskTuneDbContext.SaaS.cs",
+      "sha256": "7b6f8b6b7e72d88b5e865cda5e0ae42784934842be3ced9e9f3d1ad9186f201a"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TaskTuneDbContext.cs",
+      "sha256": "a47ed47a3dd4187b8a3ee778bad7a0b902d1c88b34ed4ef2cee38c1a13d09b94"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TenantLifecycleEvent.cs",
+      "sha256": "f7aeab51ca069b69995bf400e3b1b9946da554dde4c2915dc2a5c0c6ef3f7dbf"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TenantSubscription.cs",
+      "sha256": "e8256baedbf9b7fb882d1bbf1080e3fd7069e957eb41f15d9882f59d3ac8302c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TenantSubscriptionEvent.cs",
+      "sha256": "d6ce73ae931a29527b6a8e3204da76dbdf7dc61cce2826acf87541df322f9ad5"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/TenantUsageEvent.cs",
+      "sha256": "8e5ea649f4acc6bc583da0ec90155045502cce6570ea55ded7e11296bc258d5e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/User.cs",
+      "sha256": "7afad503ee79909cc407c8d90c887ef69bf4ea087487bc779369c65e554604c4"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/UserPermissionOverride.cs",
+      "sha256": "f3044c705c9ef34a3e450434596bea3fcb0e406206f0fe92e7e77d4ae568fa06"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/UserSession.cs",
+      "sha256": "61e6e32dd50e9b4ac0050e256582e3455d2ab67f38a0b23709704cfb473319a6"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/UserSetting.cs",
+      "sha256": "e9a2862aa5de3c62cab653b538bc7f16fbe79d036c3d0a32bfc7fa50622aca14"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Models/WorkShift.cs",
+      "sha256": "e8da77ab74d2d611afd54a57ae0d2737479d8a28d48af5d47edfeafdc13adfd1"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Services/AuthService.cs",
+      "sha256": "180fe492cfd9ec3d6be64d0de6e3309ba0a01675efffdb954a3ad691d29aa7b1"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Services/SecurityEventLogger.cs",
+      "sha256": "cda6fbfef54de4e60dd9362388fd35b33596c2ac87211405d2eb16b4f9443bf5"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Services/TaskService.cs",
+      "sha256": "91c169d8bc77ebd106b67dbede2e84e1d15222f2b6c37f2af2bdb4c268612d4a"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/Services/TotpMfaService.cs",
+      "sha256": "47caaf326b36d531fed279b285a951bc1e914c1b4410f50f1dc6ff694046cd0c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/TaskTune.Infrastructure.csproj",
+      "sha256": "9ca295180ce849e1324d5a29185efbc7a6dd8257fc5706859b11f583bd4d1202"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/efpt.config.json",
+      "sha256": "59361e99f12c4cecc37cb4cd544b3ed48d9ba3376c08ddb0728c07c36787abb8"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Infrastructure/packages.lock.json",
+      "sha256": "03988a43e24360334e77e72b46abbaf0ca631873605155ec421728f3ff518d70"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/AIConfigurationStoreTests.cs",
+      "sha256": "59b65d02ef22d61e02e50c0a875debaf24636600e6478a63b8263f8aafc45ce6"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/AccountSecurityWorkflowTests.cs",
+      "sha256": "54bf5d9bf1d177b9c772a1f568dd0b86dbfd43ce9f46b1f5eaf91c9e1b50f236"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/AdversarialAuthorizationSqlTests.cs",
+      "sha256": "5a2d6f21fb6ab2d088f07bce43f8e51326bf676388196be3ed560041ef5f64e3"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/AiQuotaReservationAdversarialTests.cs",
+      "sha256": "abc2ab179b9011db539ca8a7ceb083882bfb80614e684773cb79e67df6184a2d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/AiSecretKeyRecoveryTests.cs",
+      "sha256": "b403c2e7d05c10a746d1c7e744935dbd0cecc7beda572db1f38f116dabedd713"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/AttachmentMigrationSafetyTests.cs",
+      "sha256": "b1506df8bc63c2e4f0c4557d7d7aaeb55dea812afb2447db072fc7b60874e106"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/AttendanceScheduleCalculatorTests.cs",
+      "sha256": "05e1cfdfaf05f44b8daabb6b35741679b10cb3b24c9e5a626c311b3e29b1d157"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/AuthControllerWorkflowTests.cs",
+      "sha256": "51fb999605b65778d7ca32759755013acdac8b562581408ae7c7cab95c1fb639"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/AuthServiceTests.cs",
+      "sha256": "fcf617d259ec19aad8f52057d75148f24f0745d3c35a7b6a0974d0e8b52f8a12"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/BillingCheckoutAdapterTests.cs",
+      "sha256": "53ee52c32f05962f1eeae4eba356c07b433057a343344faa0cddbd48508ab6f8"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/BillingGatewaySqlAndSandboxCardTests.cs",
+      "sha256": "7af41228483c439fce22b554b2c17a6414ac0ada659cc4c621c092fe3d6247ea"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/BillingWebhookVerificationTests.cs",
+      "sha256": "682e79e39f127204d0a2ed4231eead31127c7c524a8df28b1d5176b4c877f0b5"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/ClamAvMalwareScannerTests.cs",
+      "sha256": "554903ccab4b4834f73c378853d7caf88f8ee867b79463d3adcfd8d2282f62c3"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/CommunicationApprovalWorkflowTests.cs",
+      "sha256": "657ce0422ad014d408ae674e213cf8c37ae74857cdb15b8d4c4469073ff7f041"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/CommunicationOutboxDeliveryWorkflowTests.cs",
+      "sha256": "6e4d40e6d2692084ad98e2529a2bb26c868f3468173723b17d3433ff77d1cced"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/CommunicationOutboxMetricsTests.cs",
+      "sha256": "5d73067901fa11014097ddbdbe4cf9d61bb2a77bb5980382f795092a31c05ecb"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/CommunicationOutboxOperationsTests.cs",
+      "sha256": "c577f3daf7194d18e9ed58b43c6bd0e958e6a9765f23a80bb0f2e863a6f98f94"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/ControllerAuthorizationMetadataTests.cs",
+      "sha256": "a5f775013baafff4a130cbd6b1c0de039d8a926c4449e7490c1ba4b21707d6ae"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/CrossTenantAdversarialTests.cs",
+      "sha256": "5dbbcf5ef842ade945a2fe96e97a75be7f8d37ff1e8e062c5e15909019ada848"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/DistributedRateLimitMiddlewareTests.cs",
+      "sha256": "0dbf64e821d1d2b56e51210ec7cd9a7bdc231469b1d5d70fddf39a2e4cd176c9"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/EmployeeScopePolicyTests.cs",
+      "sha256": "bc5b91fbcfe45c3e1d4e16bc30dee059f9b1bdb85259c186128d3a073f98c943"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/FileAndRagLifecycleTests.cs",
+      "sha256": "f0720a1fc8ac33100c52e22d9c78ebb820096abd8ac784415f4e31fe7a0f1289"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/FrontendCookieAndCsrfSecurityTests.cs",
+      "sha256": "4b559b9738b502a487a668b563eff92848b41e76fdbd9a9d3853baa38967702d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/HRWorkflowPolicyTests.cs",
+      "sha256": "41fc7ca19c36131200cff2c5687df25819d7ee68d597d7dcf2559b84b5f3b42c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/HealthCheckControllerTests.cs",
+      "sha256": "aab4ec9a12b4ba57f07d3dda8ecaaadab722c9b4bf9efdede77b147b12507180"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/HighRiskRouteAuthzMatrixTests.cs",
+      "sha256": "9f15c6f6f80fab7f8b62206535b51a3a9b12c8feec61d1057afd4cc8802f367c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/InfrastructureSecurityStartupTests.cs",
+      "sha256": "dd541adb9c700b0a04c0d631c2c82e3dd78a745f20829fd43698da66a28ae87d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/LeaveCalendarCalculatorTests.cs",
+      "sha256": "62fae753c971fe8507825d50c8dd17f1abcbafbc7fbed201eee2ece7e576e2fc"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/LeaveTestDates.cs",
+      "sha256": "f0a76419e85b4c6f3d993a3f574e395c0e03c43d938365922140318e5e570963"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/MfaLifecycleAndStepUpTests.cs",
+      "sha256": "adfa3c05d60b3ea8873510c1d76ab7c1f476097dfca71fee9ea7849c0622af2a"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/MfaStepUpMiddlewareTests.cs",
+      "sha256": "d0a22795e69e629b4abc9f4bf8e07e3f1b818e1d46f6f3a99956a149c38afc01"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/MigrationPreflightTests.cs",
+      "sha256": "634eb1538dc730fea86351f790d1bcc5fd6428bbe937d4494697058790f45aec"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/NotificationsControllerAuthorizationTests.cs",
+      "sha256": "e050a0a030c57c922b0b50c9b457a474afa568dd31ff8fa0f73a469a7032538d"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/OnboardingPersistenceSqlTests.cs",
+      "sha256": "c627fb74174cd707c60a8a152207035d5727ccb3fd6b6c63ff5b0dcd2055d585"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/P1SecurityAndPolicyTests.cs",
+      "sha256": "4b794593d5ab394f21311eba0689d6f6060f57101e4baa4ad4b574980abe8c1c"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/PayrollCalculationPolicyTests.cs",
+      "sha256": "0263a104071ceb56e82727250e3892132dad20eabdd815cd0f023774902c96dd"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/PayrollControllerWorkflowTests.cs",
+      "sha256": "149ac90403310787c240ae98e27c8467f5266eb6681b13813b786095afb299f0"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/PayrollSqlWorkflowTests.cs",
+      "sha256": "4cab2bb4a09623b09b4db73afc1024984fd45de812ea6a659f54c50fc83315e2"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/PlatformTenantsControllerTests.cs",
+      "sha256": "7fa60e1d36703200ce6de66255a0a315420ba5233cc91cee470c6bf663a8a3de"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/ProductWorkflowsAndAuthzMatrixTests.cs",
+      "sha256": "3db8e8e286efe9d782555766f16b09040219b1be8481f9d242003347e4b8e7bc"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/QdrantVectorLifecycleTests.cs",
+      "sha256": "5465a7c9f8f8ba9fa5178298364c0247e3318490ae0ee3b8dfe44a1d3015506b"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/RedisDistributedRateLimitIntegrationTests.cs",
+      "sha256": "16866f2889f521d6337980cac5da4409faeea61b4ab9114934677d7d8327049a"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/Remaining27RouteAuthzTests.cs",
+      "sha256": "3fbb8c4e0f946e248315838977e8b862c364a9c1ac9ec979d49572fa83b583dc"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/RemainingHighRiskRouteAuthzTests.cs",
+      "sha256": "de13ca317f2f04fb000d2d8b9954304dd73bd070bca6fc7c111419645f18e2c4"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/SqlServerTenantIsolationTests.cs",
+      "sha256": "e0989d90a9fed7468e4772e291f772d67ccbd5a4e30fe7466c246e842c973689"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/SystemEmailOutboxSqlAndSmtpTests.cs",
+      "sha256": "9b67d0a6924285e9a56814ecc30a735bda2def78b2da83c33142f390f5e77c06"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TaskTune.Tests.csproj",
+      "sha256": "441b54d1b3892d6a8c87306dc94600c8f26e7ce8a24951a71ce23895c450c451"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TaskWorkflowCoverageTests.cs",
+      "sha256": "53a8626971e5961654f82fa138de21f157a04a548038fe5c398c62833b61733b"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantEntitlementAuthorizationTests.cs",
+      "sha256": "9bad27d12c7e29e56fca92546d48e995038bd1864062f768dea91a369d11e15a"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantEntitlementsControllerTests.cs",
+      "sha256": "88532e0d405d2d7af1dd34407687f38d321ebd6f7c2f4dcb2508624e34e4dcbe"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantIsolationTests.cs",
+      "sha256": "faf8e6a77865aad44a3f97dc75ea55b67519bbdd9a8638c03416abdbf10ae91b"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantLifecycleServiceTests.cs",
+      "sha256": "cf2fbb77f811645f65c9b05a7ea84c46d0d5e806c1400d84508f0622279035b0"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantMembershipMiddlewareTests.cs",
+      "sha256": "1faf9a899f81de65927a388bf866544174db82270394bed6309d6f90c777f4c2"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantQueryFilterMetadataTests.cs",
+      "sha256": "658df1fcd1376165031c256f9239caae73d809d2deaafde56e90a6842a37bf0e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantStorageCapacityServiceTests.cs",
+      "sha256": "0f1f8e0f26f14ac51bd577a49189e0b858602ce4a59aa3cf9e96716a4305364b"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantSubscriptionAdministrationTests.cs",
+      "sha256": "b88eac85210a5f4929cc558495834a77ef8efd4ce3da932960667cf113d5c53b"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantUsageControllerTests.cs",
+      "sha256": "8f04882737af039c4878e0e9cc2d4c677f553337ac791b9718815de8bc1fb934"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/TenantUsageMeterServiceTests.cs",
+      "sha256": "d1ff3a9bd6f045702176d0e5bad510f83227d0b89b4b1aa96d1f6febd3fac247"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/UsersControllerSeatCapacityTests.cs",
+      "sha256": "d8a36a9bbed4cd5e5367b0df294be7908d65954169323f736d40814f2d331ba7"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/Wave2SaaSAndSecurityTests.cs",
+      "sha256": "f7aa052975fb17c171552c56a992f21afe42012b089c19d8f0495cf926e18b17"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/Wave3RagAndSecurityTests.cs",
+      "sha256": "d4c4801f3ddae08c990c428422752f3966bd6a02c2447668cc8f8f1285b0f9c7"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/WorkforceSqlMigrationIntegrationTests.cs",
+      "sha256": "a83f3ecafa6fc9847a580419c22a3e685f0af08f18cf89a8db4c2e067f665747"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/packages.lock.json",
+      "sha256": "38f92cda765d7b50276d7258c4811c58948c3f3902ec853bd50d6170494d32f3"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.slnx",
+      "sha256": "95b39cb0a70f578622815b9d0959d3bd5797c284e485d4ab1d4c3e04f9ddcc5e"
+    },
+    {
+      "path": "tasktune-backend/TaskTuneAPI/dotnet-tools.json",
+      "sha256": "6f8b818ef9022addcdc543e40e1b4cff29258ef1e343df5a11d518fc562c20e0"
+    },
+    {
+      "path": "tasktune-frontend/.env.example",
+      "sha256": "28cb357c26d4684c8247b933b3a211b1605d1432a6046a39d84bcea4c132b270"
+    },
+    {
+      "path": "tasktune-frontend/.gitignore",
+      "sha256": "d50ab07e11fa4bf3b1c7c3312e1d7baeab56cca756832ccf40476823ad2a38b7"
+    },
+    {
+      "path": "tasktune-frontend/README.md",
+      "sha256": "ef9a7aab14baa21a1c2f4e9b68fe34afe98a448cc7d80711458ce1775f55801c"
+    },
+    {
+      "path": "tasktune-frontend/e2e/commercial-journeys.spec.js",
+      "sha256": "ffd9dcbf04b6158d4acbee54dd23e918a05370762495daec9ad88e250d5ea00e"
+    },
+    {
+      "path": "tasktune-frontend/e2e/frontend-security.spec.js",
+      "sha256": "494fd64561ee93dc3e27163e70ff32449cb7f7626c90f87242b9e7a4e6e0fb36"
+    },
+    {
+      "path": "tasktune-frontend/e2e/smoke.spec.js",
+      "sha256": "5a1fe391a521c79335b0d66705e8e2779cee21941d194c3a064ccab2955ce695"
+    },
+    {
+      "path": "tasktune-frontend/eslint.config.js",
+      "sha256": "683e3288de9a8745e8d546fa1edb5c6bc07ffd83fa607a97b2fbda81cf50eb89"
+    },
+    {
+      "path": "tasktune-frontend/index.html",
+      "sha256": "4363b20ab9a887ccb501b679b84c8899087ca2021caa46f6d602097c4c9aacc1"
+    },
+    {
+      "path": "tasktune-frontend/package-lock.json",
+      "sha256": "e80aa6b49c9013ff4d55ffbcbcb25778457cb41555dd1fbed393221f4dc2b894"
+    },
+    {
+      "path": "tasktune-frontend/package.json",
+      "sha256": "a3d573858dc07dc2a8c0ef002ae47e06979e658e8e06b4a327047051e5444082"
+    },
+    {
+      "path": "tasktune-frontend/playwright.config.js",
+      "sha256": "8ce8a3d6cf679387bcaeb4f8a9eb1880151b85a4e03c59bb7e218f4079387f65"
+    },
+    {
+      "path": "tasktune-frontend/public/theme-init.js",
+      "sha256": "6e9cda02ceca57973c4d8f31f88a6b38e9ed9553b1de1d950d7815a19a8c6175"
+    },
+    {
+      "path": "tasktune-frontend/public/vite.svg",
+      "sha256": "4a748afd443918bb16591c834c401dae33e87861ab5dbad0811c3a3b4a9214fb"
+    },
+    {
+      "path": "tasktune-frontend/src/App.jsx",
+      "sha256": "1938c8f6cee098042a1ba3b2a6b9ca097299b588849937372663ea9eb111dcd2"
+    },
+    {
+      "path": "tasktune-frontend/src/assets/react.svg",
+      "sha256": "35ef61ed53b323ae94a16a8ec659b3d0af3880698791133f23b084085ab1c2e5"
+    },
+    {
+      "path": "tasktune-frontend/src/components/ChatbotWidget.jsx",
+      "sha256": "3b5160f99be4febf3b3e44df858f910f3ed66fd2a7fd69b72ae866a2ede17eea"
+    },
+    {
+      "path": "tasktune-frontend/src/components/ServiceNotice.jsx",
+      "sha256": "8ae1c831a46b0368b63928a7f66265a6a542a306ce367208316af31ca0935d88"
+    },
+    {
+      "path": "tasktune-frontend/src/components/Sidebar.jsx",
+      "sha256": "e22ea4b4c78dce4b2fd9ebd0c141aaad350fd9c258164562e8c9a4a5d2128ebe"
+    },
+    {
+      "path": "tasktune-frontend/src/components/TopHeader.jsx",
+      "sha256": "42e31f4cb62365886460dc59dc032a186a0202277d6091aded76b8fd28db59c1"
+    },
+    {
+      "path": "tasktune-frontend/src/components/ai/TaskAiBlueprintEditor.jsx",
+      "sha256": "b0d4857913bc5a88a97980483dbe4b09f2cb5220c29b833b9e7a5907607ba69c"
+    },
+    {
+      "path": "tasktune-frontend/src/components/charts/ThemedCharts.jsx",
+      "sha256": "da1e4339f6fbac0b8db3548f0819a66cd58ca72078068fd00ba4a57ad9ce0719"
+    },
+    {
+      "path": "tasktune-frontend/src/components/ui/ScoreInput.jsx",
+      "sha256": "97dfa6414fd3fb40e0e3aa73544b0ac860c2f38f7a86c5e79d61465db858b69d"
+    },
+    {
+      "path": "tasktune-frontend/src/components/ui/index.jsx",
+      "sha256": "a10ab25018f12431c90946a60572a8b730ab80e1cfcc2f11bc8232aa3426ee30"
+    },
+    {
+      "path": "tasktune-frontend/src/constants/enums.js",
+      "sha256": "438f59cafda99c4886870cf50c4092e97bc9b4dca725c0892cfec66963e61674"
+    },
+    {
+      "path": "tasktune-frontend/src/contexts/AuthContext.jsx",
+      "sha256": "dc4c94020c6aad0a6868a3919a14e1426ac61d70d4446d935c0f655ca3cbb632"
+    },
+    {
+      "path": "tasktune-frontend/src/contexts/ThemeContext.jsx",
+      "sha256": "f77e9266c6399c56cc7942730902612fc8e5a952ee9e229e098fb73c418aa238"
+    },
+    {
+      "path": "tasktune-frontend/src/i18n/translations.js",
+      "sha256": "88e13900d5f59b31146fa9c8c7461f1147ff032d35193e200a3fff2341897cc6"
+    },
+    {
+      "path": "tasktune-frontend/src/index.css",
+      "sha256": "0b20e0c002f6c7b360620814feced8d0153ef6f5b93c6a8fba8d8fb2b7f07077"
+    },
+    {
+      "path": "tasktune-frontend/src/layouts/AppLayout.jsx",
+      "sha256": "ba01d2501ad8eac53ca7374176865b1d4da9cbaef2bd875cf2dedc9a23bb73f1"
+    },
+    {
+      "path": "tasktune-frontend/src/main.jsx",
+      "sha256": "049d9807046b687e2ead6ba860f0963d4774faef1c75d8c23a45e12b82f14925"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/Landing.jsx",
+      "sha256": "a08d1e2191d963d42f8f42a6b52cb465a52bed2990e49c8e0989e7712fb60a98"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/admin/AIControlPanel.jsx",
+      "sha256": "ca876d2a7d4340decefe26ac7cdca46241c422688e18b9683b012b432cfa877d"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/admin/AuditLogs.jsx",
+      "sha256": "a0a165452f748f871526aaf6b0255573c7f0b58f6cb26bb7e148e340149a95f0"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/admin/PlatformConsole.jsx",
+      "sha256": "f79f09daa1c267ff5913cec9488a180b91631c41a90901ef121fca1394e97f80"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/admin/RoleMatrix.jsx",
+      "sha256": "c82f06b3163f5bf8a5b7c55bf0603ca8d0496df5bdcb997885087d2da50aa6ca"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/admin/SecurityCenter.jsx",
+      "sha256": "06a5abf1e164c05c9781b4367c747b4e60baafb2d8bc560f8f9e365c35bb4973"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/admin/UsageAndBilling.jsx",
+      "sha256": "a664051de4039992034365a3cce110a9aab30b40e00de78734778aa4eae5fba8"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/admin/UsersManagement.jsx",
+      "sha256": "1bcf936a370686cf2b62b5ed69be8c08999d626deaee9e1d203a2059de05f7df"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/auth/ForgotPassword.jsx",
+      "sha256": "5f867023853c45044574b726076893da51127aa1c725fdd24ea889cfceaa1341"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/auth/Login.jsx",
+      "sha256": "ebd9f4c227aadca3703273f2a4c8f5244b9ce4333cdff032630e606300771740"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/auth/SignUp.jsx",
+      "sha256": "57837a26cb5a3818d849cb4cddc96f480d9161052437aaaefa866a7f4f33fce4"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/core/ProjectDetails.jsx",
+      "sha256": "1f3f5da5e655dba489df5a683ec06117d5d1f4ea632d257424996fc94e3337b8"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/core/Projects.jsx",
+      "sha256": "bae89b3fe8232defdb9574abb2d33d8408899a974f471c3f32554ffb3245db10"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/core/TasksManagement.jsx",
+      "sha256": "11e448c4c08c74a4109970624407872984a15b4ce3d8b9e605a2de9483cdd306"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/employee/Dashboard.jsx",
+      "sha256": "39e10319e0522ba8efa53958ab0de55500f302e3418255daacd0f2baa4a4453c"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/employee/MyEvaluations.jsx",
+      "sha256": "73e63e913f57d916a2a6d51cd7402c95b20eaa917bae24603e0650be07f505f5"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/employee/SubmitProgress.jsx",
+      "sha256": "1eaeb04a20f04219ce00b08afa39ef889f9dc2c5a9cd12ea91deb9c7117c460d"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/employee/TaskDetails.jsx",
+      "sha256": "299d394bd538f026e382f6ffc8a60c44906f0e9b480174127fed309fa8ae0840"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/executive/Dashboard.jsx",
+      "sha256": "74e5d5cd62a88948d68ce67339b67fb95a2445c7b5d87709c41b0d325ed2fb4c"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/executive/Reports.jsx",
+      "sha256": "e28baea217e1ac66ab35ca6843324a07aa0c697d16c25f922af00b9a5df6366e"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/hr/CommunicationCenter.jsx",
+      "sha256": "1b74650fb980577a0256f9e3bf0b2e46c24c656c585b0d3eac21eda7245f7031"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/hr/Dashboard.jsx",
+      "sha256": "d694072c85f5f1e28a2e76e990caa67d667c9e8fb9576d4feff3cac297f52cde"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/onboarding/WorkspaceOnboarding.jsx",
+      "sha256": "b0870f441883b2dba525574400a342893a43cce6ea79e45a8ef57023a89f76de"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/shared/AttendanceCenter.jsx",
+      "sha256": "1bbdec285f702425cc5b642689d314b61a9d6e972054da87c426926b3df937ce"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/shared/EmployeeProfile.jsx",
+      "sha256": "82fcbfa835850f8d5a98efe31b24e30b384794d6a08128905d2918beb40e16e4"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/shared/HRWorkforceCenter.jsx",
+      "sha256": "371fbcefb808a333028fb3635b56eeaec308e2d6275bda4d86ef9aa9a0271003"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/shared/KnowledgeBase.jsx",
+      "sha256": "b7f6a4008b0f7bf5c22ce2ef6e5542f9b60fb7144e88c088858a175d90effb81"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/shared/LeaveCenter.jsx",
+      "sha256": "8133db5fec0ec0588b1e037d420de2bf9259b6fd48d8a503b25244af75e81ba4"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/shared/Notifications.jsx",
+      "sha256": "5e2253046dae910fb0d242719bd6b3050782aba53cc850607cf262e8d46426e0"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/shared/OrgChart.jsx",
+      "sha256": "5b8397cf0bd0393be052f1ded2a4349ef00c95d4c2c3f6ce0c57be66b1981bc9"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/shared/PayrollCenter.jsx",
+      "sha256": "d8327a00e17a000299e8ad75d979f14836e47c4dac946ca37a51c4dbba9ceafd"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/shared/Settings.jsx",
+      "sha256": "9dc229b99cda660aead69d16e237f4af2f1efe2fdd0bac99c942729582c24dd7"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/supervisor/Dashboard.jsx",
+      "sha256": "ae93eb35eb554e72a06dd2f6e876b73734be6418a3d3230543a1231b4ba7bd46"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/supervisor/TaskReview.jsx",
+      "sha256": "2b17e47b913a95520dbad3d3935215e5fe248f718610d602937cfefc1dce5a89"
+    },
+    {
+      "path": "tasktune-frontend/src/services/api.js",
+      "sha256": "bdcb7fc62160d42fcf33892178de8f7778f7fa0834e96daa02106c0dca325c28"
+    },
+    {
+      "path": "tasktune-frontend/src/services/attachmentService.js",
+      "sha256": "6b3ac316338eacb0b0e5dc2d56d093968b11620e7f5c1f6c25c1033441200cfa"
+    },
+    {
+      "path": "tasktune-frontend/src/services/attendanceService.js",
+      "sha256": "a7470b2f4a9380a2db5211d550f7234f8d0c948ab77a0179ac539475eb7d395f"
+    },
+    {
+      "path": "tasktune-frontend/src/services/auditService.js",
+      "sha256": "e4921d6b6f0655fc1081296cf5f248294cae46df274163c1fef2ed60e3f4b3a7"
+    },
+    {
+      "path": "tasktune-frontend/src/services/authService.js",
+      "sha256": "401f374c476cbad80d83ce95ec3d91d8f17cec4c5b2da8a1259c3aa9639ee48a"
+    },
+    {
+      "path": "tasktune-frontend/src/services/billingService.js",
+      "sha256": "d31fec82f1e00626e2688b2aed65421327df7bb7a351808d393f7c192c3452e0"
+    },
+    {
+      "path": "tasktune-frontend/src/services/chatService.js",
+      "sha256": "cf835692b4a1c4a94d3a3238305205c90628e0b69badc540c80ded392bb0ba7d"
+    },
+    {
+      "path": "tasktune-frontend/src/services/commentService.js",
+      "sha256": "11a0faeb5095cc3968a0ab481cb42dbb48bc075e16abfc3b2b8126ce84dd97f4"
+    },
+    {
+      "path": "tasktune-frontend/src/services/communicationService.js",
+      "sha256": "aa5ff0bda4ce636a3c65c8d4f213907b7b0d064d93042ad4e772e27ee3704e25"
+    },
+    {
+      "path": "tasktune-frontend/src/services/dashboardService.js",
+      "sha256": "a4019f42481e8214dfcd9f28b2609eda566607f69d84ad27771348e277479a5c"
+    },
+    {
+      "path": "tasktune-frontend/src/services/departmentService.js",
+      "sha256": "e0899dc306285d20397d3ff4f177cd630130112bbae2666be4a6a54a0bd6c6fc"
+    },
+    {
+      "path": "tasktune-frontend/src/services/evaluationService.js",
+      "sha256": "1a2e935a9fabc9e69e8e3d24fcffc6edcce17e06a984a8a7f16a48d0fd066077"
+    },
+    {
+      "path": "tasktune-frontend/src/services/hrWorkforceService.js",
+      "sha256": "90f633983df784a980247a7801fa352772683aaef337db56ed5ed10a8936c671"
+    },
+    {
+      "path": "tasktune-frontend/src/services/knowledgeService.js",
+      "sha256": "352e4d2709283c91f2283806e1e5fc51ab400315215634df30555396ac65c9d1"
+    },
+    {
+      "path": "tasktune-frontend/src/services/leaveService.js",
+      "sha256": "4572ebd4d614d5bdfb5e45c9782e6eca498d18826ffc21596720d2642117c93e"
+    },
+    {
+      "path": "tasktune-frontend/src/services/notificationService.js",
+      "sha256": "57080031511d36e5958a0931f475f5624d0f9c59edb1dd92465d7e5722659d2b"
+    },
+    {
+      "path": "tasktune-frontend/src/services/onboardingService.js",
+      "sha256": "551f7a265f13d07b7bd1450880df06de7385bb52f709fd9fe16103f2a27aac8f"
+    },
+    {
+      "path": "tasktune-frontend/src/services/orgChartService.js",
+      "sha256": "de83a35f00c64641dc34957bc22341e40ff832c166d2232bb3f8a6435db61464"
+    },
+    {
+      "path": "tasktune-frontend/src/services/payrollService.js",
+      "sha256": "9d878921b07e29586d37a96bae39a4693fa60f9dc43829da080e441517741789"
+    },
+    {
+      "path": "tasktune-frontend/src/services/platformService.js",
+      "sha256": "5d321c1772d1d1090aaf83295e61be334241ebfd93048d285653bb58b3c935a7"
+    },
+    {
+      "path": "tasktune-frontend/src/services/positionService.js",
+      "sha256": "53cff0292c5bcd492918b9ac867e4701725ac66468955d03b3eda5f74bf6f153"
+    },
+    {
+      "path": "tasktune-frontend/src/services/projectService.js",
+      "sha256": "608821fffb55f8d254b2b513ac7f422a796b4bed82cae15a11b9544f3e24a994"
+    },
+    {
+      "path": "tasktune-frontend/src/services/reportService.js",
+      "sha256": "a9134509cd8d01cf8ea6b1d0ff41ab2fb79fa7926c9fc80d66901bbf9bf51840"
+    },
+    {
+      "path": "tasktune-frontend/src/services/reportingLineService.js",
+      "sha256": "ed09c791e942624ce96ffdef6cd433962e8e339a0d8abce02a5c4a443c0457ef"
+    },
+    {
+      "path": "tasktune-frontend/src/services/searchService.js",
+      "sha256": "f49c74e6e832923724223038a6e3037c535bb05d0799ed92167edecd6fb9a8e5"
+    },
+    {
+      "path": "tasktune-frontend/src/services/securityService.js",
+      "sha256": "ed67d5520825495d06a79e99d34b9b3c994240ced64e98f479fdf67cc533f594"
+    },
+    {
+      "path": "tasktune-frontend/src/services/settingsService.js",
+      "sha256": "88f74cf4cf8a3acdf326b92b72c7eab25f9cf3f88d303be1c9cfb371633d8900"
+    },
+    {
+      "path": "tasktune-frontend/src/services/taskService.js",
+      "sha256": "27d0b857241b1f884019a82a60837f440c6255373360be7de8bc6e11186ec431"
+    },
+    {
+      "path": "tasktune-frontend/src/services/userService.js",
+      "sha256": "ccff3889893681d665b224e871d28e5bab39e7a0f91b0f325ba03d29ce19fe7f"
+    },
+    {
+      "path": "tasktune-frontend/src/test/AIControlPanel.test.jsx",
+      "sha256": "4a029984414ef403bbf4fdcce90e573d5c4bc69831fe5a7de507e4ef1d2fe76b"
+    },
+    {
+      "path": "tasktune-frontend/src/test/Plan1UiAndBlueprint.test.jsx",
+      "sha256": "dd6cdbe05b0d911afd6636696da4fb81f05adeeeb417d929b8609ea3c80d0816"
+    },
+    {
+      "path": "tasktune-frontend/src/test/ServiceNotice.test.jsx",
+      "sha256": "1ea908dace35e27619e95ee442aa55130fbe691dc3016bfcbebbff89a143e36f"
+    },
+    {
+      "path": "tasktune-frontend/src/test/UsageAndBilling.test.jsx",
+      "sha256": "cb70aed1b4e95cd7c8ef217e7837da0d9d37ecb83de25b740b5ed65ffc56dabd"
+    },
+    {
+      "path": "tasktune-frontend/src/test/WorkspaceOnboarding.test.jsx",
+      "sha256": "82bc78c04f345264b1bbd1100950b7b221fa2983ab55e2db7f52e442b6132dc3"
+    },
+    {
+      "path": "tasktune-frontend/src/test/api.test.js",
+      "sha256": "75a2dc1ef86ff6d659ba23f4c9e707d4c9aafcf125255185957a6b4bde966b57"
+    },
+    {
+      "path": "tasktune-frontend/src/test/enums.test.js",
+      "sha256": "623c6f99a9cbb8ec58e751942f79eee170dcc1283f79cc5705613b0355299b08"
+    },
+    {
+      "path": "tasktune-frontend/src/test/mfaStepUp.test.js",
+      "sha256": "a643812779db2959490e3c664916019c31e2502f4d965f6e9c9a7de0dc34db5f"
+    },
+    {
+      "path": "tasktune-frontend/src/test/setup.js",
+      "sha256": "f71ca1cf640eac1977e9a2c151d989dbaebb2eaea41c87bfee752c8734520fc9"
+    },
+    {
+      "path": "tasktune-frontend/src/utils/authStorage.js",
+      "sha256": "d1e1130baf5c1d2556a367265ffc9a2114d8557436f686220db7b7241b4fc655"
+    },
+    {
+      "path": "tasktune-frontend/vite.config.js",
+      "sha256": "9b61ae50db0dc8e04d757e084a6123476f460e36c1fcae96b1339cba05ee8a6a"
+    },
+    {
+      "path": "workers/.gitignore",
+      "sha256": "3f9d55b38067f297df8d37d0a2dbc0b69b8ba616e31274c1d61a9ca717b59c08"
+    },
+    {
+      "path": "workers/api/migrations/0001_initial_d1_schema.sql",
+      "sha256": "0d1c812063c16d3b3019323fc44ef929aad2c66dda3f8055fc307cac3fa04dd0"
+    },
+    {
+      "path": "workers/api/migrations/0002_schema_migrations_and_tracking.sql",
+      "sha256": "6ca5a4eb1530a64229f0508e5df9cf5b41f331fe9f1b6387a9e53a4e19fd9c14"
+    },
+    {
+      "path": "workers/api/migrations/0003_subtasks_and_conversations.sql",
+      "sha256": "b0b81c469678b0eab5a0383fc34ad297a394af6cc2fb63e6bec267d08b7d4f73"
+    },
+    {
+      "path": "workers/api/migrations/0004_knowledge_rag_and_quotas.sql",
+      "sha256": "766ba27f6d214192a59e79bce005e78bee7269b86dae124dec7d44f699ba12e1"
+    },
+    {
+      "path": "workers/api/src/app.mjs",
+      "sha256": "f2a8a087131e6ec5f941f7dfab8529ce9c018c86a26cb98d45a4bf994da08412"
+    },
+    {
+      "path": "workers/api/src/index.mjs",
+      "sha256": "4ee931041945acb56d48ff2cb5fbec3f30ac49d4d29d9325f9150ee653714515"
+    },
+    {
+      "path": "workers/api/src/middleware/auth.mjs",
+      "sha256": "3a461ef970a8f629ab2021f2667c5cbca2ef598557872671a96bd98dfda7ed44"
+    },
+    {
+      "path": "workers/api/src/middleware/quota_guard.mjs",
+      "sha256": "feffa35d98ee73c718e7a76f6c6ad988d5774e3f5c5337e027366c56bfb0f9bd"
+    },
+    {
+      "path": "workers/api/src/ports/password_hasher.mjs",
+      "sha256": "213629b8b48a9095acd9671a0a0448f7c59311961f0b238aa7fe9fc30568303a"
+    },
+    {
+      "path": "workers/api/src/repositories/tenant_scoped_repo.mjs",
+      "sha256": "85296355fa2c583c09e07750350c3a481411e5654868dfc60ce4e865f2ee700b"
+    },
+    {
+      "path": "workers/api/src/services/agent_gateway_client.mjs",
+      "sha256": "9ce2dbd3026415ec8089635cecce8d07a82df5eb5059014a35a7f654edd155f6"
+    },
+    {
+      "path": "workers/api/src/services/rag_engine.mjs",
+      "sha256": "89cb12643980d43898907a6a68a790df5fe5b3f85e39ee499d3d54782d1dc03f"
+    },
+    {
+      "path": "workers/api/src/services/rag_engine_v2_baseline.mjs",
+      "sha256": "5c80877aefe05f15ebd609873c0c887ee39bccbef5795fbd3e9509e2bf3988ad"
+    },
+    {
+      "path": "workers/api/src/services/rag_engine_v3_baseline.mjs",
+      "sha256": "ef7f00dfb8ce78bfae165f8f5033f4e60415e7972e72ac1ab4fe60e8ebe5a43a"
+    },
+    {
+      "path": "workers/api/src/validation/dtos.mjs",
+      "sha256": "d73a906e59ce5eed039a5d34e7802f041a2ff3ce5232e4f8c09498daed4c642a"
+    },
+    {
+      "path": "workers/api/tests/es3_es5_slice.test.mjs",
+      "sha256": "517a5f5140851f5019d8b0f615277d7fc1bb41faaf85073a17715d8cdc4e97bd"
+    },
+    {
+      "path": "workers/api/tests/es8_rag_and_quota.test.mjs",
+      "sha256": "4eea0e18522237a7193922119ec0fa67bd45c16f72f7d6de51b5f42a128e9dfa"
+    },
+    {
+      "path": "workers/api/tests/es8_rag_dev_eval.test.mjs",
+      "sha256": "ce5108718ba17e5bd08b063e84ce7e2772e7d405bc704fbd803762dee58cdc2f"
+    },
+    {
+      "path": "workers/api/tests/es8_rag_holdout_eval.test.mjs",
+      "sha256": "5e68a2c3a1f1e62e996ff2f6411fab3f4395ab2675a0bff7105dad7cde5b15c4"
+    },
+    {
+      "path": "workers/api/tests/es8_rag_holdout_v2_eval.test.mjs",
+      "sha256": "9228f53511003123dccb7168649c1b02928f5f8d892c62cd0d511ce523c81a48"
+    },
+    {
+      "path": "workers/api/tests/es8_rag_quality_eval.test.mjs",
+      "sha256": "420ffb786f00f9ff963a8290fa8c89b24770a55c85d06d70fdb1205808535de6"
+    },
+    {
+      "path": "workers/api/wrangler.toml",
+      "sha256": "031ccbccecf13423232054af23e879aa5d3b21ffbeb4fbc733832f42271db038"
+    },
+    {
+      "path": "workers/es2-feasibility/README.md",
+      "sha256": "9ad1658498ebd2d0a1ac26f039be7d94b59475d5f603868823f473f6f9a80c67"
+    },
+    {
+      "path": "workers/es2-feasibility/python-agent-probe/pyproject.toml",
+      "sha256": "ae45f1bb656299db2567cf39a7a40945b8eb1d2e2233615088e9f7508c291e3c"
+    },
+    {
+      "path": "workers/es2-feasibility/python-agent-probe/src/direct_llm_http.py",
+      "sha256": "1988be1bf001af52fa9c9f294042b9104dbfdec583d133ef7c887e0fd53dc38e"
+    },
+    {
+      "path": "workers/es2-feasibility/python-agent-probe/src/entry.py",
+      "sha256": "e4f1d557c9e28e28c07f4c8ef8dde757d6c3eac2f57890ab92d92ea0f33a5fa8"
+    },
+    {
+      "path": "workers/es2-feasibility/python-agent-probe/wrangler.toml",
+      "sha256": "c05666cc3b50b79cfd64cb212648c9ce1bed04d6e4e07b44a9588a95205318c4"
+    },
+    {
+      "path": "workers/es2-feasibility/python-agent-probe/wrangler.toml.template",
+      "sha256": "c05666cc3b50b79cfd64cb212648c9ce1bed04d6e4e07b44a9588a95205318c4"
+    },
+    {
+      "path": "workers/es2-feasibility/src/bcrypt_pure.mjs",
+      "sha256": "8083e46b4023c56be12f329dafc95d647005e12947741765dcbc2a65874a63c3"
+    },
+    {
+      "path": "workers/es2-feasibility/src/byok_keyring_crypto.mjs",
+      "sha256": "897fdd3bea4a7e2b1dfe2e1ac6b0cf4af2a3b616c25cfc72f5e9cde9dfe37f11"
+    },
+    {
+      "path": "workers/es2-feasibility/src/d1_adapter_and_workloads.mjs",
+      "sha256": "c91c463ef15b5d255d4afe18d0ef1717c6fa74ba0a9f144f3782e55626805327"
+    },
+    {
+      "path": "workers/es2-feasibility/src/jwt_and_tenancy.mjs",
+      "sha256": "71da135aea76dcd60f04666c48a175aae5b1a2243d97dcd0532d64adb6547d3c"
+    },
+    {
+      "path": "workers/es2-feasibility/src/password_security.mjs",
+      "sha256": "9c7169b885e08ec8961ac9e7dbbb7baf8ec13b8192470b88cf7461c06c41cad2"
+    },
+    {
+      "path": "workers/es2-feasibility/src/probe_worker.mjs",
+      "sha256": "fd8f00283dd23dabc9848622ee9770e5e279771422407b7916186a871aa6f59e"
+    },
+    {
+      "path": "workers/es2-feasibility/tests/es2_workers_harness.test.mjs",
+      "sha256": "206d3050068edbffe1ae41f622c9e28dc5f2dbe12c9351748efb9adbe370e221"
+    },
+    {
+      "path": "workers/es2-feasibility/wrangler.toml",
+      "sha256": "30deead9b1d6f8bbfde8e4e8bbdc5008ec7bc3a899f8cce277eaa21a9837212c"
+    },
+    {
+      "path": "workers/es2-feasibility/wrangler.toml.template",
+      "sha256": "4c8f898054ec973d73cac617e3e7d2128ad22dc7716375c6c830ccb0620a68ce"
+    },
+    {
+      "path": "workers/r4-1-bench/src/agent1_ts.mjs",
+      "sha256": "1a6c7ffd36b86885f0fdcf5f7075f524ec7fa0025c6a18f20d8f0d681214851d"
+    },
+    {
+      "path": "workers/r4-1-bench/src/index.mjs",
+      "sha256": "da384678a37f37023c4a27d6f06aa0df693a605f83a5deec28e452f6ebf7c986"
+    },
+    {
+      "path": "workers/r4-1-bench/src/password_bench.mjs",
+      "sha256": "ccc7fb79e209e7e953a7ad79d8781eca74ebee53f7de3bea97e3548e4c43c750"
+    },
+    {
+      "path": "workers/r4-1-bench/tests/r4_1_local_parity.test.mjs",
+      "sha256": "359609ee6b31090eb70ef680fe92a3c5c3e9b58ad5395f90a5860198a87bcaef"
+    },
+    {
+      "path": "workers/r4-1-bench/wrangler.toml",
+      "sha256": "bf370ffd6632666c081561a6b9255a17c37b55137029fff2f122163bf5d198da"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0005_p1_schema_parity.sql",
+      "sha256": "21508f529d1690ef8848c7b94daecc63b336f6e28e5ab1fbffbb80dcf708371a"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0006_wave2_schema_foundation.sql",
+      "sha256": "574047dbb6acefab525e9e61d1923af4d0becaf2376fca20a2a36fc530083a2e"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0007_daily_request_usage.sql",
+      "sha256": "fc8ce5b8c1e4e03187f4c4adb6b152bf8c39a6574271d382b279010d93a1e304"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0008_task_creators.sql",
+      "sha256": "d113a51925a4447d74bb69fe910bec20e6c263330906f8e2288dfc50e09b4351"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0009_user_settings.sql",
+      "sha256": "92b505b4508d5a7251d9e5de6cdf2f34c693284f6e136ccb798b4175fa552ef9"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/agents/agents_2_to_5_ts.mjs",
+      "sha256": "fce58a526ac5d60e076c61d530766941d3edd31ce139d7e2ea580b66cb011c5a"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/audit.mjs",
+      "sha256": "7b5062a8221b0bed65b72ae76dccf3d866d69e6e0dca0f799293b21e3060f4bc"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/auth_boundary.mjs",
+      "sha256": "b3ad9067436b45a4f698e78c16b355d0b5fea60b5a411c1531c87ef389a50caf"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/d1_repo.mjs",
+      "sha256": "22fa0cbcc2328369be8efe9090605762ede6a11442c0d55d2c080c830a631544"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/d1_sql_repo.mjs",
+      "sha256": "53f6a3940c76c907ab69f4bc2828cb5e25e76f4543e07ef6fbba7963b124583b"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/env.mjs",
+      "sha256": "0ec4cac62bc8cfa93a2289f0c9db157c615d03d95a2018f74beb70e539e26a13"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/errors.mjs",
+      "sha256": "321e93de247e1a2a093933d1d5d1e8d3be1d05d63c3bb3a3c7823f5d476bb5e4"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/hmac.mjs",
+      "sha256": "f1bdf2eee617871bdd659229948b5136dc67f936d012bc065023cb71e921a7b1"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/organization_repo.mjs",
+      "sha256": "c54a8dfac24c16ebb2b0122a0f800a507678f9edaffa95508078f0fc9121365c"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/provider_egress.mjs",
+      "sha256": "87836f7bc76dd1ff0ff91e930f05eae40319555ee725e5c420c84c3c7d962871"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/rate_limit.mjs",
+      "sha256": "356ade7543b16b429295335a073914b207c74f9bd53419d07b44183fa58feaab"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/rbac.mjs",
+      "sha256": "a732945a8dedf621bf8f7086620725783c9879c9e923a08c360d48b4b0c3376a"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/index.mjs",
+      "sha256": "45da6f83c0eb2810d67b87217298ebe8fcec1cd0c7b1702793a332df1468b688"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/p1_routes.mjs",
+      "sha256": "8e6aaed8667a6056cadd438d4fc3beb3deadb0a89413b131f0b3501b58626bf5"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/router.mjs",
+      "sha256": "ebcbe182546b2276a857868a5e26120a16df745830c79a4a0a008e55dc372503"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/notification.test.mjs",
+      "sha256": "7b4c6b92ca92eafdb82cdd66542bf0bc69633e4f5d372d76de2e4e0a24701bef"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/r4_2_gateway.test.mjs",
+      "sha256": "19730fa2d77d14f7157c581d825ca519b1c594a9c529100833614460df8977a2"
+    },
+    {
+      "path": "workers/r4-2-gateway/wrangler.toml",
+      "sha256": "8e17052361dc9ef31797fc0a6a826872ef76ef60da85e1833e0911a050805b73"
+    }
+  ]
+}

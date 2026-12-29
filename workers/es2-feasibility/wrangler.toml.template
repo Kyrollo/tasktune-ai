@@ -1,0 +1,31 @@
+# TEMPLATE ONLY — NOT DEPLOYED AND NO CLOUDFLARE RESOURCES PROVISIONED
+# Copy to wrangler.toml only AFTER owner approves isolated Cloudflare Free test provisioning.
+name = "tasktune-es2-api-probe"
+main = "src/probe_worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ENVIRONMENT = "es2-feasibility"
+JWT_ISSUER = "TaskTune"
+JWT_AUDIENCE = "TaskTuneClient"
+
+# Provision ONLY after explicit owner approval (Free plan allows 10 D1 DBs / 500 MB each)
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "tasktune-es2-test"
+# database_id = "<REPLACE_AFTER_OWNER_APPROVED_D1_CREATE>"
+
+# Durable Objects (Free plan: SQLite-backed ONLY)
+# [[durable_objects.bindings]]
+# name = "TENANT_LIMITER"
+# class_name = "TenantRateLimiterDO"
+# [[migrations]]
+# tag = "v1"
+# new_sqlite_classes = ["TenantRateLimiterDO"]
+
+# Secrets (set via `wrangler secret put` — NEVER commit secrets!)
+# JWT_SECRET_KEY
+# AI_SECRETS_ENCRYPTION_KEY
+# AI_SECRETS_KEYRING_JSON
+# AGENT_HMAC_SECRET

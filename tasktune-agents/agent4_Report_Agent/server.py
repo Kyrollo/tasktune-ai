@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import concurrent.futures
 import logging
 import os
 import sys
@@ -105,15 +103,6 @@ app = FastAPI(
 add_agent_security(app)
 
 
-def _run_agent_sync(initial_state: dict) -> dict:
-    agent = build_progress_agent()
-    loop = asyncio.new_event_loop()
-    try:
-        return loop.run_until_complete(agent.ainvoke(initial_state))
-    finally:
-        loop.close()
-
-
 @app.post(
     "/api/report/generate",
     response_model=ReportResponse,
@@ -177,9 +166,8 @@ async def generate_report(request: ReportRequest):
             "error": None,
         }
 
-        loop = asyncio.get_running_loop()
-        with concurrent.futures.ThreadPoolExecutor() as pool:
-            result = await loop.run_in_executor(pool, _run_agent_sync, initial_state)
+        agent = build_progress_agent()
+        result = await agent.ainvoke(initial_state)
 
         if result.get("error") or not result.get("report"):
             raise HTTPException(status_code=502, detail=result.get("error") or "Report pipeline failed.")

@@ -26,3 +26,7 @@
 - Migration checksum semantics: tracked `dbo.SchemaMigrations.Sha256Hex` rows for `011`–`022` hash the migration name, while the registry hashes each full SQL file and a Python regression compares file hashes. I compared file digests with SQL's UTF-16LE name-hash construction for migrations `011`–`014`, `021`, and `022`; none is a file-content checksum. This is an integrity limitation, not proof that deployed SQL was modified. The owner should decide whether a runner is needed; until then verify release SQL artifacts against the registry before execution.
 - Endpoint authorization CSV is route/auth metadata only (233 actions), not proof of resource, field, role, or tenant isolation.
 - Codex Security scan snapshots in earlier evidence predate subsequent code/doc changes; launch a fresh diff scan only after source changes settle, and do not describe any partial scan as clean.
+
+## 2026-12-29 Revision 4
+
+The [R4 continuation](docs/engineering/enterprise-scalability-plan/revision-4/continuation/EXECUTION_LEDGER.md) records the frozen checkpoint, user settings mismatch, task access rules, supply-chain findings and release blockers.

@@ -1,0 +1,23 @@
+# ES-2 Isolated Cloudflare Free Feasibility Probe (NOT production)
+name = "tasktune-es2-api-probe"
+main = "src/probe_worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ENVIRONMENT = "es2-feasibility"
+JWT_ISSUER = "TaskTune"
+JWT_AUDIENCE = "TaskTuneClient"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tasktune-es2-test"
+database_id = "56aa4dbe-48ec-4fc7-9868-b88de2a4419a"
+
+[[durable_objects.bindings]]
+name = "TENANT_LIMITER"
+class_name = "TenantRateLimiterDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TenantRateLimiterDO"]

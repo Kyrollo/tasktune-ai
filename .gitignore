@@ -49,3 +49,6 @@ branch_log.txt
 
 # Local agent/IDE metadata
 .serena/
+.wrangler/
+.dev.vars
+.dev.vars.*

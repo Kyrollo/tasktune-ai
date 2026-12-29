@@ -1,0 +1,21 @@
+# TEMPLATE ONLY — Option 2 Cloudflare Tunnel (`cloudflared`, $0.00/mo)
+# Exposes ONLY the authenticated .NET 10 gateway (BCrypt auth + PDF + internal agent proxy).
+# CPython Agent Service (127.0.0.1:8090) is NEVER exposed directly to the public internet!
+#
+# Prerequisites (owner-controlled, NOT provisioned automatically):
+#   1. Authenticated `cloudflared tunnel create tasktune-pilot`
+#   2. Replace <TUNNEL_UUID> and credentials-file path
+#   3. Zero paid plan required for Cloudflare Tunnel outbound connections
+
+tunnel: <TUNNEL_UUID>
+credentials-file: /path/to/<TUNNEL_UUID>.json
+
+ingress:
+  # Authenticated .NET 10 backend (handles BCrypt $2a$11$ login, PDF extraction, and proxies HMAC-signed calls to 127.0.0.1:8090)
+  - hostname: auth-pilot.example-tunnel.invalid
+    service: http://127.0.0.1:5000
+    originRequest:
+      noTLSVerify: false
+      connectTimeout: 10s
+  # Catch-all deny (never route CPython 127.0.0.1:8090 publicly!)
+  - service: http_status:404

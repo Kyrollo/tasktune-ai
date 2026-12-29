@@ -8,6 +8,22 @@ permissions:
   contents: read
 
 jobs:
+  workers:
+    name: Worker contracts and local migration integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: actions/setup-python@8d9ed9ac5c53483de85588cdf95a591a75ab9f55
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest
+      - run: python -m pytest scripts/tests/test_r4_migrations.py -q
+      - run: python scripts/verify_r4_wave2.py
+      - run: node --test "workers/*/tests/*.test.mjs"
+
   backend:
     name: Backend build and regression tests
     runs-on: ubuntu-latest

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from langgraph.graph import END, START, StateGraph
+from tasktune_shared.pure_state_runner import END as PURE_END, PureAsyncStateRunner
 
 from .nodes import (
     analyze_task,
@@ -24,32 +24,44 @@ def _route_by_complexity(state: TaskGuidanceState) -> Literal["quick_guidance", 
     return "detailed_guidance"
 
 
-def build_task_guidance_graph() -> StateGraph:
-    """Construct and compile the Task Guidance state graph.
+def build_task_guidance_pure_runner() -> PureAsyncStateRunner:
+    """Build Task Guidance workflow on PureAsyncStateRunner (zero langgraph; Cloudflare-safe)."""
+    return (
+        PureAsyncStateRunner()
+        .add_node("analyze_task", analyze_task)
+        .add_node("quick_guidance", quick_guidance)
+        .add_node("detailed_guidance", detailed_guidance)
+        .add_node("assess_risks", assess_risks)
+        .add_node("define_success_criteria", define_success_criteria)
+        .add_node("compile_output", compile_output)
+        .set_entry_point("analyze_task")
+        .add_conditional_edges(
+            "analyze_task",
+            _route_by_complexity,
+            {
+                "quick_guidance": "quick_guidance",
+                "detailed_guidance": "detailed_guidance",
+            },
+        )
+        .add_edge("quick_guidance", "assess_risks")
+        .add_edge("detailed_guidance", "assess_risks")
+        .add_edge("assess_risks", "define_success_criteria")
+        .add_edge("define_success_criteria", "compile_output")
+        .add_edge("compile_output", PURE_END)
+    )
 
-    Graph topology::
 
-        START
-          │
-          ▼
-        analyze_task
-          │
-          ├──(simple)──► quick_guidance ──┐
-          │                               │
-          └──(complex)─► detailed_guidance─┤
-                                          │
-                                          ▼
-                                    assess_risks
-                                          │
-                                          ▼
-                              define_success_criteria
-                                          │
-                                          ▼
-                                    compile_output
-                                          │
-                                          ▼
-                                         END
-    """
+async def arun_task_guidance_pure(task_input: dict[str, Any]) -> dict[str, Any]:
+    """Async entrypoint using PureAsyncStateRunner (eliminates Cloudflare Worker 1101)."""
+    runner = build_task_guidance_pure_runner()
+    result = await runner.ainvoke({"task": TaskInput(**task_input)})
+    return result["final_output"]
+
+
+def build_task_guidance_graph():
+    """Construct and compile the Task Guidance LangGraph (CPython backward-compat)."""
+    from langgraph.graph import END, START, StateGraph
+
     builder = StateGraph(TaskGuidanceState)
 
     builder.add_node("analyze_task", analyze_task)
@@ -96,4 +108,11 @@ def run_task_guidance(task_input: dict[str, Any]) -> dict[str, Any]:
     """
     graph = build_task_guidance_graph()
     result = graph.invoke({"task": TaskInput(**task_input)})
+    return result["final_output"]
+
+
+async def arun_task_guidance(task_input: dict[str, Any]) -> dict[str, Any]:
+    """Async LangGraph entrypoint for Cloudflare Python Workers (avoids executor threads)."""
+    graph = build_task_guidance_graph()
+    result = await graph.ainvoke({"task": TaskInput(**task_input)})
     return result["final_output"]

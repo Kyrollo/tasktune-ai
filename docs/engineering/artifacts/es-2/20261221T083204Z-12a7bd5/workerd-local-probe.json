@@ -1,0 +1,32 @@
+{
+  "runtime": "workerd (local via wrangler 4.176.0 dev --local)",
+  "date": "2026-12-21",
+  "note": "Real workerd runtime execution (NOT live Cloudflare Free edge telemetry — account not logged in). Note: in workerd, performance.now() on synchronous/WebCrypto calls measures elapsed wall time without network I/O.",
+  "wrangler_dry_run": {
+    "status": "PASS",
+    "bundle_total_kib": 31.27,
+    "bundle_gzip_kib": 8.50
+  },
+  "password_benchmarks_ms": {
+    "pbkdf2_sha256_100k": { "ok": true, "hash_ms": 44, "verify_ms": 44 },
+    "bcrypt_cost_10_plus_upgrade": { "ok": true, "hash_ms": 100, "verify_and_upgrade_ms": 99 },
+    "bcrypt_cost_11_plus_upgrade": { "ok": true, "hash_ms": 112, "verify_and_upgrade_ms": 155 }
+  },
+  "probes": {
+    "byok_crypto_aes_gcm_v2": { "ok": true, "prefix": "enc:v2:es2:", "roundtrip_match": true },
+    "jwt_hs256_and_tenant_context": { "ok": true, "companyId": 42, "rejectedMissingTenant": true },
+    "ollama_localhost_edge_guard": { "ok": false, "blocked": true, "reason": "https_required_on_workers_edge" }
+  },
+  "pywrangler_sync_windows": {
+    "tool_version": "pywrangler 1.17.10",
+    "status": "FAIL (Windows Pyodide 3.14 interpreter probe)",
+    "exit_code": 2,
+    "error": "Downloading pyodide-3.14.2-emscripten-wasm32-musl failed at uv venv probe: ModuleNotFoundError: No module named 'python'",
+    "wsl_available": "Ubuntu-24.04 (uv not yet installed in WSL)"
+  },
+  "cloudflare_auth_check": {
+    "command": "npx.cmd --yes wrangler@latest whoami",
+    "authenticated": false,
+    "message": "You are not authenticated. Please run `wrangler login`."
+  }
+}

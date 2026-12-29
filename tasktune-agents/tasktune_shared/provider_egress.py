@@ -11,9 +11,11 @@ import asyncio
 import ipaddress
 import os
 import socket
+import sys
 from collections.abc import Callable, Iterable
 from functools import lru_cache
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpcore
 import httpx
@@ -21,6 +23,92 @@ import httpx
 
 Resolver = Callable[..., Iterable[tuple[Any, ...]]]
 WELL_KNOWN_NAT64_PREFIX = ipaddress.IPv6Network("64:ff9b::/96")
+CGNAT_PREFIX = ipaddress.IPv4Network("100.64.0.0/10")
+BLOCKED_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".home.arpa")
+
+
+def is_workers_runtime() -> bool:
+    """Detect Cloudflare Python Workers / Pyodide Emscripten runtime."""
+    return (
+        sys.platform == "emscripten"
+        or os.getenv("TASKTUNE_WORKERS_RUNTIME", "").strip().lower() in ("1", "true", "yes")
+    )
+
+
+def validate_workers_egress_url(url: str, *, allow_private: bool = False) -> str:
+    """Thread-free, socket-free SSRF guard for Cloudflare Python Workers.
+
+    Cloudflare's edge cannot reach customer localhost/RFC1918 networks (e.g., private LAN Ollama).
+    Raises OSError with an explicit message for blocked schemes, credentials, or private destinations.
+    """
+    raw = str(url or "").strip()
+    if not raw:
+        raise OSError("Provider URL is required.")
+    parsed = urlsplit(raw)
+    scheme = parsed.scheme.lower()
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host:
+        raise OSError("Provider URL is missing a valid hostname.")
+    if parsed.username or parsed.password:
+        raise OSError("Provider URL must not contain embedded credentials.")
+    if scheme not in ("https", "http"):
+        raise OSError(f"Provider URL scheme '{scheme}' is not allowed.")
+
+    approved_private = _allowed_private_destinations().get(host, set())
+
+    # Check literal IPv4 / IPv6 addresses directly without DNS or sockets
+    try:
+        ip = ipaddress.ip_address(host.split("%", 1)[0])
+        if ip.version == 6 and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        is_cgnat = ip.version == 4 and ip in CGNAT_PREFIX
+        is_unsafe_nat64 = ip.version == 6 and ip in WELL_KNOWN_NAT64_PREFIX
+        if (not ip.is_global or is_cgnat or is_unsafe_nat64) and str(ip) not in approved_private and not allow_private:
+            raise OSError(
+                "Provider connection blocked on Cloudflare Workers: private, loopback, link-local, or reserved IP "
+                "destinations (including local Ollama http://localhost:11434/v1) are unreachable from Cloudflare's edge. "
+                "Expose self-hosted endpoints via a tenant-operated public HTTPS tunnel."
+            )
+    except ValueError:
+        # Hostname checks (no socket.getaddrinfo in Workers/Pyodide)
+        if not allow_private and not approved_private:
+            if host == "localhost" or "." not in host or any(host.endswith(s) for s in BLOCKED_HOST_SUFFIXES):
+                raise OSError(
+                    f"Provider connection blocked on Cloudflare Workers: hostname '{host}' is private/internal "
+                    "and unreachable from Cloudflare's edge (for Ollama, use a public HTTPS endpoint)."
+                )
+
+    if scheme == "http" and not allow_private and not approved_private:
+        raise OSError("Provider connection blocked on Cloudflare Workers: HTTPS is required for external endpoints.")
+    return raw
+
+
+class WorkersSafeAsyncTransport(httpx.AsyncBaseTransport):
+    """Thread-free, cookie-free async transport enforcing Workers URL/IP SSRF rules without raw sockets."""
+
+    def __init__(self, delegate: httpx.AsyncBaseTransport | None = None, *, allow_private: bool = False) -> None:
+        self.delegate = delegate or httpx.AsyncHTTPTransport(trust_env=False)
+        self.allow_private = allow_private
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        validate_workers_egress_url(str(request.url), allow_private=self.allow_private)
+        request.headers.pop("cookie", None)
+        response = await self.delegate.handle_async_request(request)
+        response.headers.pop("set-cookie", None)
+        return response
+
+    async def aclose(self) -> None:
+        await self.delegate.aclose()
+
+
+def build_workers_safe_async_httpx_client(*, timeout: float = 90.0, allow_private: bool = False) -> httpx.AsyncClient:
+    """Build a Workers-compatible async HTTPX client (zero threads, zero raw TCP socket patching)."""
+    return httpx.AsyncClient(
+        transport=WorkersSafeAsyncTransport(allow_private=allow_private),
+        trust_env=False,
+        follow_redirects=False,
+        timeout=timeout,
+    )
 
 
 def _allowed_private_destinations() -> dict[str, set[str]]:

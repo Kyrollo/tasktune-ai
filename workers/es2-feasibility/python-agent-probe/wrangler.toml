@@ -1,0 +1,11 @@
+# TEMPLATE ONLY — NOT DEPLOYED
+# Test with `uv run pywrangler deploy --dry-run` / staging deploy ONLY after owner approval.
+name = "tasktune-es2-python-agent-probe"
+main = "src/entry.py"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["python_workers"]
+workers_dev = true
+
+[vars]
+TASKTUNE_WORKERS_RUNTIME = "1"
+# Set TASKTUNE_SERVICE_API_KEY via `wrangler secret put`

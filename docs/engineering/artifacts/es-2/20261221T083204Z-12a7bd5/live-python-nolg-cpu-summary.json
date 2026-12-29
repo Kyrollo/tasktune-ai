@@ -1,0 +1,80 @@
+{
+  "bundle": "zero-langgraph (17 pkgs, 609 modules, 12.0 MiB / 2.99 MiB gzip)",
+  "count": 10,
+  "min_cpu_ms": 5,
+  "max_cpu_ms": 1038,
+  "avg_cpu_ms": 119.1,
+  "under_or_equal_10ms": 4,
+  "requests": [
+    {
+      "url": "/diag/pure-agents",
+      "outcome": "ok",
+      "cpuTime_ms": 48,
+      "wallTime_ms": 52,
+      "exc": 0
+    },
+    {
+      "url": "/diag/pure-agents",
+      "outcome": "ok",
+      "cpuTime_ms": 14,
+      "wallTime_ms": 14,
+      "exc": 0
+    },
+    {
+      "url": "/diag/pure-agents",
+      "outcome": "ok",
+      "cpuTime_ms": 8,
+      "wallTime_ms": 8,
+      "exc": 0
+    },
+    {
+      "url": "/diag/pure-agents",
+      "outcome": "ok",
+      "cpuTime_ms": 6,
+      "wallTime_ms": 6,
+      "exc": 0
+    },
+    {
+      "url": "/diag/pure-agents",
+      "outcome": "ok",
+      "cpuTime_ms": 13,
+      "wallTime_ms": 13,
+      "exc": 0
+    },
+    {
+      "url": "/diag/pure-agents",
+      "outcome": "ok",
+      "cpuTime_ms": 5,
+      "wallTime_ms": 6,
+      "exc": 0
+    },
+    {
+      "url": "/diag/pure-agents",
+      "outcome": "ok",
+      "cpuTime_ms": 17,
+      "wallTime_ms": 17,
+      "exc": 0
+    },
+    {
+      "url": "/diag/pure-agents",
+      "outcome": "ok",
+      "cpuTime_ms": 36,
+      "wallTime_ms": 38,
+      "exc": 0
+    },
+    {
+      "url": "/diag/pure-agents",
+      "outcome": "ok",
+      "cpuTime_ms": 6,
+      "wallTime_ms": 45,
+      "exc": 0
+    },
+    {
+      "url": "/diag/combined",
+      "outcome": "ok",
+      "cpuTime_ms": 1038,
+      "wallTime_ms": 1039,
+      "exc": 0
+    }
+  ]
+}

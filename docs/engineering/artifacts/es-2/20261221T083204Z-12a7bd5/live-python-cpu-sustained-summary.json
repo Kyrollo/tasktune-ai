@@ -1,0 +1,57 @@
+{
+  "count": 8,
+  "min_cpu_ms": 4,
+  "max_cpu_ms": 36,
+  "avg_cpu_ms": 12.12,
+  "under_or_equal_10ms": 4,
+  "requests": [
+    {
+      "outcome": "ok",
+      "cpuTime_ms": 36,
+      "wallTime_ms": 37,
+      "exc": 0
+    },
+    {
+      "outcome": "ok",
+      "cpuTime_ms": 11,
+      "wallTime_ms": 12,
+      "exc": 0
+    },
+    {
+      "outcome": "ok",
+      "cpuTime_ms": 5,
+      "wallTime_ms": 5,
+      "exc": 0
+    },
+    {
+      "outcome": "ok",
+      "cpuTime_ms": 7,
+      "wallTime_ms": 7,
+      "exc": 0
+    },
+    {
+      "outcome": "ok",
+      "cpuTime_ms": 4,
+      "wallTime_ms": 4,
+      "exc": 0
+    },
+    {
+      "outcome": "ok",
+      "cpuTime_ms": 16,
+      "wallTime_ms": 16,
+      "exc": 0
+    },
+    {
+      "outcome": "ok",
+      "cpuTime_ms": 14,
+      "wallTime_ms": 15,
+      "exc": 0
+    },
+    {
+      "outcome": "ok",
+      "cpuTime_ms": 4,
+      "wallTime_ms": 4,
+      "exc": 0
+    }
+  ]
+}

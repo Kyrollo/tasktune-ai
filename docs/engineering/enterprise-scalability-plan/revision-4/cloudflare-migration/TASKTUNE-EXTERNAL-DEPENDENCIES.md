@@ -1,0 +1,19 @@
+# TASKTUNE AI — EXTERNAL DEPENDENCY & PRE-DEPLOYMENT GATE CHECKLIST
+
+All locally achievable implementation, testing, isolated project-scoped supply-chain audits (`check-licenses.py` `EXIT=0`, `check-python-vulns.py` `EXIT=0`, `npm audit` `0` vulns, SBOMs `EXIT=0`), Playwright E2E (`10/10 PASS`), and local D1 backup/restore rehearsals are complete and frozen under **`LOCAL RELEASE CANDIDATE — VERIFIED, NOT DEPLOYED`**.
+
+The following items are **exclusively external approvals, credentials, paid resources, staging benchmarks, or CI/remote operations** and were NOT executed:
+
+| # | Gate | Action Required | Cost / User Impact | Local Code Ready | Post-Approval Verification |
+|---|---|---|---|---|---|
+| 1 | **Cloudflare Account & Domain Zone** | Confirm canonical Cloudflare account & custom domain DNS zone | DNS cutover impacts users | `workers/r4-2-gateway/wrangler.toml`, Vite `dist/` | `wrangler whoami`, staging route smoke test |
+| 2 | **Workers Paid Plan & Staging Auth CPU Benchmark** | Approve Workers Paid ($5/mo+) and benchmark legacy BCrypt cost-11 + OWASP-compliant password hashing on staging Workers runtime | Paid plan | `password_policy.mjs`, `cf05_auth_service.mjs`, `CF-05-AUTH-SECURITY-ADR.md` | Staging Workers CPU telemetry before unblocking production auth cutover |
+| 3 | **Remote D1, R2, Vectorize, Queues, DO Provisioning** | Provision staging/prod D1, R2 quarantine bucket, Vectorize index, Queues, Durable Objects | Usage-based cost | Migrations `0001`–`0013`, `cf06_integrations.mjs`, `cf06_hybrid_rag.mjs` | Apply `0001`–`0013` on staging D1; verify `PRAGMA foreign_key_check` |
+| 4 | **Production Secrets (`JWT_SECRET`, `BYOK_KEYRING_JSON`, `MFA_ENC_KEY`, `HMAC_KEYRING_JSON`)** | Generate & upload via `wrangler secret put` in staging/prod | Critical security | `byok_crypto.mjs`, `cf05_auth_service.mjs`, `hmac.mjs` | Verify `/api/health/ready`, BYOK round-trip, MFA login |
+| 5 | **External AI Provider Credentials & Spending Caps** | Provision provider API keys & spending limits; enable live AI routes | Per-token usage cost | `cf06_quota_and_ai.mjs` (atomic quota + SSRF guard) | Staging smoke test of 3 Task AI routes + quota settlement |
+| 6 | **Live Multilingual Embedding Model Validation** | Bind real multilingual embedding model for EN↔AR RAG | Per-token embedding cost | `cf06_hybrid_rag.mjs` + 100-query EN↔AR harness | Run 100-query benchmark against live embeddings (`Recall@5 >= 0.85`, `leaks = 0`) |
+| 7 | **External Email REST/Webhook Provider & Sender Domain** | Configure SPF/DKIM/DMARC, REST API key, and webhook signing secret | Provider plan | `cf06_integrations.mjs` (`dispatchEmailOutbox`, HMAC verification) | Staging password-reset & communication outbox delivery test |
+| 8 | **HTTPS Malware Scanning Provider** | Configure external HTTPS malware scanner (or approved Container) + callback secret | Provider / Container cost | `cf06_integrations.mjs` (fail-closed quarantine) | EICAR test file blocked (`Infected`), clean PDF downloadable |
+| 9 | **Payment / Billing Provider (Stripe)** | Configure Stripe keys, plan IDs, and webhook signing secret | Transaction fees | `0013_cf06_billing_quota_files_jobs.sql`, webhook HMAC | Staging checkout & webhook signature test |
+| 10 | **Production SQL Server Dataset Export & Dry-Run** | Obtain authorized SQL Server export and run `scripts/migrate_sqlserver_to_d1.py` against real dataset (`NOT VALIDATED` locally) | Touches real customer data | `scripts/migrate_sqlserver_to_d1.py` (fixture-tested) | Reconcile real row counts, aggregates, FK checks, SHA-256 checksums |
+| 11 | **CI Pipeline Wiring (GitHub Actions / Automated Runners)** | Wire isolated project-venv `check-licenses.py`, `check-python-vulns.py`, Workers `node --test`, and Playwright E2E into remote CI workflow | No direct cost; requires repo push | All local scripts & test suites verified `EXIT=0` | Green CI run on PR/staging branch once push is authorized |

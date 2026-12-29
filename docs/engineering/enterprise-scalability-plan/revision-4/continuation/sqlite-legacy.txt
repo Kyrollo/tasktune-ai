@@ -1,0 +1,117 @@
+﻿SQLITE_VERSION=3.49.1
+DISPOSABLE_DB=C:\Users\Kero\AppData\Local\Temp\tt_r4659_53gsahi4\disposable.sqlite
+PRE_EXISTING=False
+INITIAL_TABLES=0
+APPLIED_PARENT=0001_initial_d1_schema.sql sha12=0d1c812063c1
+APPLIED_PARENT=0002_schema_migrations_and_tracking.sql sha12=6ca5a4eb1530
+APPLIED_PARENT=0003_subtasks_and_conversations.sql sha12=b0b81c469678
+APPLIED_PARENT=0004_knowledge_rag_and_quotas.sql sha12=766ba27f6d21
+APPLIED_PARENT=0005_p1_schema_parity.sql sha12=21508f529d16
+TABLE_COUNT=35
+EXPLICIT_INDEX_COUNT=33
+TABLES=ai_configurations,ai_conversations,ai_messages,audit_logs,bugs,communication_approvals,communication_recipients,communications,companies,departments,knowledge_access_grants,knowledge_chunks,knowledge_collections,notifications,outbox_events,positions,projects,refresh_tokens,reports,role_permissions,schema_migrations,security_blocks,security_chain_heads,security_events,sequences,settings,subtasks,task_comments,task_dependencies,tasks,tenant_quotas,user_invitations,user_org_assignments,user_permissions,users
+SUMMARY total=79 pass=79 fail=0
+LOCAL_SQLITE_PASS | DDL_APPLY_0006 | All ALTER/CREATE/INDEX statements succeeded
+LOCAL_SQLITE_PASS | R1_BACKFILL_EXACT_ONLY | [('Manager', 2), ('Admin', 5), ('Owner', None), ('Member', None), ('Viewer', None)]
+LOCAL_SQLITE_PASS | R1_ROLE_CODE_OUT_OF_RANGE | CHECK constraint failed: role_code IS NULL OR role_code BETWEEN 0 AND 5
+LOCAL_SQLITE_PASS | DEPT_VALID_CREATE_T1 | 
+LOCAL_SQLITE_PASS | DEPT_SAME_NAME_T2_ALLOWED | 
+LOCAL_SQLITE_PASS | DEPT_DUP_NAME_T1_FAIL | UNIQUE constraint failed: departments.company_id, departments.department_name
+LOCAL_SQLITE_PASS | DEPT_SELF_PARENT_FAIL | CHECK constraint failed: parent_department_id IS NULL OR parent_department_id <> id
+LOCAL_SQLITE_PASS | DEPT_CHILD_VALID | 
+LOCAL_SQLITE_PASS | DEPT_DELETE_PARENT_RESTRICT | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | POS_VALID_T1 | 
+LOCAL_SQLITE_PASS | POS_VALID_T2 | 
+LOCAL_SQLITE_PASS | POS_SELF_REPORT_FAIL | CHECK constraint failed: reports_to_position_id IS NULL OR reports_to_position_id <> id
+LOCAL_SQLITE_PASS | POS_LEVEL_OUT_OF_RANGE | CHECK constraint failed: hierarchy_level BETWEEN 1 AND 20
+LOCAL_SQLITE_PASS | POS_CROSS_TENANT_DEPT_FAIL | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | UOA_VALID_T1 | 
+LOCAL_SQLITE_PASS | UOA_CROSS_TENANT_USER_FAIL | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | UOA_CROSS_TENANT_DEPT_FAIL | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | UOA_DUP_USER_FAIL | UNIQUE constraint failed: user_org_assignments.company_id, user_org_assignments.user_id
+LOCAL_SQLITE_PASS | KAG_USER_OK | 
+LOCAL_SQLITE_PASS | KAG_ROLE_OK | 
+LOCAL_SQLITE_PASS | KAG_DEPT_OK | 
+LOCAL_SQLITE_PASS | KAG_POS_OK | 
+LOCAL_SQLITE_PASS | KAG_ZERO_GRANTEE_FAIL | CHECK constraint failed: (CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END +
+     CASE WHEN role_id IS NOT NULL THEN 1 ELSE 0 END +
+     CASE WHEN department_id IS NOT NULL THEN 1 ELSE 0 END +
+     CASE WHEN position_id IS NOT NULL THEN 1 ELSE 0 END) = 1
+LOCAL_SQLITE_PASS | KAG_MULTI_GRANTEE_FAIL | CHECK constraint failed: (CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END +
+     CASE WHEN role_id IS NOT NULL THEN 1 ELSE 0 END +
+     CASE WHEN department_id IS NOT NULL THEN 1 ELSE 0 END +
+     CASE WHEN position_id IS NOT NULL THEN 1 ELSE 0 END) = 1
+LOCAL_SQLITE_PASS | KAG_INVALID_ROLE_FAIL | CHECK constraint failed: role_id IS NULL OR role_id BETWEEN 0 AND 5
+LOCAL_SQLITE_PASS | KAG_CROSS_TENANT_USER_FAIL | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | KAG_CROSS_TENANT_COLL_FAIL | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | KAG_DUP_USER_GRANT_FAIL | UNIQUE constraint failed: knowledge_access_grants.company_id, knowledge_access_grants.collection_id, knowledge_access_grants.user_id
+LOCAL_SQLITE_PASS | KAG_DUP_ROLE_GRANT_FAIL | UNIQUE constraint failed: knowledge_access_grants.company_id, knowledge_access_grants.collection_id, knowledge_access_grants.role_id
+LOCAL_SQLITE_PASS | BUG_OPEN_OK | 
+LOCAL_SQLITE_PASS | BUG_RESOLVED_OK | 
+LOCAL_SQLITE_PASS | BUG_RESOLVED_WITHOUT_TS_FAIL | CHECK constraint failed: (status = 2 AND resolved_at IS NOT NULL) OR (status <> 2 AND resolved_at IS NULL)
+LOCAL_SQLITE_PASS | BUG_OPEN_WITH_TS_FAIL | CHECK constraint failed: (status = 2 AND resolved_at IS NOT NULL) OR (status <> 2 AND resolved_at IS NULL)
+LOCAL_SQLITE_PASS | BUG_CROSS_TENANT_TASK_FAIL | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | REPORT_VALID_OK | 
+LOCAL_SQLITE_PASS | REPORT_BAD_RANGE_FAIL | CHECK constraint failed: period_end >= period_start
+LOCAL_SQLITE_PASS | INVITE_VALID_OK | 
+LOCAL_SQLITE_PASS | INVITE_EXPIRED_FAIL | CHECK constraint failed: expires_at > created_at
+LOCAL_SQLITE_PASS | INVITE_DUP_TOKEN_GLOBAL_FAIL | UNIQUE constraint failed: user_invitations.token_hash
+LOCAL_SQLITE_PASS | COMM_INDIVIDUAL_OK | 
+LOCAL_SQLITE_PASS | COMM_DEPT_OK | 
+LOCAL_SQLITE_PASS | COMM_DEPT_MISSING_ID_FAIL | CHECK constraint failed: (recipient_type = 'Department' AND recipient_department_id IS NOT NULL) OR
+    (recipient_type IN ('Individual', 'Company') AND recipient_department_id IS NULL)
+LOCAL_SQLITE_PASS | COMM_INDIV_WITH_DEPT_FAIL | CHECK constraint failed: (recipient_type = 'Department' AND recipient_department_id IS NOT NULL) OR
+    (recipient_type IN ('Individual', 'Company') AND recipient_department_id IS NULL)
+LOCAL_SQLITE_PASS | COMM_REC_USER_ONLY_OK | 
+LOCAL_SQLITE_PASS | COMM_REC_EMAIL_ONLY_OK | 
+LOCAL_SQLITE_PASS | COMM_REC_BOTH_FAIL | CHECK constraint failed: (recipient_user_id IS NOT NULL AND recipient_email IS NULL) OR
+    (recipient_user_id IS NULL AND recipient_email IS NOT NULL AND length(trim(recipient_email)) > 0)
+LOCAL_SQLITE_PASS | COMM_REC_NEITHER_FAIL | CHECK constraint failed: (recipient_user_id IS NOT NULL AND recipient_email IS NULL) OR
+    (recipient_user_id IS NULL AND recipient_email IS NOT NULL AND length(trim(recipient_email)) > 0)
+LOCAL_SQLITE_PASS | COMM_REC_EMPTY_EMAIL_FAIL | CHECK constraint failed: (recipient_user_id IS NOT NULL AND recipient_email IS NULL) OR
+    (recipient_user_id IS NULL AND recipient_email IS NOT NULL AND length(trim(recipient_email)) > 0)
+LOCAL_SQLITE_PASS | COMM_REC_DUP_USER_FAIL | UNIQUE constraint failed: communication_recipients.company_id, communication_recipients.communication_id, communication_recipients.recipient_user_id
+LOCAL_SQLITE_PASS | COMM_REC_DUP_EMAIL_CASE_WS_FAIL | UNIQUE constraint failed: index 'ux_comm_rec_email'
+LOCAL_SQLITE_PASS | COMM_REC_CROSS_TENANT_USER_FAIL | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | COMM_APP_PENDING_OK | 
+LOCAL_SQLITE_PASS | COMM_APP_APPROVED_OK | 
+LOCAL_SQLITE_PASS | COMM_APP_PENDING_WITH_TS_FAIL | CHECK constraint failed: (decision = 'Pending' AND decided_at IS NULL AND decided_by IS NULL) OR
+    (decision IN ('Approved', 'Rejected') AND decided_at IS NOT NULL AND decided_by IS NOT NULL)
+LOCAL_SQLITE_PASS | COMM_APP_APPROVED_NO_ACTOR_FAIL | CHECK constraint failed: (decision = 'Pending' AND decided_at IS NULL AND decided_by IS NULL) OR
+    (decision IN ('Approved', 'Rejected') AND decided_at IS NOT NULL AND decided_by IS NOT NULL)
+LOCAL_SQLITE_PASS | SECBLK_TENANT_UNBLOCK_OK | 
+LOCAL_SQLITE_PASS | SECBLK_TENANT_CROSS_UNBLOCK_FAIL | CHECK constraint failed: unblocked_at IS NULL OR
+    (scope = 'tenant' AND unblocked_by_scope = 'tenant' AND unblocked_by_company_id = company_id) OR
+    (scope = 'platform' AND unblocked_by_scope = 'platform')
+LOCAL_SQLITE_PASS | SECBLK_TENANT_NULL_CID_FAIL | CHECK constraint failed: (scope = 'tenant' AND company_id IS NOT NULL) OR
+    (scope = 'platform' AND company_id IS NULL)
+LOCAL_SQLITE_PASS | SECBLK_PLATFORM_WITH_CID_FAIL | CHECK constraint failed: (scope = 'tenant' AND company_id IS NOT NULL) OR
+    (scope = 'platform' AND company_id IS NULL)
+LOCAL_SQLITE_PASS | SECBLK_UNBLOCK_NO_ACTOR_FAIL | CHECK constraint failed: (unblocked_at IS NULL AND unblocked_by_scope IS NULL AND unblocked_by_company_id IS NULL AND unblocked_by_user_id IS NULL) OR
+    (unblocked_at IS NOT NULL AND unblocked_by_scope IS NOT NULL AND unblocked_by_company_id IS NOT NULL AND unblocked_by_user_id IS NOT NULL)
+LOCAL_SQLITE_PASS | SECBLK_PLATFORM_UNBLOCK_SQL_OK | 
+LOCAL_SQLITE_PASS | SECBLK_PLATFORM_BY_TENANT_SCOPE_FAIL | CHECK constraint failed: unblocked_at IS NULL OR
+    (scope = 'tenant' AND unblocked_by_scope = 'tenant' AND unblocked_by_company_id = company_id) OR
+    (scope = 'platform' AND unblocked_by_scope = 'platform')
+LOCAL_SQLITE_PASS | SECBLK_DELETE_COMPANY_RESTRICT | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | NOTIF_VALID_OK | 
+LOCAL_SQLITE_PASS | NOTIF_CROSS_TENANT_TASK_FAIL | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | TDEP_SELF_EDGE_FAIL | CHECK constraint failed: task_id <> depends_on_task_id
+LOCAL_SQLITE_PASS | TDEP_VALID_OK | 
+LOCAL_SQLITE_PASS | TDEP_CROSS_TENANT_FAIL | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | SECEV_T1_ON_T2_CHAIN_FAIL | CHECK constraint failed: (scope = 'tenant' AND company_id IS NOT NULL AND chain_key = 'tenant:' || CAST(company_id AS TEXT) AND actor_ref IS NULL) OR
+    (scope = 'platform' AND company_id IS NULL AND chain_key = 'platform' AND user_id IS NULL)
+LOCAL_SQLITE_PASS | SECEV_T1_ON_PLATFORM_CHAIN_FAIL | CHECK constraint failed: (scope = 'tenant' AND company_id IS NOT NULL AND chain_key = 'tenant:' || CAST(company_id AS TEXT) AND actor_ref IS NULL) OR
+    (scope = 'platform' AND company_id IS NULL AND chain_key = 'platform' AND user_id IS NULL)
+LOCAL_SQLITE_PASS | SECEV_PLATFORM_ON_T1_CHAIN_FAIL | CHECK constraint failed: (scope = 'tenant' AND company_id IS NOT NULL AND chain_key = 'tenant:' || CAST(company_id AS TEXT) AND actor_ref IS NULL) OR
+    (scope = 'platform' AND company_id IS NULL AND chain_key = 'platform' AND user_id IS NULL)
+LOCAL_SQLITE_PASS | SECEV_PLATFORM_NONNULL_USER_FAIL | CHECK constraint failed: (scope = 'tenant' AND company_id IS NOT NULL AND chain_key = 'tenant:' || CAST(company_id AS TEXT) AND actor_ref IS NULL) OR
+    (scope = 'platform' AND company_id IS NULL AND chain_key = 'platform' AND user_id IS NULL)
+LOCAL_SQLITE_PASS | CHAIN_CAS_GENESIS_AND_INC | ok1=True, ok2=True
+LOCAL_SQLITE_PASS | CHAIN_FAILED_CAS_NO_INSERT | upd=0, ins=0
+LOCAL_SQLITE_PASS | CHAIN_PLATFORM_ACTOR_REF_OK | 
+LOCAL_SQLITE_PASS | SECEV_DELETE_USER_RESTRICT | FOREIGN KEY constraint failed
+LOCAL_SQLITE_PASS | CHAIN_8_CONCURRENT_WRITERS | rows=10, appended=8, errors=[]
+LOCAL_SQLITE_PASS | PRAGMA_FOREIGN_KEY_CHECK | violations=[]
+LOCAL_SQLITE_PASS | PRAGMA_INTEGRITY_CHECK | [('ok',)]
+CLEANUP_REMOVED=True path=C:\Users\Kero\AppData\Local\Temp\tt_r4659_53gsahi4

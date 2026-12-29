@@ -1,0 +1,27 @@
+file,line,rule,review
+scripts/tests/test_compose_topology.py,19,generic-api-key,Compose validation fixture; no live credential confirmed
+scripts/tests/test_compose_topology.py,20,generic-api-key,Compose validation fixture; no live credential confirmed
+scripts/tests/test_compose_topology.py,20,generic-api-key,Compose validation fixture; no live credential confirmed
+scripts/tests/test_compose_topology.py,21,generic-api-key,Compose validation fixture; no live credential confirmed
+scripts/validate-compose.py,19,generic-api-key,Compose validation fixture; no live credential confirmed
+scripts/validate-compose.py,20,generic-api-key,Compose validation fixture; no live credential confirmed
+scripts/validate-compose.py,20,generic-api-key,Compose validation fixture; no live credential confirmed
+scripts/validate-compose.py,21,generic-api-key,Compose validation fixture; no live credential confirmed
+tasktune-agents/tests/test_agents_endpoints_and_grounding.py,203,generic-api-key,test fixture; no live credential confirmed
+tasktune-agents/tests/test_es2_all_providers_and_agents.py,120,generic-api-key,test fixture; no live credential confirmed
+tasktune-agents/tests/test_es2_slim_direct_http_5agents.py,128,generic-api-key,test fixture; no live credential confirmed
+tasktune-agents/tests/test_es2_slim_direct_http_5agents.py,183,generic-api-key,test fixture; no live credential confirmed
+tasktune-backend/TaskTuneAPI/TaskTune.Tests/AIConfigurationStoreTests.cs,147,generic-api-key,test fixture; no live credential confirmed
+tasktune-backend/TaskTuneAPI/TaskTune.Tests/AIConfigurationStoreTests.cs,168,generic-api-key,test fixture; no live credential confirmed
+tasktune-backend/TaskTuneAPI/TaskTune.Tests/BillingWebhookVerificationTests.cs,20,generic-api-key,test fixture; no live credential confirmed
+workers/api/tests/es3_es5_slice.test.mjs,147,generic-api-key,test fixture; no live credential confirmed
+workers/api/tests/es3_es5_slice.test.mjs,226,generic-api-key,test fixture; no live credential confirmed
+workers/api/tests/es3_es5_slice.test.mjs,316,generic-api-key,test fixture; no live credential confirmed
+workers/api/tests/es3_es5_slice.test.mjs,426,generic-api-key,test fixture; no live credential confirmed
+workers/api/tests/es8_rag_and_quota.test.mjs,44,generic-api-key,test fixture; no live credential confirmed
+workers/api/tests/es8_rag_and_quota.test.mjs,129,generic-api-key,test fixture; no live credential confirmed
+workers/api/tests/es8_rag_quality_eval.test.mjs,57,generic-api-key,test fixture; no live credential confirmed
+workers/es2-feasibility/python-agent-probe/src/entry.py,84,generic-api-key,local probe fixture; no live credential confirmed
+workers/r4-1-bench/tests/r4_1_local_parity.test.mjs,76,generic-api-key,test fixture; no live credential confirmed
+workers/r4-1-bench/tests/r4_1_local_parity.test.mjs,119,generic-api-key,test fixture; no live credential confirmed
+workers/r4-1-bench/tests/r4_1_local_parity.test.mjs,147,generic-api-key,test fixture; no live credential confirmed

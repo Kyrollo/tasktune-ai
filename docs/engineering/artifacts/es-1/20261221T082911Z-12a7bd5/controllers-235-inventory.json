@@ -1,0 +1,2610 @@
+{
+  "controller_cs_file_names": [
+    "AIConfigController.cs",
+    "AttachmentsController.cs",
+    "AttendanceController.cs",
+    "AuditLogsController.cs",
+    "AuthController.cs",
+    "BaseApiController.cs",
+    "BillingController.cs",
+    "BillingWebhooksController.cs",
+    "BugsController.cs",
+    "ChatbotController.cs",
+    "CommentsController.cs",
+    "CommunicationsController.cs",
+    "CompaniesController.cs",
+    "DashboardsController.cs",
+    "DepartmentsController.cs",
+    "EvaluationsController.cs",
+    "HRWorkforceController.cs",
+    "HealthCheckController.cs",
+    "KnowledgeBaseController.cs",
+    "LeaveController.cs",
+    "NotificationsController.cs",
+    "OnboardingController.cs",
+    "OrgChartController.cs",
+    "PayrollController.cs",
+    "PlatformAuditLogsController.cs",
+    "PlatformPlansController.cs",
+    "PlatformSubscriptionsController.cs",
+    "PlatformTenantsController.cs",
+    "PositionsController.cs",
+    "ProjectsController.cs",
+    "ReportingLinesController.cs",
+    "ReportsController.cs",
+    "RolePermissionsController.cs",
+    "SearchController.cs",
+    "SecurityCenterController.cs",
+    "SettingsController.cs",
+    "SubtasksController.cs",
+    "TaskDependenciesController.cs",
+    "TasksController.cs",
+    "TenantEntitlementsController.cs",
+    "TenantExportController.cs",
+    "TenantUsageController.cs",
+    "UserPermissionsController.cs",
+    "UsersController.cs",
+    "WorkShiftsController.cs"
+  ],
+  "controller_cs_files_total": 45,
+  "controllers": [
+    {
+      "action_count": 6,
+      "actions": [
+        {
+          "action": "DiscoverProviderModels",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/ai/models/discover"
+        },
+        {
+          "action": "GetAILogs",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/ai/logs"
+        },
+        {
+          "action": "GetConfig",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/ai/config"
+        },
+        {
+          "action": "GetModels",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/ai/models"
+        },
+        {
+          "action": "GetUsageByKey",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/ai/usage-by-key"
+        },
+        {
+          "action": "UpdateConfig",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/ai/config"
+        }
+      ],
+      "ai_proxy_capable": true,
+      "controller": "AIConfigController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 4,
+      "actions": [
+        {
+          "action": "DeleteAttachment",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/attachments/{attachmentId:int}"
+        },
+        {
+          "action": "DownloadAttachment",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/attachments/{attachmentId:int}"
+        },
+        {
+          "action": "GetAttachments",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/attachments/"
+        },
+        {
+          "action": "UploadAttachment",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/attachments/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "AttachmentsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "deferred_501_no_r2_no_clamav",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 8,
+      "actions": [
+        {
+          "action": "AdjustAttendance",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,Manager,CEO,Admin,Supervisor",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/attendance/records/{attendanceRecordId:int}/adjust"
+        },
+        {
+          "action": "ClockIn",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/attendance/clock-in"
+        },
+        {
+          "action": "ClockOut",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/attendance/clock-out"
+        },
+        {
+          "action": "GenerateSchedule",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/attendance/schedule/generate"
+        },
+        {
+          "action": "GetMyTimesheet",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/attendance/me/timesheet"
+        },
+        {
+          "action": "GetMyToday",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/attendance/me/today"
+        },
+        {
+          "action": "GetTeamAttendance",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,Manager,CEO,Admin,Supervisor",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/attendance/team"
+        },
+        {
+          "action": "ReconcileMissedAttendance",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/attendance/schedule/reconcile-missed"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "AttendanceController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 2,
+      "actions": [
+        {
+          "action": "Export",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/audit-logs/export"
+        },
+        {
+          "action": "GetLogs",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/audit-logs/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "AuditLogsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 13,
+      "actions": [
+        {
+          "action": "DisableMfa",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/mfa/disable"
+        },
+        {
+          "action": "EnableMfa",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/mfa/enable"
+        },
+        {
+          "action": "ForgotPassword",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "False",
+          "route": "api/[controller]/forgot-password"
+        },
+        {
+          "action": "GetMfaStatus",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/mfa/status"
+        },
+        {
+          "action": "GetSessions",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/sessions"
+        },
+        {
+          "action": "Login",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "False",
+          "route": "api/[controller]/login"
+        },
+        {
+          "action": "Logout",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/logout"
+        },
+        {
+          "action": "RefreshToken",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "False",
+          "route": "api/[controller]/refresh-token"
+        },
+        {
+          "action": "Register",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "False",
+          "route": "api/[controller]/register"
+        },
+        {
+          "action": "ResetPassword",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "False",
+          "route": "api/[controller]/reset-password"
+        },
+        {
+          "action": "RevokeAllOtherSessions",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/[controller]/sessions"
+        },
+        {
+          "action": "RevokeSession",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/[controller]/sessions/{sessionId:guid}"
+        },
+        {
+          "action": "SetupMfa",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/mfa/setup"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "AuthController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 8,
+      "actions": [
+        {
+          "action": "CancelAtPeriodEnd",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/billing/cancel"
+        },
+        {
+          "action": "CompleteSandboxCheckout",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/billing/checkout-session/{sessionToken}/complete"
+        },
+        {
+          "action": "CreateCheckoutSession",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/billing/checkout-session"
+        },
+        {
+          "action": "GetPlans",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/billing/plans"
+        },
+        {
+          "action": "GetSummary",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/billing/summary"
+        },
+        {
+          "action": "ReactivateSubscription",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/billing/reactivate"
+        },
+        {
+          "action": "RefundInvoice",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/billing/invoices/{invoiceId:long}/refund"
+        },
+        {
+          "action": "UpsertCustomer",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/billing/customer"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "BillingController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "deferred_501_zero_cost_pilot",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 1,
+      "actions": [
+        {
+          "action": "ReceiveWebhook",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "False",
+          "route": "api/billing/webhooks/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "BillingWebhooksController",
+      "ignore_query_filters_hits": 21,
+      "pilot_disposition": "deferred_501_zero_cost_pilot",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 4,
+      "actions": [
+        {
+          "action": "CreateBug",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "DeleteBug",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetBugs",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "UpdateBug",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "BugsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 4,
+      "actions": [
+        {
+          "action": "CreateThread",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/chatbot/threads"
+        },
+        {
+          "action": "GetThread",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/chatbot/threads/{threadId:int}"
+        },
+        {
+          "action": "GetThreads",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/chatbot/threads"
+        },
+        {
+          "action": "SendMessage",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/chatbot/threads/{threadId:int}/messages"
+        }
+      ],
+      "ai_proxy_capable": true,
+      "controller": "ChatbotController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 3,
+      "actions": [
+        {
+          "action": "CreateComment",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/comments/"
+        },
+        {
+          "action": "DeleteComment",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/comments/{commentId:int}"
+        },
+        {
+          "action": "GetComments",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/comments/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "CommentsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 10,
+      "actions": [
+        {
+          "action": "ApproveCommunication",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/communications/approvals/{approvalId:int}/approve"
+        },
+        {
+          "action": "CreateCommunication",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/communications/"
+        },
+        {
+          "action": "GenerateRecommendation",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/communications/recommendation"
+        },
+        {
+          "action": "GetApprovals",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/communications/approvals"
+        },
+        {
+          "action": "GetCommunications",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/communications/"
+        },
+        {
+          "action": "GetDeadLetterOutbox",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/communications/outbox/dead-letter"
+        },
+        {
+          "action": "GetOutboxMetrics",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/communications/outbox/metrics"
+        },
+        {
+          "action": "GetOverview",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/communications/overview"
+        },
+        {
+          "action": "RejectCommunication",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/communications/approvals/{approvalId:int}/reject"
+        },
+        {
+          "action": "ReplayDeadLetter",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/communications/outbox/{outboxId:long}/replay"
+        }
+      ],
+      "ai_proxy_capable": true,
+      "controller": "CommunicationsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_admin_managed_email_restricted",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 2,
+      "actions": [
+        {
+          "action": "GetCurrentCompany",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/current"
+        },
+        {
+          "action": "UpdateCurrentCompany",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/[controller]/current"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "CompaniesController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 5,
+      "actions": [
+        {
+          "action": "AdminDashboard",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/admin"
+        },
+        {
+          "action": "EmployeeDashboard",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/employee"
+        },
+        {
+          "action": "ExecutiveDashboard",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Manager,CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/executive"
+        },
+        {
+          "action": "HRDashboard",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/hr"
+        },
+        {
+          "action": "SupervisorDashboard",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/supervisor"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "DashboardsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 5,
+      "actions": [
+        {
+          "action": "CreateDepartment",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin,CEO,HR,Manager",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "DeleteDepartment",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetDepartment",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetDepartments",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "UpdateDepartment",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin,CEO,HR,Manager",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "DepartmentsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 5,
+      "actions": [
+        {
+          "action": "CreateEvaluation",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "GetEvaluation",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetMyEvaluations",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/my"
+        },
+        {
+          "action": "GetTaskEvaluations",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/task/{taskId:int}"
+        },
+        {
+          "action": "GetUserEvaluations",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/user/{userId:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "EvaluationsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 22,
+      "actions": [
+        {
+          "action": "AssignAsset",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/assets/{id:int}/assign"
+        },
+        {
+          "action": "CompleteOnboardingTask",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/onboarding/{id:int}/complete"
+        },
+        {
+          "action": "CreateApplicant",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/applicants"
+        },
+        {
+          "action": "CreateAsset",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/assets"
+        },
+        {
+          "action": "CreateBenefitPlan",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/benefits/plans"
+        },
+        {
+          "action": "CreateExpense",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/expenses"
+        },
+        {
+          "action": "CreateGoal",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/goals"
+        },
+        {
+          "action": "CreateOnboardingTask",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/onboarding"
+        },
+        {
+          "action": "DecideBenefitEnrollment",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/benefits/enrollments/{id:int}/decision"
+        },
+        {
+          "action": "DecideExpense",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/expenses/{id:int}/decision"
+        },
+        {
+          "action": "EnrollBenefit",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/benefits/enrollments"
+        },
+        {
+          "action": "GetApplicants",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/applicants"
+        },
+        {
+          "action": "GetAssets",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/assets"
+        },
+        {
+          "action": "GetBenefitEnrollments",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/benefits/enrollments"
+        },
+        {
+          "action": "GetBenefitPlans",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/benefits/plans"
+        },
+        {
+          "action": "GetExpenses",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/expenses"
+        },
+        {
+          "action": "GetGoals",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/goals"
+        },
+        {
+          "action": "GetOnboarding",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/onboarding"
+        },
+        {
+          "action": "GetSummary",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/summary"
+        },
+        {
+          "action": "ReturnAsset",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/assets/{id:int}/return"
+        },
+        {
+          "action": "UpdateApplicantStage",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/applicants/{id:int}/stage"
+        },
+        {
+          "action": "UpdateGoalProgress",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/hr-workforce/goals/{id:int}/progress"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "HRWorkforceController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 3,
+      "actions": [
+        {
+          "action": "Check",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "False",
+          "route": "api/health/"
+        },
+        {
+          "action": "Live",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "False",
+          "route": "api/health/live"
+        },
+        {
+          "action": "Ready",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "False",
+          "route": "api/health/ready"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "HealthCheckController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 9,
+      "actions": [
+        {
+          "action": "CreateCollection",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/knowledge/collections"
+        },
+        {
+          "action": "DeleteCollection",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/knowledge/collections/{collectionId:int}"
+        },
+        {
+          "action": "DeleteDocument",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/knowledge/documents/{documentId:int}"
+        },
+        {
+          "action": "GetAssignees",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/knowledge/assignees"
+        },
+        {
+          "action": "GetCollections",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/knowledge/collections"
+        },
+        {
+          "action": "GetDocuments",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/knowledge/collections/{collectionId:int}/documents"
+        },
+        {
+          "action": "Query",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/knowledge/query"
+        },
+        {
+          "action": "UpdateCollection",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/knowledge/collections/{collectionId:int}"
+        },
+        {
+          "action": "UploadDocument",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/knowledge/collections/{collectionId:int}/documents"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "KnowledgeBaseController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_direct_text_only_vectorize",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 15,
+      "actions": [
+        {
+          "action": "CancelRequest",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/leave/requests/{leaveRequestId:int}/cancel"
+        },
+        {
+          "action": "CreateHoliday",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/leave/holidays"
+        },
+        {
+          "action": "CreateLeaveType",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/leave/types"
+        },
+        {
+          "action": "CreateRequest",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/leave/requests"
+        },
+        {
+          "action": "DecideRequest",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,Manager,CEO,Admin,Supervisor",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/leave/requests/{leaveRequestId:int}/decision"
+        },
+        {
+          "action": "GetApprovalInbox",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,Manager,CEO,Admin,Supervisor",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/leave/requests/inbox"
+        },
+        {
+          "action": "GetCalendarSettings",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/leave/calendar-settings"
+        },
+        {
+          "action": "GetEmployeeBalances",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,Manager,CEO,Admin,Supervisor",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/leave/balances/{employeeUserId:int}"
+        },
+        {
+          "action": "GetHolidays",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/leave/holidays"
+        },
+        {
+          "action": "GetLeaveTypes",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/leave/types"
+        },
+        {
+          "action": "GetMyBalances",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/leave/balances/me"
+        },
+        {
+          "action": "GetMyRequests",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/leave/requests/me"
+        },
+        {
+          "action": "SetBalance",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/leave/balances/{employeeUserId:int}/{leaveTypeId:int}/{year:int}"
+        },
+        {
+          "action": "UpdateCalendarSettings",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/leave/calendar-settings"
+        },
+        {
+          "action": "UpdateLeaveType",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/leave/types/{leaveTypeId:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "LeaveController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 4,
+      "actions": [
+        {
+          "action": "DeleteNotification",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetNotifications",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "MarkAllRead",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/mark-all-read"
+        },
+        {
+          "action": "MarkRead",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}/mark-read"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "NotificationsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 4,
+      "actions": [
+        {
+          "action": "CreateWorkspace",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "False",
+          "route": "api/onboarding/workspaces"
+        },
+        {
+          "action": "GetAvailablePlans",
+          "allow_anonymous": "True",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "False",
+          "route": "api/onboarding/plans"
+        },
+        {
+          "action": "GetState",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/onboarding/state"
+        },
+        {
+          "action": "UpdateState",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/onboarding/state"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "OnboardingController",
+      "ignore_query_filters_hits": 1,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 1,
+      "actions": [
+        {
+          "action": "GetOrgChart",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/org-chart/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "OrgChartController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 7,
+      "actions": [
+        {
+          "action": "AddPayslip",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/payroll/periods/{periodId:int}/payslips"
+        },
+        {
+          "action": "ApprovePeriod",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/payroll/periods/{periodId:int}/approve"
+        },
+        {
+          "action": "CreatePeriod",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/payroll/periods"
+        },
+        {
+          "action": "GetMyPayslips",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/payroll/me/payslips"
+        },
+        {
+          "action": "GetPeriodPayslips",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/payroll/periods/{periodId:int}/payslips"
+        },
+        {
+          "action": "GetPeriods",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/payroll/periods"
+        },
+        {
+          "action": "MarkPaid",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/payroll/payslips/{payslipId:int}/mark-paid"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "PayrollController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 1,
+      "actions": [
+        {
+          "action": "GetLogs",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/platform/audit-logs/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "PlatformAuditLogsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 2,
+      "actions": [
+        {
+          "action": "GetPlans",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/platform/plans/"
+        },
+        {
+          "action": "SetFeature",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/platform/plans/{planId:int}/features/{featureCode}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "PlatformPlansController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 2,
+      "actions": [
+        {
+          "action": "AssignTenantSubscription",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/platform/subscriptions/tenants/{companyId:int}"
+        },
+        {
+          "action": "GetTenantSubscription",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/platform/subscriptions/tenants/{companyId:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "PlatformSubscriptionsController",
+      "ignore_query_filters_hits": 3,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 7,
+      "actions": [
+        {
+          "action": "CreateTenant",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/platform/tenants/"
+        },
+        {
+          "action": "GetTenant",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/platform/tenants/{companyId:int}"
+        },
+        {
+          "action": "GetTenantUsage",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/platform/tenants/{companyId:int}/usage"
+        },
+        {
+          "action": "GetTenants",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/platform/tenants/"
+        },
+        {
+          "action": "ReactivateTenant",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/platform/tenants/{companyId:int}/reactivate"
+        },
+        {
+          "action": "SetAiAccess",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/platform/tenants/{companyId:int}/ai-access"
+        },
+        {
+          "action": "SuspendTenant",
+          "allow_anonymous": "False",
+          "authorize_policy": "PlatformAdmin",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/platform/tenants/{companyId:int}/suspend"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "PlatformTenantsController",
+      "ignore_query_filters_hits": 10,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 5,
+      "actions": [
+        {
+          "action": "CreatePosition",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin,CEO,HR,Manager",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "DeletePosition",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetPosition",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetPositions",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "UpdatePosition",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin,CEO,HR,Manager",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "PositionsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 5,
+      "actions": [
+        {
+          "action": "CreateProject",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "DeleteProject",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetProject",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetProjects",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "UpdateProject",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "ProjectsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 4,
+      "actions": [
+        {
+          "action": "CloseReportingLine",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,Manager,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/reporting-lines/{reportingLineId:int}/close"
+        },
+        {
+          "action": "CreateReportingLine",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,Manager,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/reporting-lines/"
+        },
+        {
+          "action": "GetEmployeeReportingLines",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/reporting-lines/employee/{employeeUserId:int}"
+        },
+        {
+          "action": "GetMyDirectReports",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/reporting-lines/me/direct-reports"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "ReportingLinesController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 6,
+      "actions": [
+        {
+          "action": "CreateReport",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,HR,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "GenerateAIReport",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,HR,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/ai-generate"
+        },
+        {
+          "action": "GenerateReport",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,HR,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/generate"
+        },
+        {
+          "action": "GetAiHealth",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,HR,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/ai-health"
+        },
+        {
+          "action": "GetReport",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,HR,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetReports",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,HR,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        }
+      ],
+      "ai_proxy_capable": true,
+      "controller": "ReportsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 3,
+      "actions": [
+        {
+          "action": "GetMyPermissions",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/role-permissions/me"
+        },
+        {
+          "action": "GetPermissions",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/role-permissions/"
+        },
+        {
+          "action": "UpdatePermissions",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/role-permissions/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "RolePermissionsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 1,
+      "actions": [
+        {
+          "action": "Search",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "SearchController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 7,
+      "actions": [
+        {
+          "action": "BlockTarget",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/security/blocks"
+        },
+        {
+          "action": "GetEvents",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/security/events"
+        },
+        {
+          "action": "GetOverview",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/security/overview"
+        },
+        {
+          "action": "GetTenantSessions",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/security/tenant-sessions"
+        },
+        {
+          "action": "RevokeTenantSession",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/security/tenant-sessions/{sessionId:guid}"
+        },
+        {
+          "action": "UnblockTarget",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/security/blocks/{blockId:long}"
+        },
+        {
+          "action": "VerifyChain",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/security/verify-chain"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "SecurityCenterController",
+      "ignore_query_filters_hits": 4,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 2,
+      "actions": [
+        {
+          "action": "GetSettings",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/settings/"
+        },
+        {
+          "action": "UpsertSettings",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/settings/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "SettingsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 5,
+      "actions": [
+        {
+          "action": "CreateSubtask",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/subtasks/"
+        },
+        {
+          "action": "DeleteSubtask",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/subtasks/{id:int}"
+        },
+        {
+          "action": "GetSubtasks",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/subtasks/"
+        },
+        {
+          "action": "ToggleSubtaskStatus",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "PATCH",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/subtasks/{id:int}/toggle"
+        },
+        {
+          "action": "UpdateSubtask",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/subtasks/{id:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "SubtasksController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 3,
+      "actions": [
+        {
+          "action": "AddDependency",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/dependencies/"
+        },
+        {
+          "action": "DeleteDependency",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/dependencies/{dependencyId:int}"
+        },
+        {
+          "action": "GetDependencies",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/tasks/{taskId:int}/dependencies/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "TaskDependenciesController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 13,
+      "actions": [
+        {
+          "action": "AnalyzeProgress",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}/progress/ai-analyze"
+        },
+        {
+          "action": "CreateTask",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "DeleteTask",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GenerateGuidance",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}/guidance/generate"
+        },
+        {
+          "action": "GenerateTaskRecommendation",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/ai-recommendation"
+        },
+        {
+          "action": "GetGuidance",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}/guidance"
+        },
+        {
+          "action": "GetLatestProgressAnalysis",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}/progress/ai-analysis"
+        },
+        {
+          "action": "GetProgress",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}/progress"
+        },
+        {
+          "action": "GetTask",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetTasks",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "SubmitProgress",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}/progress"
+        },
+        {
+          "action": "UpdateGuidance",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}/guidance"
+        },
+        {
+          "action": "UpdateTask",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Supervisor,Manager,CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        }
+      ],
+      "ai_proxy_capable": true,
+      "controller": "TasksController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 1,
+      "actions": [
+        {
+          "action": "GetMyEntitlements",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/tenant/entitlements/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "TenantEntitlementsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 2,
+      "actions": [
+        {
+          "action": "DownloadExport",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/tenant-export/download"
+        },
+        {
+          "action": "GetHistory",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "CEO,Admin",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/tenant-export/history"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "TenantExportController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 1,
+      "actions": [
+        {
+          "action": "GetCurrentMonth",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/tenant/usage/"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "TenantUsageController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 3,
+      "actions": [
+        {
+          "action": "DeleteOverride",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "Admin,CEO",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/user-permissions/users/{userId:int}/{overrideId:int}"
+        },
+        {
+          "action": "GetUserOverrides",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "Admin,CEO",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/user-permissions/users/{userId:int}"
+        },
+        {
+          "action": "UpsertUserOverrides",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "Admin,CEO",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/user-permissions/users/{userId:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "UserPermissionsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 10,
+      "actions": [
+        {
+          "action": "CreateInvitation",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin,CEO,HR",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/invitations"
+        },
+        {
+          "action": "CreateUser",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "DeactivateUser",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetAssignableUsers",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin,CEO,Manager,Supervisor",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/assignable"
+        },
+        {
+          "action": "GetInvitations",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin,CEO,HR",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/invitations"
+        },
+        {
+          "action": "GetUser",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        },
+        {
+          "action": "GetUsers",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin,CEO,HR",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/[controller]/"
+        },
+        {
+          "action": "ReactivateUser",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}/reactivate"
+        },
+        {
+          "action": "RevokeInvitation",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin,CEO,HR",
+          "http_methods": "DELETE",
+          "requires_authentication": "True",
+          "route": "api/[controller]/invitations/{tokenId:long}"
+        },
+        {
+          "action": "UpdateUser",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";Admin,CEO,HR",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/[controller]/{id:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "UsersController",
+      "ignore_query_filters_hits": 1,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    },
+    {
+      "action_count": 7,
+      "actions": [
+        {
+          "action": "AssignShift",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/attendance/assignments"
+        },
+        {
+          "action": "CloseAssignment",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/attendance/assignments/{assignmentId:int}/close"
+        },
+        {
+          "action": "CreateShift",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "POST",
+          "requires_authentication": "True",
+          "route": "api/attendance/shifts"
+        },
+        {
+          "action": "GetEmployeeAssignments",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,Manager,CEO,Admin,Supervisor",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/attendance/assignments/{employeeUserId:int}"
+        },
+        {
+          "action": "GetMyAssignments",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/attendance/assignments/me"
+        },
+        {
+          "action": "GetShifts",
+          "allow_anonymous": "False",
+          "authorize_policy": "",
+          "authorize_roles": "",
+          "http_methods": "GET",
+          "requires_authentication": "True",
+          "route": "api/attendance/shifts"
+        },
+        {
+          "action": "UpdateShift",
+          "allow_anonymous": "False",
+          "authorize_policy": ";",
+          "authorize_roles": ";HR,CEO,Admin",
+          "http_methods": "PUT",
+          "requires_authentication": "True",
+          "route": "api/attendance/shifts/{workShiftId:int}"
+        }
+      ],
+      "ai_proxy_capable": false,
+      "controller": "WorkShiftsController",
+      "ignore_query_filters_hits": 0,
+      "pilot_disposition": "port_to_hono_ts",
+      "raw_sql_hits": 0
+    }
+  ],
+  "protected_csv_sha256": "A01DF428A953B17490BD2D2714C536951409F5890BB6F10FA481C55B5B290119",
+  "route_bearing_controllers": 44,
+  "total_actions": 235
+}

@@ -1,0 +1,12 @@
+# R4-6.2 — Complete Controller Inventory (All 45 `.NET` Files / 235 Actions)
+
+**Date:** `2026-12-21` · **Note:** `BaseApiController.cs` is abstract (`0` actions); **`44` concrete controllers = `235` actions**. **Full backend parity is NOT claimed.**
+
+| Category | Controllers | Total Actions |
+|---|---|---:|
+| **Already implemented & contract-verified (`LIVE D1 PASS`)** | `CompaniesController.cs` (2), `ProjectsController.cs` (5), `CommentsController.cs` (3), `SubtasksController.cs` (5), `TenantUsageController.cs` (1) | **`16`** |
+| **Partially implemented & contract-verified** | `TasksController.cs` (5/13 CRUD `LIVE D1 PASS`; 8 AI/progress pending), `AIConfigController.cs` (4/6 `LIVE D1 PASS`; 2 pending), `AuditLogsController.cs` (1/2 `LIVE D1 PASS`), `UsersController.cs` (1/10 `LIVE D1 PASS`), `HealthCheckController.cs` (2/3 live preview) | **`13`** |
+| **Blocked by authentication (`PasswordHasher` pending)** | `AuthController.cs` (11 login/register/refresh/MFA; 2 `forgot`/`reset` deferred `501`) | **`13`** |
+| **Requires BYOK / external integration (`NOT RUN`)** | `ChatbotController.cs` (4), `AttachmentsController.cs` (4 `DEFERRED_501`), `TasksController.cs` (8 AI/progress), `AIConfigController.cs` (2 discover/logs), `ReportsController.cs` (6), `BillingWebhooksController.cs` (1) | **`25`** |
+| **Requires new D1 schema (`0005+`) / Not migrated** | `AttendanceController.cs` (8), `BillingController.cs` (8), `BugsController.cs` (4), `CommunicationsController.cs` (10), `DashboardsController.cs` (5), `DepartmentsController.cs` (5), `EvaluationsController.cs` (5), `HRWorkforceController.cs` (22), `KnowledgeBaseController.cs` (9 — *Note: Rev 3 `workers/api/` has live V3.1 RAG routes*), `LeaveController.cs` (15), `NotificationsController.cs` (4), `OnboardingController.cs` (4), `OrgChartController.cs` (1), `PayrollController.cs` (7), `PlatformAuditLogsController.cs` (1), `PlatformPlansController.cs` (2), `PlatformSubscriptionsController.cs` (2), `PlatformTenantsController.cs` (7), `PositionsController.cs` (5), `ReportingLinesController.cs` (4), `RolePermissionsController.cs` (3), `SearchController.cs` (1), `SecurityCenterController.cs` (7), `SettingsController.cs` (2), `TaskDependenciesController.cs` (3), `TenantEntitlementsController.cs` (1), `TenantExportController.cs` (2), `UserPermissionsController.cs` (3), `WorkShiftsController.cs` (7), plus remaining unmigrated actions of `Users` (9), `AuditLogs` (1), `HealthCheck` (1) | **`168`** |
+| **TOTAL** | **`44` concrete controllers (+ `BaseApiController.cs`)** | **`235`** |

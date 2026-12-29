@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-21",
+  "host": "WSL2 Ubuntu-24.04",
+  "node_version": "v22.14.0",
+  "uv_version": "0.14.0",
+  "pywrangler_version": "1.17.10",
+  "wrangler_version_in_wsl": "4.172.1",
+  "pyodide_runtime": "pyodide-3.14.2-emscripten-wasm32-musl",
+  "status": "PASS (WSL2 sync + dry-run bundle)",
+  "packages_resolved": 55,
+  "python_modules_disk_size": "63M",
+  "largest_dirs": {
+    "openai": "11M",
+    "sqlalchemy": "9.0M",
+    "langchain": "7.1M",
+    "langsmith": "5.9M",
+    "pydantic_core": "4.8M",
+    "langchain_core": "2.4M",
+    "pydantic": "2.1M",
+    "pypdf": "2.0M",
+    "tiktoken": "1.7M",
+    "langgraph": "1.1M",
+    "fastapi": "1.1M",
+    "zstandard": "936K",
+    "websockets": "896K",
+    "regex": "836K",
+    "groq": "764K"
+  },
+  "wasm32_emscripten_extensions": [
+    "charset_normalizer/cd.cpython-314-wasm32-emscripten.so",
+    "charset_normalizer/md.cpython-314-wasm32-emscripten.so",
+    "jiter/jiter.cpython-314-wasm32-emscripten.so",
+    "msgpack/_cmsgpack.cpython-314-wasm32-emscripten.so",
+    "orjson/orjson.cpython-314-wasm32-emscripten.so",
+    "pydantic_core/_pydantic_core.cpython-314-wasm32-emscripten.so",
+    "regex/_regex.cpython-314-wasm32-emscripten.so",
+    "tiktoken/_tiktoken.cpython-314-wasm32-emscripten.so",
+    "uuid_utils/_uuid_utils.abi3.so",
+    "xxhash/_xxhash.cpython-314-wasm32-emscripten.so",
+    "yaml/_yaml.cpython-314-wasm32-emscripten.so",
+    "zstandard/_cffi.cpython-314-wasm32-emscripten.so",
+    "zstandard/backend_c.cpython-314-wasm32-emscripten.so"
+  ],
+  "dry_run_bundle": {
+    "command": "uvx --from workers-py pywrangler deploy --dry-run",
+    "vendored_modules_count": 5265,
+    "vendored_modules_kib": 47454.58,
+    "total_upload_kib": 47456.62,
+    "gzip_kib": 10159.37,
+    "gzip_mib": 9.92
+  },
+  "notes": [
+    "All 13 compiled .so extensions resolved cleanly as wasm32-emscripten.so (1 abi3.so for uuid_utils).",
+    "CRITICAL SIZE CHECK: 9.92 MiB gzipped MUST be verified against Cloudflare Workers Free compressed bundle limit (historically 3 MiB Free / 10 MiB Paid — check official docs before deploy). Dropping unused sqlalchemy (9.0M) and openai/langchain bloat via httpx-only adapters can shrink bundle drastically if Free cap is 3 MiB.",
+    "Live runtime import/memory/startup tests on Cloudflare Free are still BLOCKED pending owner approval to deploy the isolated preview Worker."
+  ]
+}

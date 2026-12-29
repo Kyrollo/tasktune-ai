@@ -1,4 +1,4 @@
-﻿"Controller","Action","HttpMethods","ControllerRoute","ActionRoute","AuthorizePolicy","AuthorizeRoles","RequiresAuthentication","AllowAnonymous"
+"Controller","Action","HttpMethods","ControllerRoute","ActionRoute","AuthorizePolicy","AuthorizeRoles","RequiresAuthentication","AllowAnonymous"
 "AIConfigController","DiscoverProviderModels","POST","api/ai","models/discover","","","True","False"
 "AIConfigController","GetAILogs","GET","api/ai","logs","","","True","False"
 "AIConfigController","GetConfig","GET","api/ai","config","","","True","False"

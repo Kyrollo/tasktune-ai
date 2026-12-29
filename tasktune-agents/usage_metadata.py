@@ -77,8 +77,14 @@ def extract_json_object(raw_text: str) -> dict[str, Any]:
 
 
 def sanitize_upstream_error(exc: Exception) -> str:
-    """Redact potential API key substrings from upstream error messages."""
-    text = re.sub(r"\b(gsk_[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{8,})\b", "[REDACTED_KEY]", str(exc))
+    """Redact potential API key substrings from upstream error messages across all 11 providers."""
+    text = str(exc)
+    text = re.sub(
+        r"\b(gsk_[A-Za-z0-9_-]{8,}|sk-ant-[A-Za-z0-9_-]{8,}|sk-or-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{8,})\b",
+        "[REDACTED_KEY]",
+        text,
+    )
+    text = re.sub(r"(?i)\bBearer\s+[A-Za-z0-9._\-]{8,}", "Bearer [REDACTED_KEY]", text)
     text = " ".join(text.split())
     return text[:300] if len(text) > 300 else text
 
@@ -106,6 +112,35 @@ def invoke_structured_with_usage(llm: Any, schema: Any, prompt: Any) -> tuple[An
             fallback_prompt = f"{prompt}{instruction}"
 
         raw_msg = llm.invoke(fallback_prompt)
+        data = extract_json_object(str(getattr(raw_msg, "content", raw_msg)))
+        parsed = schema.model_validate(data)
+        return parsed, extract_token_usage(raw_msg)
+
+    raise ValueError("Structured LLM response could not be parsed.")
+
+
+async def ainvoke_structured_with_usage(llm: Any, schema: Any, prompt: Any) -> tuple[Any, dict[str, int] | None]:
+    """Async counterpart for Cloudflare Python Workers (avoids blocking threads in async routes)."""
+    try:
+        response = await llm.with_structured_output(schema, include_raw=True).ainvoke(prompt)
+        if isinstance(response, Mapping) and response.get("parsed") is not None:
+            return response["parsed"], extract_token_usage(response.get("raw"))
+        error = response.get("parsing_error") if isinstance(response, Mapping) else None
+        if error is not None:
+            raise error
+    except Exception:
+        schema_json = json.dumps(schema.model_json_schema(), ensure_ascii=False)
+        instruction = (
+            f"\n\nRespond ONLY with a valid JSON object strictly matching this JSON schema:\n{schema_json}"
+        )
+        if isinstance(prompt, list):
+            from langchain_core.messages import HumanMessage
+
+            fallback_prompt = [*prompt, HumanMessage(content=instruction)]
+        else:
+            fallback_prompt = f"{prompt}{instruction}"
+
+        raw_msg = await llm.ainvoke(fallback_prompt)
         data = extract_json_object(str(getattr(raw_msg, "content", raw_msg)))
         parsed = schema.model_validate(data)
         return parsed, extract_token_usage(raw_msg)

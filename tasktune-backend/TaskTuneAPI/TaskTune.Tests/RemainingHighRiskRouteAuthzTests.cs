@@ -198,9 +198,10 @@ public sealed class RemainingHighRiskRouteAuthzTests
         var leave = new LeaveController(fx.Db) { ControllerContext = BuildContext(cA, ceoA.UserId, "HR") };
         var ltRes = Assert.IsType<CreatedAtActionResult>(await leave.CreateLeaveType(new SaveLeaveTypeRequest("ANN", "Annual", null, true, false, true, 15m, 10m, true)));
         var ltId = ReadIntProp(ltRes.Value!, "LeaveTypeId");
-        Assert.IsType<OkObjectResult>(await leave.SetBalance(empA.UserId, ltId, DateTime.UtcNow.Year, new SetLeaveBalanceRequest(15m, 0m)));
+        var start = LeaveTestDates.FutureMonday(DateOnly.FromDateTime(DateTime.UtcNow));
+        Assert.IsType<OkObjectResult>(await leave.SetBalance(empA.UserId, ltId, start.Year, new SetLeaveBalanceRequest(15m, 0m)));
         leave.ControllerContext = BuildContext(cA, empA.UserId, "Employee");
-        var lrRes = Assert.IsType<CreatedAtActionResult>(await leave.CreateRequest(new CreateLeaveRequest(ltId, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5)), DateOnly.FromDateTime(DateTime.UtcNow.AddDays(6)), "Trip")));
+        var lrRes = Assert.IsType<CreatedAtActionResult>(await leave.CreateRequest(new CreateLeaveRequest(ltId, start, start.AddDays(1), "Trip")));
         var lrId = ReadIntProp(lrRes.Value!, "LeaveRequestId");
 
         fx.SetTenant(cB);

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="55" time="5.114" timestamp="2026-12-21T10:32:05.321269+02:00" hostname="WarMachine"><testcase classname="tasktune-agents.tests.test_agent_security.AgentServiceKeyTests" name="test_accepts_matching_strong_key" time="0.001" /><testcase classname="tasktune-agents.tests.test_agent_security.AgentServiceKeyTests" name="test_rejects_missing_or_short_configured_key" time="0.000" /><testcase classname="tasktune-agents.tests.test_agent_security.AgentServiceKeyTests" name="test_rejects_missing_or_wrong_supplied_key" time="0.000" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_prompt_guard_strips_control_chars_and_escapes_closing_tag" time="0.000" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_llm_factory_fails_closed_without_api_key" time="0.000" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_health_routes_are_public_and_action_routes_enforce_service_key[agent1-app0-/api/chat-payload0]" time="0.027" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_health_routes_are_public_and_action_routes_enforce_service_key[agent2-app1-/api/guidance-payload1]" time="0.007" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_health_routes_are_public_and_action_routes_enforce_service_key[agent3-app2-/api/ai/progress-tracking-payload2]" time="0.054" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_health_routes_are_public_and_action_routes_enforce_service_key[agent4-app3-/api/report/generate-payload3]" time="0.049" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_health_routes_are_public_and_action_routes_enforce_service_key[agent5-app4-/api/email/recommendation-payload4]" time="0.049" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_missing_provider_key_returns_502_never_fake_200[agent1-app0-/api/chat-payload0]" time="0.004" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_missing_provider_key_returns_502_never_fake_200[agent2-app1-/api/guidance-payload1]" time="0.010" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_missing_provider_key_returns_502_never_fake_200[agent3-app2-/api/ai/progress-tracking-payload2]" time="0.016" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_missing_provider_key_returns_502_never_fake_200[agent4-app3-/api/report/generate-payload3]" time="0.020" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_missing_provider_key_returns_502_never_fake_200[agent5-app4-/api/email/recommendation-payload4]" time="0.009" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_agent4_empty_tasks_returns_zero_count_without_fake_employees" time="0.051" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_agent1_scope_only_returns_grounded_reply_with_token_usage" time="0.027" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_agent4_non_empty_tasks_runs_real_langgraph_and_emits_token_usage" time="0.023" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_extract_json_object_strips_think_blocks_and_fences" time="0.000" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_invoke_structured_with_usage_falls_back_to_json_on_tool_failure" time="0.001" /><testcase classname="tasktune-agents.tests.test_agents_endpoints_and_grounding" name="test_build_chat_llm_supports_groq_and_openai" time="1.207" /><testcase classname="tasktune-agents.tests.test_es2_all_providers_and_agents" name="test_all_11_providers_present_and_configurable" time="1.550" /><testcase classname="tasktune-agents.tests.test_es2_all_providers_and_agents" name="test_ollama_private_network_limitation_on_workers" time="0.001" /><testcase classname="tasktune-agents.tests.test_es2_all_providers_and_agents" name="test_workers_safe_async_transport_strips_cookies_and_blocks_ssrf" time="0.013" /><testcase classname="tasktune-agents.tests.test_es2_all_providers_and_agents" name="test_anthropic_async_generate_and_error_redaction" time="0.026" /><testcase classname="tasktune-agents.tests.test_es2_all_providers_and_agents" name="test_async_structured_fallback_handles_non_tool_providers" time="0.002" /><testcase classname="tasktune-agents.tests.test_es2_all_providers_and_agents" name="test_actual_5_agents_import_real_graphs_no_threadpool_in_agent4" time="0.019"><failure message="assert 422 == 200&#10; +  where 422 = &lt;Response [422 Unprocessable Entity]&gt;.status_code">def test_actual_5_agents_import_real_graphs_no_threadpool_in_agent4() -&gt; None:
+        # Confirm agent4_Report_Agent/server.py no longer uses ThreadPoolExecutor
+        agent4_src = (AGENTS_ROOT / "agent4_Report_Agent/server.py").read_text(encoding="utf-8")
+        assert "ThreadPoolExecutor" not in agent4_src
+        assert "run_in_executor" not in agent4_src
+    
+        # Verify all 5 actual FastAPI apps &amp; LangGraph graphs import and compile cleanly
+        from agent1_chatbot.server import app as app1
+        from agent2_task_guidance.graph import build_task_guidance_graph
+        from agent3_progress_tracking.graph import build_progress_tracking_graph
+        from agent4_Report_Agent.server import app as app4
+        from agent5_email.server import app as app5
+    
+        assert app1 is not None and app4 is not None and app5 is not None
+        g2 = build_task_guidance_graph()
+        g3 = build_progress_tracking_graph()
+        assert "analyze_task" in g2.get_graph().nodes
+        assert "analyze_progress" in g3.get_graph().nodes
+    
+        # Verify real pypdf handles valid PDF bytes &amp; auth guard rejects missing service key
+        async def _call_agents() -&gt; None:
+            with patch.dict(os.environ, {"TASKTUNE_SERVICE_API_KEY": "test-service-key-32-chars-minimum!!"}, clear=False):
+                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app1), base_url="http://test") as c:
+                    # Missing service key -&gt; 401/403
+                    unauth = await c.post("/api/extract-pdf", json={"filename": "a.pdf", "content_base64": "AA=="})
+                    assert unauth.status_code in (401, 403)
+                    # Valid key + real pypdf execution
+                    pdf_b64 = base64.b64encode(_make_sample_pdf_bytes()).decode("ascii")
+                    ok = await c.post(
+                        "/api/extract-pdf",
+                        headers={"X-TaskTune-Service-Key": "test-service-key-32-chars-minimum!!"},
+                        json={"filename": "sample.pdf", "content_base64": pdf_b64},
+                    )
+                    assert ok.status_code == 200
+                    assert ok.json()["page_count"] == 1
+    
+                # Verify agent4 async empty-scope route runs without executor threads
+                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app4), base_url="http://test") as c4:
+                    r4 = await c4.post(
+                        "/api/report/generate",
+                        headers={"X-TaskTune-Service-Key": "test-service-key-32-chars-minimum!!"},
+                        json={"company_id": "1", "department": "Eng", "tasks": []},
+                    )
+                    assert r4.status_code == 200
+                    assert r4.json()["total_tasks"] == 0
+    
+&gt;       asyncio.run(_call_agents())
+
+tasktune-agents\tests\test_es2_all_providers_and_agents.py:264: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\Kero\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+C:\Users\Kero\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\Kero\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    async def _call_agents() -&gt; None:
+        with patch.dict(os.environ, {"TASKTUNE_SERVICE_API_KEY": "test-service-key-32-chars-minimum!!"}, clear=False):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app1), base_url="http://test") as c:
+                # Missing service key -&gt; 401/403
+                unauth = await c.post("/api/extract-pdf", json={"filename": "a.pdf", "content_base64": "AA=="})
+                assert unauth.status_code in (401, 403)
+                # Valid key + real pypdf execution
+                pdf_b64 = base64.b64encode(_make_sample_pdf_bytes()).decode("ascii")
+                ok = await c.post(
+                    "/api/extract-pdf",
+                    headers={"X-TaskTune-Service-Key": "test-service-key-32-chars-minimum!!"},
+                    json={"filename": "sample.pdf", "content_base64": pdf_b64},
+                )
+&gt;               assert ok.status_code == 200
+E               assert 422 == 200
+E                +  where 422 = &lt;Response [422 Unprocessable Entity]&gt;.status_code
+
+tasktune-agents\tests\test_es2_all_providers_and_agents.py:251: AssertionError</failure></testcase><testcase classname="tasktune-agents.tests.test_es2_all_providers_and_agents" name="test_venv_native_pyd_inventory_recorded_for_pywrangler_gate" time="0.075" /><testcase classname="tasktune-agents.tests.test_migration_registry.MigrationRegistryTests" name="test_registry_lists_every_current_migration_and_base_schema" time="0.002" /><testcase classname="tasktune-agents.tests.test_migration_registry.MigrationRegistryTests" name="test_registry_sha256_matches_each_checked_in_sql_file" time="0.003" /><testcase classname="tasktune-agents.tests.test_migration_registry.MigrationRegistryTests" name="test_sql_checksum_is_independent_of_checkout_line_endings" time="0.002" /><testcase classname="tasktune-agents.tests.test_migration_registry.SecurityMatrixInventoryTests" name="test_security_audit_mentions_every_concrete_api_controller" time="0.015" /><testcase classname="tasktune-agents.tests.test_multi_provider_and_rag.MultiProviderAndRagTests" name="test_build_chat_llm_supports_all_configured_providers" time="0.258" /><testcase classname="tasktune-agents.tests.test_multi_provider_and_rag.MultiProviderAndRagTests" name="test_chatbot_scope_snapshot_includes_company_documents" time="0.000" /><testcase classname="tasktune-agents.tests.test_multi_provider_and_rag.MultiProviderAndRagTests" name="test_chunked_oversized_body_is_rejected_before_early_endpoint_response" time="0.005" /><testcase classname="tasktune-agents.tests.test_multi_provider_and_rag.MultiProviderAndRagTests" name="test_chunked_request_without_content_length_is_rejected_when_body_exceeds_limit" time="0.015" /><testcase classname="tasktune-agents.tests.test_multi_provider_and_rag.MultiProviderAndRagTests" name="test_extract_pdf_endpoint_requires_service_key_and_parses_pdf" time="0.064" /><testcase classname="tasktune-agents.tests.test_multi_provider_and_rag.MultiProviderAndRagTests" name="test_public_health_route_still_obeys_streamed_body_limit" time="0.017" /><testcase classname="tasktune-agents.tests.test_multi_provider_and_rag.MultiProviderAndRagTests" name="test_slow_request_body_times_out_and_releases_concurrency_slot" time="0.079" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_async_backend_pins_public_dns_result" time="0.031" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_async_backend_rejects_dns_rebinding_to_link_local" time="0.012" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_async_transport_does_not_retain_provider_cookies_between_calls" time="0.002" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_exact_operator_allowlist_allows_configured_private_ip_only" time="0.002" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_httpx_clients_use_safe_transport_and_do_not_follow_redirects_or_proxy_env" time="0.265" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_private_destination_allowlist_is_bound_to_exact_hostname" time="0.001" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_sync_backend_pins_public_dns_result_instead_of_re_resolving_hostname" time="0.000" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_sync_backend_rejects_dns_rebinding_to_loopback" time="0.000" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_sync_backend_rejects_mixed_public_and_private_dns_answers" time="0.000" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_sync_backend_rejects_nat64_address_that_embeds_link_local_ipv4" time="0.000" /><testcase classname="tasktune-agents.tests.test_provider_egress.ProviderEgressTests" name="test_sync_transport_does_not_retain_provider_cookies_between_calls" time="0.001" /><testcase classname="tasktune-agents.tests.test_usage_metadata.UsageMetadataTests" name="test_anthropic_missing_usage_stays_unreported" time="0.001" /><testcase classname="tasktune-agents.tests.test_usage_metadata.UsageMetadataTests" name="test_extracts_provider_response_metadata_fallback" time="0.000" /><testcase classname="tasktune-agents.tests.test_usage_metadata.UsageMetadataTests" name="test_extracts_standard_usage_metadata" time="0.000" /><testcase classname="tasktune-agents.tests.test_usage_metadata.UsageMetadataTests" name="test_merge_sums_multiple_calls" time="0.000" /><testcase classname="tasktune-agents.tests.test_usage_metadata.UsageMetadataTests" name="test_missing_usage_stays_unreported" time="0.000" /></testsuite></testsuites>

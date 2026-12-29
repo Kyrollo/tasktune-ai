@@ -1,7 +1,7 @@
 {
   "algorithm": "sha256(sorted(path UTF-8 + NUL + raw file SHA-256 digest))",
-  "source_snapshot_sha256": "c8599eb24ceb36150f7c4b9f88e9c07ead19690ec61371e22d8bee3d742a3b9e",
-  "source_file_count": 496,
+  "source_snapshot_sha256": "d81e95b55f0f17883e2ed7b24765d495227d4fefefc27ef9b1fa5532a845b8d3",
+  "source_file_count": 620,
   "excluded_prefixes": [
     "docs/",
     ".git/",
@@ -11,7 +11,7 @@
   "files": [
     {
       "path": ".gitattributes",
-      "sha256": "93416cbc66fb411b0c5b509bd526abda114e47496cc28dcf69a22b6e149db19d"
+      "sha256": "9d72de2284d2de957f42b103028bd3bc1ade4d9f3cd7a6590497d87ac0dbb31d"
     },
     {
       "path": ".github/ISSUE_TEMPLATE/feature.yml",
@@ -39,11 +39,11 @@
     },
     {
       "path": ".github/workflows/quality.yml",
-      "sha256": "41b6911093291b28c3cf54e657b65645a12a52f5b7fdc446322c2120bca88ee0"
+      "sha256": "81ee40722bd767696ca9e96ac6ab83cfb08931b2c8d2bc5950549e0f55554949"
     },
     {
       "path": ".gitignore",
-      "sha256": "f3ed6c081c0539581f348eda49c7ffbbcff602462d8565f1f3176854686a0d2e"
+      "sha256": "14e932dcd7e7ad22d41f17f2f682ffbd6bf2b7811c083f888597e4d3875e8143"
     },
     {
       "path": "AGENTS.md",
@@ -74,6 +74,22 @@
       "sha256": "bf37635fa135c4b81d1c5240eb1c2b04e7cd11e177b609d6843c741d78bd8796"
     },
     {
+      "path": "deploy/cloudflared/SETUP_RUNBOOK.md",
+      "sha256": "77b5c3b75534ffcc743668c2804d654c020a1d3a3cd625aa46e7df991b460db9"
+    },
+    {
+      "path": "deploy/cloudflared/config.yml.template",
+      "sha256": "04346e018f9a2b1ca7fd8f86019e430e8735382daf237c0bcbf48dd9efc36b4d"
+    },
+    {
+      "path": "deploy/dotnet-gateway/Program.cs",
+      "sha256": "652a3b028233dd3cfd653d42229dc5f888a14519aac50a68d85d8fc2407d5aa2"
+    },
+    {
+      "path": "deploy/dotnet-gateway/TaskTune.AgentGateway.csproj",
+      "sha256": "7d23d42d600042397b7c5f2c049070fd60e7da88644323cc065ecbfaf3cd92f2"
+    },
+    {
       "path": "deploy/monitoring/alerts.yml",
       "sha256": "a69a47946e2bafe2790c901bd2c2b72ee1d39bd599d6b7e0b03ed08a36e161a3"
     },
@@ -87,7 +103,7 @@
     },
     {
       "path": "findings.md",
-      "sha256": "3a097c589c0a9971297a3b3a10f4fbd5e2a94f65aae681a2510a97242ce8ac9d"
+      "sha256": "bc52d634c303a3d7d7a5a3ca8d2ce729c6f2a782f72b3558c50becee39bd83c8"
     },
     {
       "path": "global.json",
@@ -99,7 +115,7 @@
     },
     {
       "path": "progress.md",
-      "sha256": "9b4059fce82101ca4087e2e6616d4c9357bbc9badeb1113f288b6b81fcf935b8"
+      "sha256": "579f6317f5bde433ffc07919fb13eb9e65adfa5c18dff642e0694531b60228e3"
     },
     {
       "path": "pytest.ini",
@@ -118,6 +134,10 @@
       "sha256": "22f4d276ea12eb51a46b7127833ccd5e010235bae3de1dd7a30aa6aaae14f6d5"
     },
     {
+      "path": "scripts/build_cloudflare_migration_inventory.py",
+      "sha256": "befcaa79b14cb3c8702137fc4681bfe02c739bed143784a28e8ac025176f7f6d"
+    },
+    {
       "path": "scripts/check-licenses.py",
       "sha256": "e1008ad96b60b095265075758d2c3322dc671f9253f1e01f5bfad9181886019a"
     },
@@ -134,6 +154,14 @@
       "sha256": "ca700b7014ba899b7aa77e5190ba249f6664154ae9d1d0a2d8b6560556f6279b"
     },
     {
+      "path": "scripts/migrate_sqlserver_to_d1.py",
+      "sha256": "f15cb3391c04dbed7600b8d88f0428445e94a3ca021f048e88df882a665d6b71"
+    },
+    {
+      "path": "scripts/r4_route_inventory.py",
+      "sha256": "0189b8d90a23328ee75c17597d44d78b9c8768329d7958ac8b46f27333e72bd4"
+    },
+    {
       "path": "scripts/run-isolated-e2e.ps1",
       "sha256": "82910d95aac9c5dca0fdde94957eb0c18603afd3e631fc96ac68d8f65abef482"
     },
@@ -146,16 +174,52 @@
       "sha256": "14fb1e0a507056a13fe29f0fba3e4eab548396a85f5010e5ace0a792f282c3ce"
     },
     {
+      "path": "scripts/tests/test_cloudflare_migration_inventory.py",
+      "sha256": "226c405cdd39fc6f7e4eb5e8d385446794b2c0fd3fddccf16d66d485ec18beaa"
+    },
+    {
       "path": "scripts/tests/test_compose_topology.py",
       "sha256": "591805abfc0f12bdfde014c53e9f62fd649fd51434caaa12370f8dcb880059a0"
+    },
+    {
+      "path": "scripts/tests/test_d1_tenant_isolation.py",
+      "sha256": "dad92fdd7388e63065451821f402b8e68c505c79a3450180e2eb959801dd991a"
+    },
+    {
+      "path": "scripts/tests/test_es_governance.py",
+      "sha256": "3210bbcce9ad01e02913b55ceec640ffc8989dd2747900ef41319f7b0491e986"
     },
     {
       "path": "scripts/tests/test_infra_security.py",
       "sha256": "35aa3ea18053478362941fe13ef16d879c89a66b7917bc0b177448cab6a70ef1"
     },
     {
+      "path": "scripts/tests/test_r4_migrations.py",
+      "sha256": "4d98f0e12c266d6ca0743772ba5f8b636fceaae47b1e4f1d42602fdb0f9b5d05"
+    },
+    {
+      "path": "scripts/tests/test_sqlserver_to_d1_migration.py",
+      "sha256": "6cbd8c652cdaca2654be4d35cc5a4409831e1c87832eef5be27167cd60851fda"
+    },
+    {
       "path": "scripts/validate-compose.py",
       "sha256": "87635fc3e7c7cd922b19fbbd1d60a91c000a2d4eff974dd58158504eec04ad73"
+    },
+    {
+      "path": "scripts/verify_d1_tenant_isolation.py",
+      "sha256": "6b53d0bc86d367ffa53e16778db4e890bc7a399046f77e5ebee1d24dd4d51c73"
+    },
+    {
+      "path": "scripts/verify_es_governance.py",
+      "sha256": "c5c8b1666ba358ab09f9f5f94a3ef929f099437c1a9bb2d5b71b93864a16628e"
+    },
+    {
+      "path": "scripts/verify_r4_local.cjs",
+      "sha256": "cfc0701643d82455c22d1daad6ddbda9f6f4aef65f4a6d94fe295e4195c1fc60"
+    },
+    {
+      "path": "scripts/verify_r4_wave2.py",
+      "sha256": "6c4a713f810408dd23f116817c55a852b3bcc4b1a4547bd32454bbb24e1d332c"
     },
     {
       "path": "scripts/vulnerability-waivers.json",
@@ -163,7 +227,7 @@
     },
     {
       "path": "task_plan.md",
-      "sha256": "f8e0b006e449bd683bbc9816e702a41a5abf80d8454203ad9aba64c0578fe4a8"
+      "sha256": "4bae7c76b12d04ccd2960782daa3fa81986a00b9654d72aff5cdf9494bca14df"
     },
     {
       "path": "tasktune-agents/.dockerignore",
@@ -191,7 +255,7 @@
     },
     {
       "path": "tasktune-agents/agent1_chatbot/graph.py",
-      "sha256": "d4586c9479c6a9aa331a8d600faa39e91175be72ad1c4860d28456fdad71cba8"
+      "sha256": "0dd22deab0a9795925d96ea2e7c154271f477f7c1f1d5fe8f9bd3f3ea5ae7ffd"
     },
     {
       "path": "tasktune-agents/agent1_chatbot/models.py",
@@ -223,7 +287,7 @@
     },
     {
       "path": "tasktune-agents/agent2_task_guidance/graph.py",
-      "sha256": "d8d79c3665a14a4a1d62aaa59c327511e32c64f19994ae01c23a1b465463a745"
+      "sha256": "e2bc5b4a679ca13b35307a264a587024851f7ffc064d38b55630d18c117c2e67"
     },
     {
       "path": "tasktune-agents/agent2_task_guidance/models.py",
@@ -271,7 +335,7 @@
     },
     {
       "path": "tasktune-agents/agent3_progress_tracking/graph.py",
-      "sha256": "d193297e1455efac8c7cac2125f088a049a19f7f4d33bc2eceb1d8d59514b4ae"
+      "sha256": "7aaf9251cb22641cf58338d2a0cd18ea064f08f9665d48d2d3597a8226f529b5"
     },
     {
       "path": "tasktune-agents/agent3_progress_tracking/models.py",
@@ -335,7 +399,7 @@
     },
     {
       "path": "tasktune-agents/agent4_Report_Agent/agents/progress_agent.py",
-      "sha256": "a116b23306bde0168ec2da189f78ac1e04e4dcb22a226dda767746e670bf6e39"
+      "sha256": "5de22d9f4d6db36efd54ba0f30410f63ac219ec3715fef2ba36a7b1a0376127d"
     },
     {
       "path": "tasktune-agents/agent4_Report_Agent/config.py",
@@ -355,7 +419,7 @@
     },
     {
       "path": "tasktune-agents/agent4_Report_Agent/server.py",
-      "sha256": "455ade737a94d6572647721dbf1aac0b4e04cf0c50db5128addce768529099db"
+      "sha256": "54ed9ba80198deefba87df73a8240dc2d141551f2aa9b1a7bce0bab7b8e44bfc"
     },
     {
       "path": "tasktune-agents/agent5_email/__init__.py",
@@ -367,7 +431,7 @@
     },
     {
       "path": "tasktune-agents/agent5_email/graph.py",
-      "sha256": "30bc8324856d483255b9a843f1a4dd8997443b3e963889512d08b3cbd7846d60"
+      "sha256": "5ccb76a40a64e951fb955b71685e1c3ef2389a6c8b9ab21afa515770d9f556b1"
     },
     {
       "path": "tasktune-agents/agent5_email/models.py",
@@ -398,6 +462,14 @@
       "sha256": "93c9943e91711de8a5b2309046e121a6e1d5eb88fff7d58876d7366c099257d0"
     },
     {
+      "path": "tasktune-agents/eval/eval_dataset_5agents.json",
+      "sha256": "fa498fff3e748dd21270b56dbf69fcb49acb8c0babcfc13f239796892c3ca88e"
+    },
+    {
+      "path": "tasktune-agents/internal_service/app.py",
+      "sha256": "1e6d264f020a9d637184878342b8bc4b6c9921a924330350f5dfb1884f6a51e0"
+    },
+    {
       "path": "tasktune-agents/project_run_guide.md",
       "sha256": "ee47c83e96dfe0ce1d63ed9e56e2b051fb93624b9723ed055b49f91891a3c4a8"
     },
@@ -419,7 +491,7 @@
     },
     {
       "path": "tasktune-agents/tasktune_shared/llm_factory.py",
-      "sha256": "0beb919d27e135f42be85253a18d5f14722519f0b4b8a1f107eeb75e80a1a63f"
+      "sha256": "a0691f87f837136e9a8589e8b7af91e506830fdd63f4656d853870b62164733e"
     },
     {
       "path": "tasktune-agents/tasktune_shared/prompt_guard.py",
@@ -427,7 +499,11 @@
     },
     {
       "path": "tasktune-agents/tasktune_shared/provider_egress.py",
-      "sha256": "b760230984e3e0e393673047aa8b3f6259d69f9a085ef791ea2a0d401dfe84f7"
+      "sha256": "9c749bde3a917e6af81a1b96196743f4facbfea1a7a606f9fd521353fba76b1b"
+    },
+    {
+      "path": "tasktune-agents/tasktune_shared/pure_state_runner.py",
+      "sha256": "7fa645f7b1af24bb2dfb55be26db3f6d0f04ac1205b8244511bdb3b8f8257536"
     },
     {
       "path": "tasktune-agents/tests/test_agent_security.py",
@@ -436,6 +512,34 @@
     {
       "path": "tasktune-agents/tests/test_agents_endpoints_and_grounding.py",
       "sha256": "affb46536fc7c04253748696f01259e7d769ef7225f2ce355f88e83d548ac4e6"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es2_all_providers_and_agents.py",
+      "sha256": "4d0b0edae25a2cf5ef9ab83891604c0ecb12ed6bddd2449a98f4260990b7ce86"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es2_slim_direct_http_5agents.py",
+      "sha256": "318fc832e7a2e19779d9a45971f64110a9ef5cedcf7d35609280ef825c36dfad"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es7_actual_agents_pure_runner.py",
+      "sha256": "f4ffbee07ca5a3c1585a0cab5da707696742484996c3af34f3dbcfa36a6bc8b2"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es7_agents_1_4_5_equiv.py",
+      "sha256": "12397175d03b8dd85a01fe66b40fc88c089dc05743ffa5272aed57f27215cca1"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es7_hmac_security_and_rotation.py",
+      "sha256": "50a7683f5254c756d514fd16eb93fd962630b6cac093987543db1fc28e8675ac"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es7_internal_service_and_eval.py",
+      "sha256": "ea7fa56db9cb74eb07e9351d483d7910889015f87fff5de3ea77ea3e23305725"
+    },
+    {
+      "path": "tasktune-agents/tests/test_es7_pure_state_runner_equiv.py",
+      "sha256": "4b47c4b7766f5163a14687764236058c199de22a96abafa1f3ba353c5da75372"
     },
     {
       "path": "tasktune-agents/tests/test_migration_registry.py",
@@ -455,7 +559,7 @@
     },
     {
       "path": "tasktune-agents/usage_metadata.py",
-      "sha256": "b3308518f2547d8817d3fc8cf8a4079f384954ed820534eaef7b2c454d2da889"
+      "sha256": "180491f23c3705583c634069b814bd3df730011732a905cea4cdb876dcfea5ed"
     },
     {
       "path": "tasktune-backend/Script Database/Migrations/20261117_002_account_security.sql",
@@ -1442,6 +1546,10 @@
       "sha256": "62fae753c971fe8507825d50c8dd17f1abcbafbc7fbed201eee2ece7e576e2fc"
     },
     {
+      "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/LeaveTestDates.cs",
+      "sha256": "f0a76419e85b4c6f3d993a3f574e395c0e03c43d938365922140318e5e570963"
+    },
+    {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/MfaLifecycleAndStepUpTests.cs",
       "sha256": "adfa3c05d60b3ea8873510c1d76ab7c1f476097dfca71fee9ea7849c0622af2a"
     },
@@ -1483,7 +1591,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/ProductWorkflowsAndAuthzMatrixTests.cs",
-      "sha256": "353a1d597b3025d5e2fd97c3305eb2946054753ac24be3179bddf5067d70ff2e"
+      "sha256": "3db8e8e286efe9d782555766f16b09040219b1be8481f9d242003347e4b8e7bc"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/QdrantVectorLifecycleTests.cs",
@@ -1499,7 +1607,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/RemainingHighRiskRouteAuthzTests.cs",
-      "sha256": "3a5f05f025e399aabe186f0b1d0bb64413be8d376c7c2c666f56acbc158baf12"
+      "sha256": "de13ca317f2f04fb000d2d8b9954304dd73bd070bca6fc7c111419645f18e2c4"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/SqlServerTenantIsolationTests.cs",
@@ -1598,12 +1706,20 @@
       "sha256": "ef9a7aab14baa21a1c2f4e9b68fe34afe98a448cc7d80711458ce1775f55801c"
     },
     {
+      "path": "tasktune-frontend/e2e/cloudflare-rc-journeys.spec.js",
+      "sha256": "ae2c0de07de4960854834a9464fc2cca56cdc10ec622919b39e50f930405e2d5"
+    },
+    {
       "path": "tasktune-frontend/e2e/commercial-journeys.spec.js",
       "sha256": "ffd9dcbf04b6158d4acbee54dd23e918a05370762495daec9ad88e250d5ea00e"
     },
     {
       "path": "tasktune-frontend/e2e/frontend-security.spec.js",
       "sha256": "494fd64561ee93dc3e27163e70ff32449cb7f7626c90f87242b9e7a4e6e0fb36"
+    },
+    {
+      "path": "tasktune-frontend/e2e/local-worker-server.mjs",
+      "sha256": "b23b5e72b71f9922713da48ac23e58e687dedb53067187530eaba2c51a1434a1"
     },
     {
       "path": "tasktune-frontend/e2e/smoke.spec.js",
@@ -1619,7 +1735,7 @@
     },
     {
       "path": "tasktune-frontend/package-lock.json",
-      "sha256": "d94d95c9a4e3f23631add4d517bd639d7c98369692e6c601c5bdec911b5cda7b"
+      "sha256": "e80aa6b49c9013ff4d55ffbcbcb25778457cb41555dd1fbed393221f4dc2b894"
     },
     {
       "path": "tasktune-frontend/package.json",
@@ -1648,6 +1764,10 @@
     {
       "path": "tasktune-frontend/src/components/ChatbotWidget.jsx",
       "sha256": "3b5160f99be4febf3b3e44df858f910f3ed66fd2a7fd69b72ae866a2ede17eea"
+    },
+    {
+      "path": "tasktune-frontend/src/components/ServiceNotice.jsx",
+      "sha256": "8ae1c831a46b0368b63928a7f66265a6a542a306ce367208316af31ca0935d88"
     },
     {
       "path": "tasktune-frontend/src/components/Sidebar.jsx",
@@ -1699,7 +1819,7 @@
     },
     {
       "path": "tasktune-frontend/src/main.jsx",
-      "sha256": "68d1948fb0974211ddebce4addb0ca6bcd12bffdcd036d791004392a04c53b8f"
+      "sha256": "049d9807046b687e2ead6ba860f0963d4774faef1c75d8c23a45e12b82f14925"
     },
     {
       "path": "tasktune-frontend/src/pages/Landing.jsx",
@@ -1839,7 +1959,7 @@
     },
     {
       "path": "tasktune-frontend/src/services/api.js",
-      "sha256": "2ca0207940b93b5641617a0eda36ae87df22a939a006981c0653ae1b402c30e6"
+      "sha256": "bdcb7fc62160d42fcf33892178de8f7778f7fa0834e96daa02106c0dca325c28"
     },
     {
       "path": "tasktune-frontend/src/services/attachmentService.js",
@@ -1962,6 +2082,10 @@
       "sha256": "dd6cdbe05b0d911afd6636696da4fb81f05adeeeb417d929b8609ea3c80d0816"
     },
     {
+      "path": "tasktune-frontend/src/test/ServiceNotice.test.jsx",
+      "sha256": "1ea908dace35e27619e95ee442aa55130fbe691dc3016bfcbebbff89a143e36f"
+    },
+    {
       "path": "tasktune-frontend/src/test/UsageAndBilling.test.jsx",
       "sha256": "cb70aed1b4e95cd7c8ef217e7837da0d9d37ecb83de25b740b5ed65ffc56dabd"
     },
@@ -1992,6 +2116,378 @@
     {
       "path": "tasktune-frontend/vite.config.js",
       "sha256": "9b61ae50db0dc8e04d757e084a6123476f460e36c1fcae96b1339cba05ee8a6a"
+    },
+    {
+      "path": "workers/.gitignore",
+      "sha256": "3f9d55b38067f297df8d37d0a2dbc0b69b8ba616e31274c1d61a9ca717b59c08"
+    },
+    {
+      "path": "workers/api/migrations/0001_initial_d1_schema.sql",
+      "sha256": "0d1c812063c16d3b3019323fc44ef929aad2c66dda3f8055fc307cac3fa04dd0"
+    },
+    {
+      "path": "workers/api/migrations/0002_schema_migrations_and_tracking.sql",
+      "sha256": "6ca5a4eb1530a64229f0508e5df9cf5b41f331fe9f1b6387a9e53a4e19fd9c14"
+    },
+    {
+      "path": "workers/api/migrations/0003_subtasks_and_conversations.sql",
+      "sha256": "b0b81c469678b0eab5a0383fc34ad297a394af6cc2fb63e6bec267d08b7d4f73"
+    },
+    {
+      "path": "workers/api/migrations/0004_knowledge_rag_and_quotas.sql",
+      "sha256": "766ba27f6d214192a59e79bce005e78bee7269b86dae124dec7d44f699ba12e1"
+    },
+    {
+      "path": "workers/api/src/app.mjs",
+      "sha256": "f2a8a087131e6ec5f941f7dfab8529ce9c018c86a26cb98d45a4bf994da08412"
+    },
+    {
+      "path": "workers/api/src/index.mjs",
+      "sha256": "4ee931041945acb56d48ff2cb5fbec3f30ac49d4d29d9325f9150ee653714515"
+    },
+    {
+      "path": "workers/api/src/middleware/auth.mjs",
+      "sha256": "3a461ef970a8f629ab2021f2667c5cbca2ef598557872671a96bd98dfda7ed44"
+    },
+    {
+      "path": "workers/api/src/middleware/quota_guard.mjs",
+      "sha256": "feffa35d98ee73c718e7a76f6c6ad988d5774e3f5c5337e027366c56bfb0f9bd"
+    },
+    {
+      "path": "workers/api/src/ports/password_hasher.mjs",
+      "sha256": "213629b8b48a9095acd9671a0a0448f7c59311961f0b238aa7fe9fc30568303a"
+    },
+    {
+      "path": "workers/api/src/repositories/tenant_scoped_repo.mjs",
+      "sha256": "85296355fa2c583c09e07750350c3a481411e5654868dfc60ce4e865f2ee700b"
+    },
+    {
+      "path": "workers/api/src/services/agent_gateway_client.mjs",
+      "sha256": "9ce2dbd3026415ec8089635cecce8d07a82df5eb5059014a35a7f654edd155f6"
+    },
+    {
+      "path": "workers/api/src/services/rag_engine.mjs",
+      "sha256": "89cb12643980d43898907a6a68a790df5fe5b3f85e39ee499d3d54782d1dc03f"
+    },
+    {
+      "path": "workers/api/src/services/rag_engine_v2_baseline.mjs",
+      "sha256": "5c80877aefe05f15ebd609873c0c887ee39bccbef5795fbd3e9509e2bf3988ad"
+    },
+    {
+      "path": "workers/api/src/services/rag_engine_v3_baseline.mjs",
+      "sha256": "ef7f00dfb8ce78bfae165f8f5033f4e60415e7972e72ac1ab4fe60e8ebe5a43a"
+    },
+    {
+      "path": "workers/api/src/validation/dtos.mjs",
+      "sha256": "d73a906e59ce5eed039a5d34e7802f041a2ff3ce5232e4f8c09498daed4c642a"
+    },
+    {
+      "path": "workers/api/tests/es3_es5_slice.test.mjs",
+      "sha256": "517a5f5140851f5019d8b0f615277d7fc1bb41faaf85073a17715d8cdc4e97bd"
+    },
+    {
+      "path": "workers/api/tests/es8_rag_and_quota.test.mjs",
+      "sha256": "4eea0e18522237a7193922119ec0fa67bd45c16f72f7d6de51b5f42a128e9dfa"
+    },
+    {
+      "path": "workers/api/tests/es8_rag_dev_eval.test.mjs",
+      "sha256": "ce5108718ba17e5bd08b063e84ce7e2772e7d405bc704fbd803762dee58cdc2f"
+    },
+    {
+      "path": "workers/api/tests/es8_rag_holdout_eval.test.mjs",
+      "sha256": "5e68a2c3a1f1e62e996ff2f6411fab3f4395ab2675a0bff7105dad7cde5b15c4"
+    },
+    {
+      "path": "workers/api/tests/es8_rag_holdout_v2_eval.test.mjs",
+      "sha256": "9228f53511003123dccb7168649c1b02928f5f8d892c62cd0d511ce523c81a48"
+    },
+    {
+      "path": "workers/api/tests/es8_rag_quality_eval.test.mjs",
+      "sha256": "420ffb786f00f9ff963a8290fa8c89b24770a55c85d06d70fdb1205808535de6"
+    },
+    {
+      "path": "workers/api/wrangler.toml",
+      "sha256": "031ccbccecf13423232054af23e879aa5d3b21ffbeb4fbc733832f42271db038"
+    },
+    {
+      "path": "workers/es2-feasibility/README.md",
+      "sha256": "9ad1658498ebd2d0a1ac26f039be7d94b59475d5f603868823f473f6f9a80c67"
+    },
+    {
+      "path": "workers/es2-feasibility/python-agent-probe/pyproject.toml",
+      "sha256": "ae45f1bb656299db2567cf39a7a40945b8eb1d2e2233615088e9f7508c291e3c"
+    },
+    {
+      "path": "workers/es2-feasibility/python-agent-probe/src/direct_llm_http.py",
+      "sha256": "1988be1bf001af52fa9c9f294042b9104dbfdec583d133ef7c887e0fd53dc38e"
+    },
+    {
+      "path": "workers/es2-feasibility/python-agent-probe/src/entry.py",
+      "sha256": "e4f1d557c9e28e28c07f4c8ef8dde757d6c3eac2f57890ab92d92ea0f33a5fa8"
+    },
+    {
+      "path": "workers/es2-feasibility/python-agent-probe/wrangler.toml",
+      "sha256": "c05666cc3b50b79cfd64cb212648c9ce1bed04d6e4e07b44a9588a95205318c4"
+    },
+    {
+      "path": "workers/es2-feasibility/python-agent-probe/wrangler.toml.template",
+      "sha256": "c05666cc3b50b79cfd64cb212648c9ce1bed04d6e4e07b44a9588a95205318c4"
+    },
+    {
+      "path": "workers/es2-feasibility/src/bcrypt_pure.mjs",
+      "sha256": "8083e46b4023c56be12f329dafc95d647005e12947741765dcbc2a65874a63c3"
+    },
+    {
+      "path": "workers/es2-feasibility/src/byok_keyring_crypto.mjs",
+      "sha256": "897fdd3bea4a7e2b1dfe2e1ac6b0cf4af2a3b616c25cfc72f5e9cde9dfe37f11"
+    },
+    {
+      "path": "workers/es2-feasibility/src/d1_adapter_and_workloads.mjs",
+      "sha256": "c91c463ef15b5d255d4afe18d0ef1717c6fa74ba0a9f144f3782e55626805327"
+    },
+    {
+      "path": "workers/es2-feasibility/src/jwt_and_tenancy.mjs",
+      "sha256": "71da135aea76dcd60f04666c48a175aae5b1a2243d97dcd0532d64adb6547d3c"
+    },
+    {
+      "path": "workers/es2-feasibility/src/password_security.mjs",
+      "sha256": "9c7169b885e08ec8961ac9e7dbbb7baf8ec13b8192470b88cf7461c06c41cad2"
+    },
+    {
+      "path": "workers/es2-feasibility/src/probe_worker.mjs",
+      "sha256": "fd8f00283dd23dabc9848622ee9770e5e279771422407b7916186a871aa6f59e"
+    },
+    {
+      "path": "workers/es2-feasibility/tests/es2_workers_harness.test.mjs",
+      "sha256": "206d3050068edbffe1ae41f622c9e28dc5f2dbe12c9351748efb9adbe370e221"
+    },
+    {
+      "path": "workers/es2-feasibility/wrangler.toml",
+      "sha256": "30deead9b1d6f8bbfde8e4e8bbdc5008ec7bc3a899f8cce277eaa21a9837212c"
+    },
+    {
+      "path": "workers/es2-feasibility/wrangler.toml.template",
+      "sha256": "4c8f898054ec973d73cac617e3e7d2128ad22dc7716375c6c830ccb0620a68ce"
+    },
+    {
+      "path": "workers/r4-1-bench/src/agent1_ts.mjs",
+      "sha256": "1a6c7ffd36b86885f0fdcf5f7075f524ec7fa0025c6a18f20d8f0d681214851d"
+    },
+    {
+      "path": "workers/r4-1-bench/src/index.mjs",
+      "sha256": "da384678a37f37023c4a27d6f06aa0df693a605f83a5deec28e452f6ebf7c986"
+    },
+    {
+      "path": "workers/r4-1-bench/src/password_bench.mjs",
+      "sha256": "ccc7fb79e209e7e953a7ad79d8781eca74ebee53f7de3bea97e3548e4c43c750"
+    },
+    {
+      "path": "workers/r4-1-bench/tests/r4_1_local_parity.test.mjs",
+      "sha256": "359609ee6b31090eb70ef680fe92a3c5c3e9b58ad5395f90a5860198a87bcaef"
+    },
+    {
+      "path": "workers/r4-1-bench/wrangler.toml",
+      "sha256": "bf370ffd6632666c081561a6b9255a17c37b55137029fff2f122163bf5d198da"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0005_p1_schema_parity.sql",
+      "sha256": "21508f529d1690ef8848c7b94daecc63b336f6e28e5ab1fbffbb80dcf708371a"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0006_wave2_schema_foundation.sql",
+      "sha256": "574047dbb6acefab525e9e61d1923af4d0becaf2376fca20a2a36fc530083a2e"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0007_daily_request_usage.sql",
+      "sha256": "fc8ce5b8c1e4e03187f4c4adb6b152bf8c39a6574271d382b279010d93a1e304"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0008_task_creators.sql",
+      "sha256": "d113a51925a4447d74bb69fe910bec20e6c263330906f8e2288dfc50e09b4351"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0009_user_settings.sql",
+      "sha256": "92b505b4508d5a7251d9e5de6cdf2f34c693284f6e136ccb798b4175fa552ef9"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0010_core_domain_parity.sql",
+      "sha256": "d8c27f7dacb5a1fb050f168b712659a3f1aadb9b1c43261c8b2f63d369f8bc2d"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0011_task_progress_and_guidance.sql",
+      "sha256": "2532b3ebbfd9d4109ccfc78ce01fd1c0d96914996e33c12ea6a0082d542a720e"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0012_cf05_auth_sessions_mfa_tokens.sql",
+      "sha256": "0967689adb5a14a9fb7df4c062a7ae35d2df3804113e6cec3bd3c3572f3f8c0b"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0013_cf06_billing_quota_files_jobs.sql",
+      "sha256": "96ad53c33bf604c8cd3fe6a401d1274bb6fbe5092ed761279d1b005ef15fdf44"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/agents/agents_2_to_5_ts.mjs",
+      "sha256": "fce58a526ac5d60e076c61d530766941d3edd31ce139d7e2ea580b66cb011c5a"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/audit.mjs",
+      "sha256": "7b5062a8221b0bed65b72ae76dccf3d866d69e6e0dca0f799293b21e3060f4bc"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/auth_boundary.mjs",
+      "sha256": "b3ad9067436b45a4f698e78c16b355d0b5fea60b5a411c1531c87ef389a50caf"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/byok_crypto.mjs",
+      "sha256": "165ee14e22520cb64cd82c9be767e46f6c41abc976caa24a7cd5c4962f425d5f"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/cf05_auth_service.mjs",
+      "sha256": "18007047e6559ed635dee46dc5135c0f9ba86bdf66fb0371210ed642d57138cb"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/cf06_hybrid_rag.mjs",
+      "sha256": "1e22215e9a767fb9486599cea8c2923c28c81ee38cbc0c3d50d8b01642f1bdae"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/cf06_integrations.mjs",
+      "sha256": "619c95996e4b67574badde3bbc50db02de81d2b15cc96a2be0dc5075f11473f7"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/cf06_quota_and_ai.mjs",
+      "sha256": "de86befa17d83fef63fc4aac18b4f56c1472b5a8a16ec0de458cb5f82ee196f7"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/core_domain_repo.mjs",
+      "sha256": "64c30b7fabe2dcf38ed13f2fbc192f60904955084ff84feb48a1a577a71ebc0c"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/d1_repo.mjs",
+      "sha256": "22fa0cbcc2328369be8efe9090605762ede6a11442c0d55d2c080c830a631544"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/d1_sql_repo.mjs",
+      "sha256": "4bed24836d89ab30def12b04f67df5586b9b5ba6d2ad248f86e5b5ced64204bc"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/env.mjs",
+      "sha256": "0ec4cac62bc8cfa93a2289f0c9db157c615d03d95a2018f74beb70e539e26a13"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/errors.mjs",
+      "sha256": "321e93de247e1a2a093933d1d5d1e8d3be1d05d63c3bb3a3c7823f5d476bb5e4"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/hmac.mjs",
+      "sha256": "f1bdf2eee617871bdd659229948b5136dc67f936d012bc065023cb71e921a7b1"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/organization_repo.mjs",
+      "sha256": "c54a8dfac24c16ebb2b0122a0f800a507678f9edaffa95508078f0fc9121365c"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/p0_dto_mappers.mjs",
+      "sha256": "6bf3ee2a99a200b1e35c3fa7e12fbd3e766daeb3197e8053db95dd8aa044c464"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/p1_identity_repo.mjs",
+      "sha256": "d5ff77091b183d4812d90ea43ed41114f97f440391e7eaa7a36a8cc0a7222004"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/p2_collab_repo.mjs",
+      "sha256": "b928373a9ec139b0df0fba19b4cc99adf9ac1bb239df7e76406b4a5172b157fe"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/p3_ai_kb_core_repo.mjs",
+      "sha256": "3a883caa380db66ee728f12db555a8b7ac63d58ac042214036377e4d4f296d0a"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/password_policy.mjs",
+      "sha256": "245b918ac7198efd9f1e1d69bbc84b754939638beda69e5f2abd479b8c8de053"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/provider_egress.mjs",
+      "sha256": "87836f7bc76dd1ff0ff91e930f05eae40319555ee725e5c420c84c3c7d962871"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/rate_limit.mjs",
+      "sha256": "356ade7543b16b429295335a073914b207c74f9bd53419d07b44183fa58feaab"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/rbac.mjs",
+      "sha256": "a732945a8dedf621bf8f7086620725783c9879c9e923a08c360d48b4b0c3376a"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/task_workflow_repo.mjs",
+      "sha256": "16c58cfb070a2070d9a390b4cb1261a0dc11f5e1709061b048a1e9e49f6f6bc0"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/totp_mfa.mjs",
+      "sha256": "85dcc8b76f97c6268812d69172db13b589ab62ef094e2c9c9a0485fbbdc70d03"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/index.mjs",
+      "sha256": "45da6f83c0eb2810d67b87217298ebe8fcec1cd0c7b1702793a332df1468b688"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/p1_routes.mjs",
+      "sha256": "ea6c2526400f0dc59eacefa405aa95d9d563eda51c3754e5ad075a79f617d730"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/router.mjs",
+      "sha256": "5c2a25ebd6bd24ead05d3949240d5f6e0732f07940cad8f32d3b61866e56f940"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/cf03_core_domain.test.mjs",
+      "sha256": "12f4539ca6ec076ecb3b0c09811b8968483025605c3cf1ede00495da8f857c58"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/cf04_p0_tasks_collab.test.mjs",
+      "sha256": "014749334791ad77c7c9dba293467afc3b6e4fc361f79ee5f839137c0343e028"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/cf04_p1_identity_rbac.test.mjs",
+      "sha256": "096380fe688a3b83802b8c2ce3e1773a0a0f09cb304fbb0454fe493554836540"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/cf04_p2_collab_notifications.test.mjs",
+      "sha256": "0a9633e5b8c9a27a0b254a351a1592b6a9974e967aa505160882a8d03ed0b49e"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/cf04_p3_ai_kb_core.test.mjs",
+      "sha256": "817fc98f511e9dc23049ab63b557cec5862e8f235af6cd62b6ff3e1ee6e7429e"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/cf04_security_center_sessions.test.mjs",
+      "sha256": "db550081a2ba5bebed581a8048211f240ae645ea2516ff7cd1d96fd10cf10362"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/cf05_auth_security.test.mjs",
+      "sha256": "e29832dfeb50ab3cff4e6b59638ba930166610877544798370c34792cdf8eeea"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/cf05_password_policy.test.mjs",
+      "sha256": "08654886cb2e2780587070ba85f56798f82b0b9c50d7be36ff6acc9c0ad84538"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/cf06_integrations_and_quota.test.mjs",
+      "sha256": "49dc31bf400974dba0783f201b8ef1d8dc014ec1f27a1019571f2ece24d7d212"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/cf06_multilingual_rag_eval.test.mjs",
+      "sha256": "03c6109119e99f2a765424b9c01fdfc745e1227480d29425a02a293f8ba33204"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/notification.test.mjs",
+      "sha256": "75652899f5f458292fbc9a22452172c9e73a26345aa87048e2822150d7a422b1"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/r4_2_gateway.test.mjs",
+      "sha256": "19730fa2d77d14f7157c581d825ca519b1c594a9c529100833614460df8977a2"
+    },
+    {
+      "path": "workers/r4-2-gateway/wrangler.toml",
+      "sha256": "8e17052361dc9ef31797fc0a6a826872ef76ef60da85e1833e0911a050805b73"
     }
   ]
 }

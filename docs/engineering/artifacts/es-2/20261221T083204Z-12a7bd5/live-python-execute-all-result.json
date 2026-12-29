@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-21",
+  "worker_url": "https://tasktune-es2-python-agent-probe.es2-feasibility.workers.dev",
+  "version_id": "eb5c0fc4-0336-4e9c-85e6-bdc1729989be",
+  "upload_kib": 25512.55,
+  "gzip_kib": 5926.22,
+  "startup_time_ms": 5500,
+  "live_results": {
+    "GET /health": { "status": 200, "ok": true },
+    "GET /probe/imports": {
+      "status": 200,
+      "ok": true,
+      "modules": ["fastapi", "pydantic", "httpx", "httpcore", "langchain_core", "langgraph", "pypdf"]
+    },
+    "POST /probe/execute-all": {
+      "status": 500,
+      "error": "Cloudflare Worker error code: 1101 (isolate threw unhandled exception outside Python try/except)"
+    }
+  },
+  "local_validation": {
+    "pytest_tasktune_agents_full": "69 passed, 0 failed (4.86s)",
+    "covers": [
+      "All 11 external LLM providers via direct httpx (non-streaming + SSE streaming + auth headers + retries on 429 + timeouts + HTTP 401 key redaction + English & Arabic UTF-8)",
+      "Ollama private LAN blocked in Workers edge mode; public HTTPS tunnel allowed",
+      "Real pypdf text extraction",
+      "Real LangGraph StateGraph EN & AR execution locally",
+      "All 5 TaskTune agent entrypoints verified (async helpers present; agent4 ThreadPoolExecutor removed)"
+    ]
+  },
+  "es2_condition_2_recommendation": "NOT ready for unconditional approval until 1101 is bisected between asgi POST / langgraph StateGraph / pypdf / memory limit on live Cloudflare Free (with pure-Python async state runner fallback ready if LangGraph causes 1101)."
+}

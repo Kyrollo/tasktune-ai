@@ -1,0 +1,89 @@
+{
+  "dataset_version": "1.0.0",
+  "purpose": "Representative EN+AR evaluation dataset comparing original LangGraph/sync agents vs PureAsyncStateRunner.",
+  "note": "Deterministic contract/node-parity cases run locally without paid LLM keys. Semantic live-LLM A/B scoring requires owner-supplied BYOK keys.",
+  "cases": [
+    {
+      "id": "a1-en-01",
+      "agent": "agent1_chatbot",
+      "language": "en",
+      "dimension": ["grounding", "instruction_following", "structure"],
+      "input": { "message": "Which tasks are overdue in Sprint 4?", "user": { "id": 1, "name": "Alice" }, "thread": { "id": 10, "title": "Sprint 4" } },
+      "expected_keys": ["reply"]
+    },
+    {
+      "id": "a1-ar-01",
+      "agent": "agent1_chatbot",
+      "language": "ar",
+      "dimension": ["arabic_quality", "grounding", "structure"],
+      "input": { "message": "ما هي المهام المتأخرة في السبرنت الرابع؟", "user": { "id": 1, "name": "سارة" }, "thread": { "id": 11, "title": "السبرنت" } },
+      "expected_keys": ["reply"]
+    },
+    {
+      "id": "a2-en-simple",
+      "agent": "agent2_task_guidance",
+      "language": "en",
+      "dimension": ["conditional_routing", "task_completion", "structure"],
+      "input": { "task_name": "Update README", "description": "Fix typo in install section" },
+      "expected_route": "quick_guidance",
+      "expected_keys": ["guidance_text", "risk_factors", "estimated_time"]
+    },
+    {
+      "id": "a2-ar-complex",
+      "agent": "agent2_task_guidance",
+      "language": "ar",
+      "dimension": ["arabic_quality", "conditional_routing", "structure"],
+      "input": { "task_name": "تصميم عزل المستأجرين", "description": "تنفيذ عزل كامل للبيانات مع اختبارات أمان شاملة" },
+      "expected_route": "detailed_guidance",
+      "expected_keys": ["guidance_text", "risk_factors", "estimated_time"]
+    },
+    {
+      "id": "a3-en-01",
+      "agent": "agent3_progress_tracking",
+      "language": "en",
+      "dimension": ["factual_correctness", "structure"],
+      "input": { "completed_tasks": 3, "total_tasks": 4 },
+      "expected_keys": ["progress_summary", "risk_level"]
+    },
+    {
+      "id": "a3-ar-01",
+      "agent": "agent3_progress_tracking",
+      "language": "ar",
+      "dimension": ["arabic_quality", "factual_correctness", "structure"],
+      "input": { "completed_tasks": 1, "total_tasks": 5 },
+      "expected_keys": ["progress_summary", "risk_level"]
+    },
+    {
+      "id": "a4-en-valid",
+      "agent": "agent4_Report_Agent",
+      "language": "en",
+      "dimension": ["conditional_routing", "structure"],
+      "input": { "tasks": [{ "task_id": "1", "task_name": "API" }], "valid": true },
+      "expected_branch": "analyze_with_ai"
+    },
+    {
+      "id": "a4-en-empty",
+      "agent": "agent4_Report_Agent",
+      "language": "en",
+      "dimension": ["error_handling", "conditional_routing"],
+      "input": { "tasks": [], "valid": false },
+      "expected_branch": "log_error"
+    },
+    {
+      "id": "a5-en-01",
+      "agent": "agent5_email",
+      "language": "en",
+      "dimension": ["instruction_following", "structure"],
+      "input": { "current_subject": "Weekly sync", "prompt": "Draft concise agenda", "sender": { "name": "PM", "email": "pm@tasktune.test", "role": "Manager" } },
+      "expected_keys": ["subject", "body"]
+    },
+    {
+      "id": "a5-ar-01",
+      "agent": "agent5_email",
+      "language": "ar",
+      "dimension": ["arabic_quality", "instruction_following", "structure"],
+      "input": { "current_subject": "تقرير الأسبوع", "prompt": "اكتب ملخصاً مختصراً للفريق", "sender": { "name": "أحمد", "email": "pm@tasktune.test", "role": "Manager" } },
+      "expected_keys": ["subject", "body"]
+    }
+  ]
+}

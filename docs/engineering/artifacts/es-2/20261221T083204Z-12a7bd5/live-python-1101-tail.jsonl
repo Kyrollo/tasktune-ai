@@ -1,0 +1,1644 @@
+{
+    "wallTime": 39,
+    "cpuTime": 39,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "19728de0-3cbd-42de-8cb2-c067df42449a"
+    },
+    "scriptName": "tasktune-es2-python-agent-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797848141831,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-python-agent-probe.es2-feasibility.workers.dev/diag/minimal",
+            "method": "GET",
+            "headers": {
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d620866858b722",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "tasktune-es2-python-agent-probe.es2-feasibility.workers.dev",
+                "user-agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.10248",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "User-Agent",
+                    "Host",
+                    "Connection"
+                ],
+                "clientTcpRtt": 56,
+                "clientQuicRtt": 0,
+                "colo": "ZRH",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.2",
+                "tlsCipher": "ECDHE-ECDSA-AES128-GCM-SHA256",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "ayj8VMZSo/ccd2Ec3enOjuVirqAgQYO5eadG2+WoC2A=",
+                "tlsClientCiphersSha1": "P0UGmedpEy5CFbnCk06MlhlWYwo=",
+                "tlsClientExtensionsSha1": "6kBUVzKUeutcGF96Axo8gSUFzcE=",
+                "tlsClientExtensionsSha1Le": "xXglYOV7AUOfP4++EBiPE5G23v8=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "eceb77c3c68f6b4d875c48c22a4e6f6ed121de68804a247d02ff232e4a5f967f",
+                    "serverHandshake": "96b8f9ab0fec803f5a950649838e43a59ec66ed1c951e50fdfa5512a22b84ba5",
+                    "clientFinished": "5d78866537322023ea6f9dfdef1fdeb22dc96fbd902414aca98c8f20595eaac1",
+                    "serverFinished": "4a3ff43d6a060622bbf9c5a1bf5660384200327cac2ac26cef4edc08b013d36e"
+                },
+                "tlsClientHelloLength": "206",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 77530
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 6,
+    "cpuTime": 6,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "19728de0-3cbd-42de-8cb2-c067df42449a"
+    },
+    "scriptName": "tasktune-es2-python-agent-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797848142181,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-python-agent-probe.es2-feasibility.workers.dev/diag/providers",
+            "method": "GET",
+            "headers": {
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d620887cb1b722",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "tasktune-es2-python-agent-probe.es2-feasibility.workers.dev",
+                "user-agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.10248",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "User-Agent",
+                    "Host"
+                ],
+                "clientTcpRtt": 59,
+                "clientQuicRtt": 0,
+                "colo": "ZRH",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.2",
+                "tlsCipher": "ECDHE-ECDSA-AES128-GCM-SHA256",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "ayj8VMZSo/ccd2Ec3enOjuVirqAgQYO5eadG2+WoC2A=",
+                "tlsClientCiphersSha1": "P0UGmedpEy5CFbnCk06MlhlWYwo=",
+                "tlsClientExtensionsSha1": "6kBUVzKUeutcGF96Axo8gSUFzcE=",
+                "tlsClientExtensionsSha1Le": "xXglYOV7AUOfP4++EBiPE5G23v8=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "eceb77c3c68f6b4d875c48c22a4e6f6ed121de68804a247d02ff232e4a5f967f",
+                    "serverHandshake": "96b8f9ab0fec803f5a950649838e43a59ec66ed1c951e50fdfa5512a22b84ba5",
+                    "clientFinished": "5d78866537322023ea6f9dfdef1fdeb22dc96fbd902414aca98c8f20595eaac1",
+                    "serverFinished": "4a3ff43d6a060622bbf9c5a1bf5660384200327cac2ac26cef4edc08b013d36e"
+                },
+                "tlsClientHelloLength": "206",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 77530
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 5,
+    "cpuTime": 5,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "19728de0-3cbd-42de-8cb2-c067df42449a"
+    },
+    "scriptName": "tasktune-es2-python-agent-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797848142276,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-python-agent-probe.es2-feasibility.workers.dev/diag/pypdf",
+            "method": "GET",
+            "headers": {
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d620891e70b722",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "tasktune-es2-python-agent-probe.es2-feasibility.workers.dev",
+                "user-agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.10248",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "User-Agent",
+                    "Host"
+                ],
+                "clientTcpRtt": 58,
+                "clientQuicRtt": 0,
+                "colo": "ZRH",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.2",
+                "tlsCipher": "ECDHE-ECDSA-AES128-GCM-SHA256",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "ayj8VMZSo/ccd2Ec3enOjuVirqAgQYO5eadG2+WoC2A=",
+                "tlsClientCiphersSha1": "P0UGmedpEy5CFbnCk06MlhlWYwo=",
+                "tlsClientExtensionsSha1": "6kBUVzKUeutcGF96Axo8gSUFzcE=",
+                "tlsClientExtensionsSha1Le": "xXglYOV7AUOfP4++EBiPE5G23v8=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "eceb77c3c68f6b4d875c48c22a4e6f6ed121de68804a247d02ff232e4a5f967f",
+                    "serverHandshake": "96b8f9ab0fec803f5a950649838e43a59ec66ed1c951e50fdfa5512a22b84ba5",
+                    "clientFinished": "5d78866537322023ea6f9dfdef1fdeb22dc96fbd902414aca98c8f20595eaac1",
+                    "serverFinished": "4a3ff43d6a060622bbf9c5a1bf5660384200327cac2ac26cef4edc08b013d36e"
+                },
+                "tlsClientHelloLength": "206",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 77530
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 14,
+    "cpuTime": 14,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "19728de0-3cbd-42de-8cb2-c067df42449a"
+    },
+    "scriptName": "tasktune-es2-python-agent-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797848142347,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-python-agent-probe.es2-feasibility.workers.dev/diag/pure-agents",
+            "method": "GET",
+            "headers": {
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d62089afdfb722",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "tasktune-es2-python-agent-probe.es2-feasibility.workers.dev",
+                "user-agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.10248",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "User-Agent",
+                    "Host"
+                ],
+                "clientTcpRtt": 58,
+                "clientQuicRtt": 0,
+                "colo": "ZRH",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.2",
+                "tlsCipher": "ECDHE-ECDSA-AES128-GCM-SHA256",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "ayj8VMZSo/ccd2Ec3enOjuVirqAgQYO5eadG2+WoC2A=",
+                "tlsClientCiphersSha1": "P0UGmedpEy5CFbnCk06MlhlWYwo=",
+                "tlsClientExtensionsSha1": "6kBUVzKUeutcGF96Axo8gSUFzcE=",
+                "tlsClientExtensionsSha1Le": "xXglYOV7AUOfP4++EBiPE5G23v8=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "eceb77c3c68f6b4d875c48c22a4e6f6ed121de68804a247d02ff232e4a5f967f",
+                    "serverHandshake": "96b8f9ab0fec803f5a950649838e43a59ec66ed1c951e50fdfa5512a22b84ba5",
+                    "clientFinished": "5d78866537322023ea6f9dfdef1fdeb22dc96fbd902414aca98c8f20595eaac1",
+                    "serverFinished": "4a3ff43d6a060622bbf9c5a1bf5660384200327cac2ac26cef4edc08b013d36e"
+                },
+                "tlsClientHelloLength": "206",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 77530
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 650,
+    "cpuTime": 649,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "19728de0-3cbd-42de-8cb2-c067df42449a"
+    },
+    "scriptName": "tasktune-es2-python-agent-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797848142438,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-python-agent-probe.es2-feasibility.workers.dev/diag/combined",
+            "method": "GET",
+            "headers": {
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d6208a2902b722",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "tasktune-es2-python-agent-probe.es2-feasibility.workers.dev",
+                "user-agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.10248",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "User-Agent",
+                    "Host"
+                ],
+                "clientTcpRtt": 59,
+                "clientQuicRtt": 0,
+                "colo": "ZRH",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.2",
+                "tlsCipher": "ECDHE-ECDSA-AES128-GCM-SHA256",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "ayj8VMZSo/ccd2Ec3enOjuVirqAgQYO5eadG2+WoC2A=",
+                "tlsClientCiphersSha1": "P0UGmedpEy5CFbnCk06MlhlWYwo=",
+                "tlsClientExtensionsSha1": "6kBUVzKUeutcGF96Axo8gSUFzcE=",
+                "tlsClientExtensionsSha1Le": "xXglYOV7AUOfP4++EBiPE5G23v8=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "eceb77c3c68f6b4d875c48c22a4e6f6ed121de68804a247d02ff232e4a5f967f",
+                    "serverHandshake": "96b8f9ab0fec803f5a950649838e43a59ec66ed1c951e50fdfa5512a22b84ba5",
+                    "clientFinished": "5d78866537322023ea6f9dfdef1fdeb22dc96fbd902414aca98c8f20595eaac1",
+                    "serverFinished": "4a3ff43d6a060622bbf9c5a1bf5660384200327cac2ac26cef4edc08b013d36e"
+                },
+                "tlsClientHelloLength": "206",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 77530
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 2064,
+    "cpuTime": 1957,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "exception",
+    "scriptVersion": {
+        "id": "19728de0-3cbd-42de-8cb2-c067df42449a"
+    },
+    "scriptName": "tasktune-es2-python-agent-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [
+        {
+            "name": "Error",
+            "message": "The Workers runtime canceled this request because it detected that your Worker's code had hung and would never generate a response. Refer to: https://developers.cloudflare.com/workers/observability/errors/",
+            "timestamp": 1797848145677
+        }
+    ],
+    "logs": [
+        {
+            "message": [
+                "Unhandled exception in event loop"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "Traceback (most recent call last):"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/workers/asgi.py\", line 313, in run_app"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await app(request_to_scope(req, env, state=state), receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/fastapi/applications.py\", line 1222, in __call__"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await super().__call__(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/starlette/applications.py\", line 96, in __call__"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await self.middleware_stack(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/starlette/middleware/errors.py\", line 164, in __call__"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await self.app(scope, receive, _send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/fastapi/telemetry/_asgi.py\", line 164, in __call__"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await self.app(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/fastapi/_body_limit.py\", line 80, in __call__"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await self.app(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/starlette/middleware/exceptions.py\", line 63, in __call__"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/starlette/_exception_handler.py\", line 42, in wrapped_app"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await app(scope, receive, sender)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/fastapi/middleware/asyncexitstack.py\", line 18, in __call__"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await self.app(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/starlette/routing.py\", line 697, in __call__"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await self.middleware_stack(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/fastapi/routing.py\", line 2965, in app"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await route.handle(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/fastapi/routing.py\", line 1381, in handle"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await super().handle(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/starlette/routing.py\", line 303, in handle"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await self.app(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/fastapi/routing.py\", line 179, in app"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await wrap_app_handling_exceptions(app, request)(scope, receive, send)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/starlette/_exception_handler.py\", line 42, in wrapped_app"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    await app(scope, receive, sender)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/fastapi/routing.py\", line 165, in app"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    response = await f(request)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "               ^^^^^^^^^^^^^^^^"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/fastapi/routing.py\", line 769, in app"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    raw_response = await run_endpoint_function("
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    ...<3 lines>..."
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    )"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    ^"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/fastapi/routing.py\", line 388, in run_endpoint_function"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    return await dependant.call(**values)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/entry.py\", line 235, in diag_langgraph"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    return await _check_langgraph()"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "           ^^^^^^^^^^^^^^^^^^^^^^^^"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/entry.py\", line 133, in _check_langgraph"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    from langgraph.graph import StateGraph, END"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langgraph/graph/__init__.py\", line 1, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    from langgraph.graph.graph import END, START, Graph"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langgraph/graph/graph.py\", line 14, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    from langchain_core.runnables import Runnable"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen importlib._bootstrap>\", line 1423, in _handle_fromlist"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langchain_core/runnables/__init__.py\", line 129, in __getattr__"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    result = import_attr(attr_name, module_name, __spec__.parent)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langchain_core/_import_utils.py\", line 36, in import_attr"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    module = import_module(f\".{module_name}\", package=package)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/lib/python314.zip/importlib/__init__.py\", line 88, in import_module"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    return _bootstrap._gcd_import(name[level:], package, level)"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langchain_core/runnables/base.py\", line 45, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    from langchain_core.callbacks.manager import AsyncCallbackManager, CallbackManager"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langchain_core/callbacks/manager.py\", line 16, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    from langsmith.run_helpers import get_tracing_context"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langsmith/run_helpers.py\", line 46, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    from langsmith import client as ls_client"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langsmith/client.py\", line 72, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    from langsmith._internal import ("
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    ...<5 lines>..."
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    )"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langsmith/_internal/_openapi_auth.py\", line 8, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    from langsmith._client import AsyncLangsmith, Langsmith"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langsmith/_client.py\", line 31, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    from ._base_client import ("
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    ...<3 lines>..."
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    )"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/langsmith/_base_client.py\", line 36, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    import distro"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/distro/__init__.py\", line 1, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    from .distro import ("
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    ...<24 lines>..."
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    )"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/session/metadata/python_modules/distro/distro.py\", line 31, in <module>"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    import argparse"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen importlib._bootstrap>\", line 1371, in _find_and_load"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen importlib._bootstrap>\", line 1333, in _find_and_load_unlocked"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen importlib._bootstrap>\", line 1267, in _find_spec"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen importlib._bootstrap_external>\", line 1292, in find_spec"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen importlib._bootstrap_external>\", line 1266, in _get_spec"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen zipimport>\", line 110, in find_spec"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen importlib._bootstrap>\", line 678, in spec_from_loader"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen importlib._bootstrap_external>\", line 580, in spec_from_file_location"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen zipimport>\", line 171, in get_filename"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen zipimport>\", line 810, in _get_module_code"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"<frozen zipimport>\", line 739, in _compile_source"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "  File \"/lib/python3.14/site-packages/_cloudflare/introspection_13a62894.py\", line 101, in raise_cpu_limit_exceeded"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "    raise CpuLimitExceeded(\"Python Worker exceeded CPU time limit\")"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                "_cloudflare.introspection_13a62894.CpuLimitExceeded: Python Worker exceeded CPU time limit"
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        },
+        {
+            "message": [
+                ""
+            ],
+            "level": "error",
+            "timestamp": 1797848144199
+        }
+    ],
+    "eventTimestamp": 1797848143583,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-python-agent-probe.es2-feasibility.workers.dev/diag/langgraph",
+            "method": "GET",
+            "headers": {
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d620914c2bb722",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "tasktune-es2-python-agent-probe.es2-feasibility.workers.dev",
+                "user-agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.10248",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "User-Agent",
+                    "Host"
+                ],
+                "clientTcpRtt": 59,
+                "clientQuicRtt": 0,
+                "colo": "ZRH",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.2",
+                "tlsCipher": "ECDHE-ECDSA-AES128-GCM-SHA256",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "ayj8VMZSo/ccd2Ec3enOjuVirqAgQYO5eadG2+WoC2A=",
+                "tlsClientCiphersSha1": "P0UGmedpEy5CFbnCk06MlhlWYwo=",
+                "tlsClientExtensionsSha1": "6kBUVzKUeutcGF96Axo8gSUFzcE=",
+                "tlsClientExtensionsSha1Le": "xXglYOV7AUOfP4++EBiPE5G23v8=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "eceb77c3c68f6b4d875c48c22a4e6f6ed121de68804a247d02ff232e4a5f967f",
+                    "serverHandshake": "96b8f9ab0fec803f5a950649838e43a59ec66ed1c951e50fdfa5512a22b84ba5",
+                    "clientFinished": "5d78866537322023ea6f9dfdef1fdeb22dc96fbd902414aca98c8f20595eaac1",
+                    "serverFinished": "4a3ff43d6a060622bbf9c5a1bf5660384200327cac2ac26cef4edc08b013d36e"
+                },
+                "tlsClientHelloLength": "206",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 77530
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}

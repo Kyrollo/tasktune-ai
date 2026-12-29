@@ -55,3 +55,7 @@ Phase 4
 |-------|------------|
 | PowerShell execution policy blocked direct planning initializer | Ran the local initializer with process-scoped `-ExecutionPolicy Bypass`; no persistent execution-policy change |
 | Initial rotation test config omitted the legacy `default` key ID | Updated the synthetic ring to include the legacy `default` entry, then the focused test passed |
+
+## 2026-12-29 Revision 4
+
+Resume from the [R4 continuation](docs/engineering/enterprise-scalability-plan/revision-4/continuation/EXECUTION_LEDGER.md). Complete remaining action parity and approval-dependent authentication before release.

@@ -1,0 +1,2273 @@
+{
+    "wallTime": 1,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845113392,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/health",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d69698a3e209",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept"
+                ],
+                "clientTcpRtt": 44,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "BgMg0vmrpYs2zkvT8bji2jf1zHtKzEHuqNEewAD4/58=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "87c1cfe96167ea924a7e65f2f01c27a0285f491963ff8b89c329bebcd79611b8a7626349799ff33ec1260cc4d2123c5f",
+                    "serverHandshake": "bfee0dddff21d855cd342bd3c4c013d37a59239d1b79cde2c77af620b5ef9808df853187daf4672479b5b1b0ffd1281e",
+                    "clientFinished": "efb0b5ba4cc055bf2c46e8f38001013ad41cea276e350c9cbd3a378dad998e5ccee666ad63f920d1e9c39851939efb05",
+                    "serverFinished": "6472448804d4658e7907b497bc4abf2851f3174ebe9152baa60096f7d39c772769cb3508b942fba5864976103521466c"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 91473
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 39,
+    "cpuTime": 39,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845113599,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/bench/password?mode=pbkdf2",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d697ed205eeb",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "isftkok0cWJTIHAc2ea2z+cyRcw3I0s4uJmYQW+UbXU=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "48f4bd5b7940d40bc59a73d42e5552c2ad69f0ed610accb82e47725da4056e60fc6dbac2336beefd2f325c10079dd9ab",
+                    "serverHandshake": "c71d39a12b6780265f855115f8367376934f3b1dafa349de44af3de7c216e5b91c60b160bd4a3ae8a0e7f6e4c5d2bd69",
+                    "clientFinished": "f3ee6c437b5068c4e08d13736fb318c5ec253c069d3d335818cdfa9c6bf03ac5fe003bb90ea48b28d96682102d70f1e7",
+                    "serverFinished": "cde969c0036f0da3f2f77974474341cda5b547e978c8b58ff7040e8ba8d7ee0b5108a62dd472dce1e68fc2e59298de6f"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 90940
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 244,
+    "cpuTime": 241,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845113858,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/bench/password?mode=bcrypt10",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6997b1ce1f5",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "OpBLW4gehcAHtmjVLvAJtSOIHy56jCbG+S3boouh6Yg=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "e5b2ff19f206765914cf288f3c4ede828291072304f4262ebdb626929a6526dea3bca01054da641c8b63cd6765135a78",
+                    "serverHandshake": "f22c645d956cab97e09b232aff66466b723be6d6452a02a8f0fed8676eccfedd1a78425a42935c7e5f85b0988aae1fc8",
+                    "clientFinished": "9954d9a81d24575e2b59595a5b73d7aacd1c945aefa957ee08dbd476e1675a476d8e5245e1bfd31c7260e3d54fa1cd2a",
+                    "serverFinished": "e7f7cfba7f66cc927aa93c9723fa27c017cf5c4fddf551f9034fc771031a834716eea45a3490a3091b7cbfd3a2cbbcca"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 77136
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 436,
+    "cpuTime": 433,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845114312,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/bench/password?mode=bcrypt11",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d69c59e1e187",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "Ljq+Thh+Ix2pLiLmt0femfB072PXLNYGnVAPzjWYMVQ=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "5c0860b7b9b9413487b14d5de6cc796c007b98b4ddc5ee04e130abb701efe01c78dfa001c8c4a05759df2f134cbddc56",
+                    "serverHandshake": "d2a69cb621a41ca728768d6c84010a8b366320770cfa30510d56a6d1df82bc9940e6db873940c96b95176c2df2353d83",
+                    "clientFinished": "f488c2e9a120ae5b187ae867afe7928d1d15fd5cbb5680c16d28c179dffeaa65966a8da558d0394703aa79ec625af902",
+                    "serverFinished": "9d23bbb59039fe12bde926660d0f2ed8b7e0a1064c79fa8cee37307003dc6e101a0c4bc60994820edb6bf4f829f1ff41"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 85393
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 2,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845114999,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/byok-crypto",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6a09be71894",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "I8PfpUXJQGhAAUgrtt2hOyk/o95Zjv5EDny3JIuXDQA=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "b2ff5743095b04e8ec351e2b5e0fc9df6d5b7fb43b746094163db115fcdc3ffba1c1578ab7086e915b6a9f1d3dc36def",
+                    "serverHandshake": "74188eef6f795223599a2f0b650b2b15bff636de3465afa7d81c293d6b778e22e04aa95c8021f33f360566eac0d9df20",
+                    "clientFinished": "27a901e99a64820922c614bc75d73e972ae4d9550812f8cb23e92e78c586cf1afa245812bae5a5a22420b6442118fab3",
+                    "serverFinished": "ad52e70e9f27c28fac365d7eee96b1a6c223c61722b538d01ee4bb64872feb5c21bdeca47e9afe7b2a6e501afeb09436"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 86182
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 2,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845115197,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/jwt-and-tenant",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6a1e927e195",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept"
+                ],
+                "clientTcpRtt": 43,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "ygRRV4t9PreWDmaUFFYZFz952HHjNbleSfdqYezNxC4=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "148ab23c4ace5f1847d3de93ce1eac019839e53434aa410a2eae216bc92e49087a379d907fee627b6ed9ba61e9bdc2ee",
+                    "serverHandshake": "f32aa28bee8576e73551ed0020ed5cfa5a5c482732e2307dd51bd674752a3ce837a6b5ef0fa3cf510d77090cfdf2f25a",
+                    "clientFinished": "ef53129ce357aee5e4159a9f5061302a504baf765f0db9314dbba86e2d79d762804e261012d98e859a028749f2b5a593",
+                    "serverFinished": "9dd9835fe34e7394270136eeebfd2bc17fbea7c5944486aaf7e7b4ac84e8ff019ee433d1eb18cab3592a0069368ff7d3"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 85040
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 338,
+    "cpuTime": 7,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845115436,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/d1-batch",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6a34aac3c6c",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept"
+                ],
+                "clientTcpRtt": 44,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "zMoKcNuGJ3l0GotdmnDZ46Dnxt1XfJ5z2RLmvjnep9w=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "28312a369fa5cc2153699ad5c138c89c1a5a598cce965fd1e70a27c7bdd9b595f0e9cc73707dcab5c4129a2807742509",
+                    "serverHandshake": "bb95f204f7b183ae9a6458c8ee38a9740bf1ffe61633007a5dcba2ca8817322d58dc75b6ee98a24b7401c32283ba5991",
+                    "clientFinished": "038841da28afda021fb004491ffb6a9b01c651d818397c200047bbd48d53a2042822a7811675852d409274eac99511b4",
+                    "serverFinished": "b95869fe5be6be3fdffda9f8201d792453e44b0e711c6628ff37dab050417a08314be8bbe88af641c0960c1e0cd515e9"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 91397
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 492,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845115999,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/rate-limit?tenant=es2-t1&limit=2&windowMs=60000",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6a6ee21e112",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "61nMC733ZiAQhkcd0SaMWfRxjaHBK7YZifdxYzG6f0A=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "d248aca3325cd803a2e46a29cfd514ca73b8066822d391261567540309ecb467e1e953301bf9d28a3cc6b022a0ba5bbf",
+                    "serverHandshake": "c00850084964b1eec81852055d23eb15f66a96aac8b0b40a866082438b6c8a63fcaf576cb116203a6b031f6b765334b6",
+                    "clientFinished": "9f3a9fa9b9b84e5188d0ceb65db29d133919678c7bc50079a30afef5a74405927c95f3f6a3071bed19c4ced9f17cb5b6",
+                    "serverFinished": "f5d814df3534751dbf13ddb308c948bb87902195cee587aa59f30057ded02720e7092c5bd9f63d0a8a11cb41c424152b"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 91767
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 319,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "fef8b4f99bca5ce03dfa1139d4f0771cf718d46e2df27214d10a794209e3739f",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "entrypoint": "TenantRateLimiterDO",
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845116167,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/rate-limit?tenant=es2-t1&limit=2&windowMs=60000",
+            "method": "POST",
+            "headers": {}
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 18,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "fef8b4f99bca5ce03dfa1139d4f0771cf718d46e2df27214d10a794209e3739f",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "entrypoint": "TenantRateLimiterDO",
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845116707,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/rate-limit?tenant=es2-t1&limit=2&windowMs=60000",
+            "method": "POST",
+            "headers": {}
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 40,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845116695,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/rate-limit?tenant=es2-t1&limit=2&windowMs=60000",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6ab3f0911b8",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept"
+                ],
+                "clientTcpRtt": 44,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "68No8O1gKieVpgWclMXoUqUgK1GR55mo2WM4sx/+MAM=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "f24c5443a7c2e24dfbe8993707f91fc61698d6ccdcfedb5d6e8d9590c29478484b4804a7786fb7b59fe28481d250e39f",
+                    "serverHandshake": "feb1fe715269928057b94ca3367579d1be2e0424105739eaf1f32826fab31296566dab49458bbd0e3e0b3dc7f19bb000",
+                    "clientFinished": "f49391f4bcad3ba830adf57006daf26ead22d4b8aa560dd9a11548a38921ef5a0d5d114a17f68c133c41896d2f04fe53",
+                    "serverFinished": "23abf4bac977f559c529ffdac51799f36b833c209ba11e3519c4aa97c5589f1ebe71b80238b131c7353fa45142e2b4a2"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 91230
+                }
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 18,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "durableObject",
+    "outcome": "ok",
+    "durableObjectId": "fef8b4f99bca5ce03dfa1139d4f0771cf718d46e2df27214d10a794209e3739f",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "entrypoint": "TenantRateLimiterDO",
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845116963,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/rate-limit?tenant=es2-t1&limit=2&windowMs=60000",
+            "method": "POST",
+            "headers": {}
+        },
+        "response": {
+            "status": 429
+        }
+    }
+}
+{
+    "wallTime": 41,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845116950,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/rate-limit?tenant=es2-t1&limit=2&windowMs=60000",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6accf1be15d",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "0",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "f3N9O3IwnxCJFaXKbaCUltIWJjmvClUQ+j85rL0VcBs=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "e82661b45bbf439fa9f3ba90d3b07c35331285a408b503dba0b927f98863ed598be2b5eb3f7840b56556303487a6b5f3",
+                    "serverHandshake": "a1ed37505d43e56d2d5ddcc13bc98646da33388d19d4191d7612d4d60cfdf6506129c8cc23bbe9df622bd455b641a4db",
+                    "clientFinished": "be47002b5c63770d4bc75915f25e40f51debb6a004d8597d40b0fcdaa22c790af322e5fe88ace41215210b6ef1e63ca8",
+                    "serverFinished": "a63dac092d1626c5a804f653d27688cd4cd090d37a92a89e6614c4d4b07e95464f5ae9927e90b8d7343500d30df72d80"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 88826
+                }
+            }
+        },
+        "response": {
+            "status": 429
+        }
+    }
+}
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845117220,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6ae89e9a8c5",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "70",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 44,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "/vx/jMSOcVwEGF0CT3YtWHwJzYuc1gt60p5MuxysJ9I=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "28473e74010b62b05f83d4f163a1d17719ab6aa5ca7b0fb1bb7473ffa429327ef8e533c77bf26c4eb5d63cdab2ff260d",
+                    "serverHandshake": "bacf7f3cbf8d6de60bce3829e59f1bbc01117d7da3d4769e1ffbe76e0ac27d5f4ad243c13161d76cbb3f9d5df862b2b2",
+                    "clientFinished": "14d4ee2892cb827a44bc811e065a18d3706ac6368578974d4647932839edfb9189e489b99d8777152afcd9462bd325e9",
+                    "serverFinished": "418271bc6e446d0427ca12fd083e9a7b6935a55f4e9e41a650801d73cfe7c2cb05d253a5fee02a84db19e92b9e2ad67f"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 94439
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845117436,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6afec91b93b",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "65",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "pNCT3VrDrfLGywnIAv+KcIlNiPwGqDwIkN7GPMA7bqQ=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "d2a0a4446ce7c0a6f312d74c12cdb294fbff07bdbaa15317fb539d343d4d4f67e1072137ecd03948c327a63894fee2a0",
+                    "serverHandshake": "8a332440a39d05a156644f01f89febf5285f519e07121ff0e4d672b8c7ecda1a384adc086f056997984b037a6c09def5",
+                    "clientFinished": "d50cbffd5163e738b5b3050bece9797c95643c237564e20716de22952ae890b7f18651af8cc599c9af15e62ae1b51061",
+                    "serverFinished": "affb8b1a6836bec7c41103cafcd1eace838f1bb0731412012b3cbeb00e2b96b2fd8614b5ad440ffdbf8d9eb976b15dd5"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 83401
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 1,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845117643,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6b1394a1221",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "70",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 46,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "iLRrOzNpuyUZuK3Y9WTPUm1ax5UnHr087Jt551QniSc=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "3f18a59a7a1bf0eb6ebab6267a12e56b205c175cfecf08496ea2184cc2ef69da4f3b256d4111683bffdb1a5fb2853c84",
+                    "serverHandshake": "41206ef8cc6caa5022caf0c6b26cbd41eb18c8e43f98e4966b76e21afd21c84131f8fc7dfe17cf86a6257e5401cbef88",
+                    "clientFinished": "48e0effdf087df82120edee0905d4524e4c41ef90e6d7d7cbc64f1d0db6c066ac9edd404bec5fc33a801c1e9c8df583d",
+                    "serverFinished": "86e29d727dd1c5f2c48f7272a7a738c86fdb04a8ac22346288fb6a7f84645c89b400322299c5f6268412fe20452b143d"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 89993
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845117859,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6b27aaf2558",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "88",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 46,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "J4i8LgymoihN59CtDReKvhdijXkXhP1DTB+gJHa0+qg=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "5d6bf5fe91520ee6275a57151b13289785ec75f5cc12caf046b504fdb22081adcb0de75bfaf78b31f5017f8acbd518cb",
+                    "serverHandshake": "8ff0549233828104c61fa9bcdd965e247c227d4629a800ec5e1091267927dbf8f0b8be4f1cd7822b3ed13de3e7759d4e",
+                    "clientFinished": "84af0755f6059a2c2984d73e2d6028bedd31bf974ee4713f48b9ce82b9bc72d83b4b67a9de7088a1e01b63983ddcda53",
+                    "serverFinished": "b0d9c0d655961c738d9cce3baa2dcb589bda01f1d45ea198b11c7334f9222fea588148c86d6b46fbec76fcd423ec383a"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 81159
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 1,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845118080,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6b3dba658c7",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "65",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "7O8Nawppa6wJzBj7sQSk+17gGa7lFZu9yCOlMWCoyP4=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "cca2e0abcafc41dbfe253ccf4044b5382378832896dff5758e4406bfa68685a2fa3c6f7f18e237587839e6638043fa82",
+                    "serverHandshake": "94114855fecbb8e70315bd54869764d462c0a89da04347be55045f502112818e0277b37151efbfda4571ba63e9bbc956",
+                    "clientFinished": "b23e51a75a699089dc3b2bdd06f7f2e6fc80e933db9f10257449ebd7a56cd7f440db6186968e5686adb9bc52130eb0e8",
+                    "serverFinished": "34d9a6d8f107e0e5a298efb1b958880093521b2cd2fceba8b85713e75a630aeabbbb1fe1af4e2bbbc0620091195afd82"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 91585
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 1,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845118331,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6b56c756666",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "68",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 46,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "MdFu021VcR2o3P3z9J2zCTXQZOdc5IM4AgtmTc79+Ho=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "95aece061985587937c6a7833b2eedd3d40055768a9bfbbbc883d6079c3ff335eb648384885525ff5f4767896cbcca32",
+                    "serverHandshake": "5322c64fee3b547a15fd0601c539302818f0996f3d7065937d17f1d84875d3fbb3c9bdd39f153a592f132c534d018e72",
+                    "clientFinished": "eaeaef3399f1ee4016dbc9a2d6e4b3b90be60548d3cdb4231cd2de6a143647958e9ce93bf1bd123eda34e595eb5d1477",
+                    "serverFinished": "b01ff232ace3849f6954a88448f8448133ff718e326a6e36f77f06c424524fc6ba1b172bc1f99bbf3f6a78212e5d4c06"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 81685
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845118728,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6b7ea9ae219",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "67",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "LVKb36twqu2G/k+JkvD57P0zly34hUbqLWEapII1Ifs=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "7013648da1d24dc51d4be4fed71e648bade51909d68eb57329f029fdbdacba2b236eca0f2ddb2acfbfbcc605f0bb0597",
+                    "serverHandshake": "44a0a7ad9d3610aa13b6e73b281633d5aedc82773bbe65df048a98d03ecd469a7e8f1889616e7f0fb448829b667799ab",
+                    "clientFinished": "771fbc7a210f78acddbdebc8604192ce6c20e99f3cbc725e5361b02e7fc5141f648c0b97d6e1dd421d8bb3419203630b",
+                    "serverFinished": "41321eeb66c9bc5104861b994cabaaa122cbcd04d46c06aba32c4953005c53837beeac3a87dc8c70a1cf22bfd11943e1"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 88665
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 1,
+    "cpuTime": 1,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845118974,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6b98cabace6",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "64",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "AFAFXisiWbaRbjtDMrtW381JeRDgZ65js0+2JMC9A4k=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "02a2c1c34fe96a077c6db386631dd23538e13350634be03fdf7d74fcaa228210aec9c287befd90d20c788364f139fe0e",
+                    "serverHandshake": "1e6cd6e9b23a12d6d10170546940d172b4300f51e5deec46ef652508ed4b5c376a110d93a8b5273c772f99610d033be1",
+                    "clientFinished": "80e7eb9e9729a3479e14fc0f80fab529bd9d611b24208c492a46f69bd8262b7f7dddf41d02574755537ce577325c2f2d",
+                    "serverFinished": "1d07e49f3476526ed5abcc611ce73a6d7c423e0de04dabe6cda110e86ddf00780ab96bfde56a2c333082fc15f1cefe21"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 89302
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845119214,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6bafde381a6",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "58",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 44,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "UREzN0rraT6+JK9jjiw+iwM5D67QUuZlAKXHBaRYDs8=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "44163a83c63812ec57ffe874b6bd4ad8933995bdacf0d632d6c3e8101153c6e0d4d82198421e8f6dd732677b43b99444",
+                    "serverHandshake": "d7e37840361bdd8bedb66a9334d1183e20d4db4d220f1042a502d9ee2511f9cade428945896767a17ad77db67b09f91a",
+                    "clientFinished": "16fc60b5047eea2cf98a2cb7384927eceafcc2a827a31f598a6083050567148cc71491406c0f9d5a393203fade5d8e4b",
+                    "serverFinished": "b80a1d7fcc2d765867ac6d7dfae610b4173f7ac1b5ab06b055e7eadffee4499045a0a87827f96551f2c0ff449326812f"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 87700
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845119415,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6bc5eb9a644",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "65",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 46,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "NJkrzRbgIWdCLQfmi0YMHHv2YzTvRKAEV9hCAes7DGM=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "75fa69e3a503baea4f3b20e49e6e69504af0b5aca53aa3be0bbf26549099ae76ab82b6790e09f6a0fe26201efd374dfd",
+                    "serverHandshake": "c515c0e2b31ac5a9a8546c31ec670fedc3ee030207d22a052ad66ce8264fa73fcbbdc2341323bd11d690b1df42b5f5fc",
+                    "clientFinished": "5a769b53b91b50b1165df1e712ca51581bbf28344ddb81e33571b72b3e33bcea095e686e8c4723cdc90b396f18ac3e4b",
+                    "serverFinished": "8fb533ff7d24714cb9ae7f3252969a13c9bebf945e21e6d22638c6876b7b5bcb450495e0226e263aaf200393fffe7f24"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 83392
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
+{
+    "wallTime": 0,
+    "cpuTime": 0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "c51cff59-a261-4820-b430-053e42b4bf09"
+    },
+    "scriptName": "tasktune-es2-api-probe",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [],
+    "eventTimestamp": 1797845119659,
+    "event": {
+        "request": {
+            "url": "https://tasktune-es2-api-probe.es2-feasibility.workers.dev/probe/external-egress",
+            "method": "POST",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "cf-connecting-ip": "154.236.5.132",
+                "cf-ipcountry": "EG",
+                "cf-ray": "a6d5d6bdbf8173cb",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "content-length": "73",
+                "content-type": "application/json",
+                "host": "tasktune-es2-api-probe.es2-feasibility.workers.dev",
+                "user-agent": "curl/8.23.0",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "154.236.5.132"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/1.1",
+                "requestPriority": "",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": [
+                    "Host",
+                    "User-Agent",
+                    "Accept",
+                    "content-type",
+                    "Content-Length"
+                ],
+                "clientTcpRtt": 45,
+                "clientQuicRtt": 0,
+                "colo": "MRS",
+                "asn": 36992,
+                "asOrganization": "Nile Online",
+                "country": "EG",
+                "isEUCountry": false,
+                "city": "Giza",
+                "continent": "AF",
+                "region": "Giza",
+                "regionCode": "GZ",
+                "timezone": "Africa/Cairo",
+                "longitude": "31.20861",
+                "latitude": "30.00944",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-AES256-GCM-SHA384",
+                "tlsClientKeyExchangeGroup": "X25519",
+                "tlsClientRandom": "tp6zHUUr71Cq9KsPveIcNpUZ7JRyZG03ukpgQVlNQgM=",
+                "tlsClientCiphersSha1": "kTkJ+HAwBvIuoPFncb1wEDLcgfg=",
+                "tlsClientExtensionsSha1": "p2XN7z/lcnmBD9Q+f8xSyG4x4VA=",
+                "tlsClientExtensionsSha1Le": "ydwLHTahJx17MvHnnvv2lsdgs/g=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "55232e679e9e276b5336b9fffb5466305265231902522770f27b36e6de7b4a3411fdcbf2deca0c7cc2cdf2f11177f0d2",
+                    "serverHandshake": "dbc948754fab7580a79d74cd9ed76cb6d11ce671af10296ed5a329ad586e35a281d604dbff98da48135e5c2055b954b0",
+                    "clientFinished": "33218a2d8018057f404db5686ac52037d3ad7a4eee311bb1a6db51af632d66cf894f992216e354608ab2f3296a8b0eee",
+                    "serverFinished": "2ca86dfeb5295d3f17971688dd9001992f3d1a20a14b8ff043ea5ce9ff30e252cb4f39ee9377868caf0124579e45f103"
+                },
+                "tlsClientHelloLength": "488",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 83802
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}
