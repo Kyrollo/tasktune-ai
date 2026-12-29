@@ -1,0 +1,28 @@
+# TaskTune AI — Test Run Index
+
+Records exact executed commands, tool versions, environment, mocked dependencies, pass/fail counts, exit codes, and Charter §0.1 evidence levels.
+
+## Run 1 — Phase 0 Pass 1 Isolated Restore Verification (`2026-12-29T21:51Z`)
+- **Environment:** Isolated restore `E:\TaskTune-restore-verify-20261229\` (fresh `npm ci` + fresh `.venv`, OS Playwright Chromium cache)
+- **Result:** All 13 git/build/test steps `exit=0` (Workers `56/56`, Migrations `17/17`, Wave-2 `PASS`, Tenant isolation `PASS`, ES governance `PASS`, Python `135 passed, 1 skipped` [`.venv-remediation` absent], ESLint `0`, Vitest `21/21`, Vite build `PASS`, Playwright `10/10`). RC manifest check `276/279` exact bytes (3 unmodified tracked files CRLF↔LF only, `content_identical_ignoring_eol=true`).
+- **Evidence Path:** `E:\TaskTune\backups\TaskTune-LATEST\reports\restore-report.md`
+
+## Run 2 — Phase 0 Pass 2 Post-Cleanup Baseline (`2026-12-29T22:10Z`)
+- **Repo:** `E:\TaskTune\tasktune-ai-remediation` (standalone Git, HEAD `12a7bd5` + RC overlay)
+- **Tool Versions:** Python `3.12.10` (`.venv-remediation`), Node `v24.19.0`, npm `11.17.0`, Git `2.55.0.windows.3`
+- **Mocked Dependencies:** Local D1 SQLite adapter (`LocalD1ContractAdapter`), mocked AI/R2/scanner/email adapters; zero live external calls.
+- **Evidence Path:** `E:\TaskTune\backups\TaskTune-LATEST\reports\post-cleanup-suite.json`
+
+| Suite | Evidence Level | Exit | Result | Duration |
+|---|---|---:|---|---:|
+| `TaskTune-LATEST` manifest SHA-256 | Static | `0` | `362/362` verified | 0.2s |
+| `node --test` (20 explicit `.test.mjs` files) | Local integration | `0` | `56/56 PASS` | 1.25s |
+| `pytest scripts/tests/test_r4_migrations.py -q` | Local integration | `0` | `17/17 PASS` | 2.41s |
+| `python scripts/verify_r4_wave2.py` | Local integration | `0` | `PASS` (`fk=[]`, `integrity=ok`) | 0.62s |
+| `python scripts/verify_d1_tenant_isolation.py` | Static | `0` | `PASS` (11 files, `0` errors) | 0.06s |
+| `python scripts/verify_es_governance.py` | Static | `0` | `PASS` (`0` broken links, `0` errors) | 0.17s |
+| `pytest scripts/tests tasktune-agents/tests -q --tb=short` | Unit / Local integration | `0` | `136/136 PASS` | 9.52s |
+| `npm.cmd run lint` | Static | `0` | `PASS` (`0` errors) | 1.55s |
+| `npm.cmd test -- --run` | Unit | `0` | `21/21 PASS` (8/8 files) | 4.64s |
+| `npm.cmd run build` | Static | `0` | `PASS` | 6.27s |
+| `npx.cmd playwright test e2e/cloudflare-rc-journeys.spec.js --reporter=list` | Browser E2E (local mocked Worker + Chromium) | `0` | `10/10 PASS` | 4.08s |

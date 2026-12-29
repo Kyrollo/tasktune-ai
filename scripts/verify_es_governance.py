@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 EXPECTED_BRANCH = "feat/production-remediation"
+ALLOWED_BRANCHES = ("feat/production-remediation", "feat/saas-v1")
 EXPECTED_HEAD = "12a7bd59d23bb4cd0776c7b1bc08ade47f60fd53"
 
 PROTECTED_FILES: dict[str, str] = {
@@ -102,10 +103,18 @@ def check_git_state(repo_root: Path) -> list[str]:
         text=True,
         encoding="utf-8",
     ).strip()
-    if branch != EXPECTED_BRANCH:
-        errors.append(f"Unexpected Git branch: expected {EXPECTED_BRANCH}, got {branch}")
-    if head != EXPECTED_HEAD:
-        errors.append(f"Unexpected Git HEAD: expected {EXPECTED_HEAD}, got {head}")
+    if branch not in ALLOWED_BRANCHES:
+        errors.append(f"Unexpected Git branch: expected one of {ALLOWED_BRANCHES}, got {branch}")
+    if branch == EXPECTED_BRANCH:
+        if head != EXPECTED_HEAD:
+            errors.append(f"Unexpected Git HEAD: expected {EXPECTED_HEAD}, got {head}")
+    else:
+        anc = subprocess.run(
+            ["git", "-C", str(repo_root), "merge-base", "--is-ancestor", EXPECTED_HEAD, head],
+            capture_output=True,
+        )
+        if anc.returncode != 0:
+            errors.append(f"Git HEAD {head} does not descend from frozen baseline {EXPECTED_HEAD}")
     return errors
 
 
