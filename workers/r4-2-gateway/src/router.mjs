@@ -13,6 +13,7 @@ import { InMemoryAuditLogger } from "./core/audit.mjs";
 import { InMemoryTenantStore, TenantScopedRepository } from "./core/d1_repo.mjs";
 import { validateEnvBindings } from "./core/env.mjs";
 import { GatewayError, errorResponse, getCorrelationId, jsonResponse, readBoundedBody, readBoundedJson } from "./core/errors.mjs";
+import { DEFAULT_SECURITY_HEADERS, emitStructuredLog, parseOrCreateTraceparent } from "./core/observability.mjs";
 import { InMemoryReplayGuard, verifyHmacEnvelopeV4 } from "./core/hmac.mjs";
 import { InMemoryRateLimiter } from "./core/rate_limit.mjs";
 import { assertBodyTenantMatches, requireRole, resolveTenantContextFromBearer } from "./core/rbac.mjs";
@@ -53,12 +54,50 @@ export function createR42Gateway(deps = {}) {
   return {
     deps: { store, audit, rateLimiter, replayGuard, passwordHasher, sessionManager, refreshRotator, loginLockout, mfaVerifier, sessionRevoker },
     async fetch(request, env = {}) {
+      const startedAt = performance.now();
       const correlationId = getCorrelationId(request);
+      const trace = parseOrCreateTraceparent(request);
       const url = new URL(request.url);
       const path = url.pathname;
       const envInfo = validateEnvBindings(env);
+      let resolvedCompanyId = null;
+      let logErrorCode = null;
+      let logErrorMsg = null;
 
-      try {
+      const finalize = (resp) => {
+        const headers = new Headers(resp.headers);
+        for (const [k, v] of Object.entries(DEFAULT_SECURITY_HEADERS)) {
+          if (!headers.has(k)) headers.set(k, v);
+        }
+        if (!headers.has("x-correlation-id") && correlationId) headers.set("x-correlation-id", correlationId);
+        if (!headers.has("traceparent")) headers.set("traceparent", trace.traceparent);
+
+        if (typeof deps.onLog === "function" || env?.ENABLE_STRUCTURED_LOGS === "true") {
+          emitStructuredLog(
+            {
+              level: resp.status >= 500 ? "error" : resp.status >= 400 ? "warn" : "info",
+              method: request.method,
+              path,
+              status: resp.status,
+              durationMs: performance.now() - startedAt,
+              correlationId,
+              traceId: trace.traceId,
+              spanId: trace.spanId,
+              companyId: resolvedCompanyId,
+              errorCode: logErrorCode,
+              message: logErrorMsg,
+            },
+            deps.onLog || null,
+          );
+        }
+        return new Response(resp.status === 204 || resp.status === 304 ? null : resp.body, {
+          status: resp.status,
+          statusText: resp.statusText,
+          headers,
+        });
+      };
+
+      const handleRequest = async () => {
         // ── P0 Public Health & Auth Policy Status ───────────────────────
         if (path === "/api/health" && request.method === "GET") {
           const timestamp = new Date().toISOString();
@@ -243,6 +282,7 @@ export function createR42Gateway(deps = {}) {
 
         const jwt = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
         const tenant = await resolveTenantContextFromBearer(request, jwt, sessionManager);
+        resolvedCompanyId = tenant.companyId;
         const rl = await rateLimiter.consume(`tenant:${tenant.companyId}`);
         const quotaHeaders = {};
         if (!deps.useInMemory && path !== "/api/security/roles") {
@@ -466,8 +506,14 @@ export function createR42Gateway(deps = {}) {
         }
 
         throw new GatewayError(404, "NOT_FOUND", `Route not migrated or unknown: ${path}`);
+      };
+
+      try {
+        return finalize(await handleRequest());
       } catch (err) {
-        return errorResponse(err, correlationId);
+        logErrorCode = err instanceof GatewayError ? err.code : "INTERNAL_ERROR";
+        logErrorMsg = err instanceof GatewayError ? err.message : String(err?.message || "Unexpected gateway error.");
+        return finalize(errorResponse(err, correlationId));
       }
     },
   };

@@ -1,4 +1,5 @@
 // R4-2 Foundation: Structured errors, correlation IDs, and bounded body reader
+import { buildSecurityHeaders } from "./observability.mjs";
 
 export const MAX_BODY_BYTES = 256 * 1024; // 256 KiB hard request size cap
 
@@ -19,12 +20,11 @@ export function getCorrelationId(request) {
 }
 
 export function jsonResponse(body, status = 200, correlationId = "", extraHeaders = {}) {
-  const headers = {
+  const headers = buildSecurityHeaders({
     "content-type": "application/json; charset=utf-8",
-    "x-content-type-options": "nosniff",
     "cache-control": "no-store",
     ...extraHeaders,
-  };
+  });
   if (correlationId) headers["x-correlation-id"] = correlationId;
   return new Response(JSON.stringify(body), { status, headers });
 }

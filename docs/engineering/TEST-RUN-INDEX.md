@@ -84,3 +84,24 @@ Records exact executed commands, tool versions, environment, mocked dependencies
 | `npm.cmd test -- --run` | Unit | `0` | `26/26 PASS` (9/9 files) | 4.72s |
 | `npm.cmd run build` | Static | `0` | `PASS` | 6.42s |
 | `npx.cmd playwright test e2e/cloudflare-rc-journeys.spec.js e2e/saas-20-journeys.spec.js --reporter=list` | Browser E2E (local Chromium + built Vite dist + local Worker Gateway + SQLite D1 `0001`–`0015` + deterministic adapters) | `0` | `30/30 PASS` (`10/10` RC + `20/20` J1–J20) | 9.06s |
+
+## Run 6 — Wave 5 (Phase G) Security Hardening, 17-Family Isolation, Recovery Drill & Supply Chain (`2026-12-29T23:35Z`)
+- **Repo:** `E:\TaskTune\tasktune-ai-remediation` (`feat/saas-v1`, base `1db505f` + Phase G changes)
+- **Tool Versions:** Python `3.12.10`, Node `v24.19.0`, npm `11.17.0`, Git `2.55.0.windows.3`
+- **Mocked Dependencies:** `LocalD1ContractAdapter` (SQLite `0001`–`0015`), deterministic Stripe test-mode, R2, EICAR scanner, AI fetch, email, and Vectorize adapters; zero live external calls.
+- **Evidence Paths:** `E:\TaskTune\backups\TaskTune-LATEST\reports\wave5-suite.json`, `phase-g-supply-chain.json`, `phase-g-npm-audit.json`.
+
+| Suite | Evidence Level | Exit | Result | Duration |
+|---|---|---:|---|---:|
+| `node --test` (27 `.test.mjs` files, incl. `tests/isolation/` & `phase_g_recovery_faults.test.mjs`) | Unit / Local integration / Local SQLite drill | `0` | `82/82 PASS` | 2.28s |
+| `pytest scripts/tests/test_r4_migrations.py -q` | Local integration | `0` | `21/21 PASS` (`0001`–`0015`) | 1.25s |
+| `python scripts/verify_r4_wave2.py` | Local integration | `0` | `PASS` | 0.66s |
+| `python scripts/verify_d1_tenant_isolation.py` | Static | `0` | `PASS` (`45/45` files, `0` errors) | 0.08s |
+| `python scripts/verify_es_governance.py` | Static | `0` | `PASS` | 0.24s |
+| `python scripts/verify_api_parity_inventory.py` | Static | `0` | `PASS` (`155/0/16/5/59`) | 0.11s |
+| `pytest scripts/tests tasktune-agents/tests -q --tb=short` | Unit / Local integration | `0` | `144/144 PASS` | 9.42s |
+| `npm.cmd run lint` | Static | `0` | `PASS` (`0` errors) | 1.56s |
+| `npm.cmd test -- --run` | Unit | `0` | `26/26 PASS` (9/9 files) | 4.42s |
+| `npm.cmd run build` | Static | `0` | `PASS` | 6.59s |
+| `npx.cmd playwright test e2e/cloudflare-rc-journeys.spec.js e2e/saas-20-journeys.spec.js --reporter=list` | Browser E2E (local Chromium + built Vite dist + local Worker Gateway + SQLite D1 `0001`–`0015` + deterministic adapters) | `0` | `30/30 PASS` | 8.97s |
+| `check-python-vulns.py` / `check-licenses.py` / `generate-sboms.py` / `npm audit --audit-level=high` / secret scan / `k6` syntax | Static | `0` | `85` Py (`8` waived `orjson`, `0` blocking); `0` license violations; `0` High/Crit npm; `0` secret hits; `k6` syntax OK | — |

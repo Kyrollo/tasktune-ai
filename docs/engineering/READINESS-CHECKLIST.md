@@ -14,15 +14,15 @@
 - [x] All advertised core product modules work in frontend and API locally (`UI-AUDIT.csv`, `J1`–`J20` — local Chromium + Worker + SQLite).
 - [ ] EN/AR, RTL/LTR, responsive design, and accessibility (WCAG 2.2 AA) gates pass (local RTL/overflow/labels PASS in `J19`–`J20`; minor 390px header wrap, remaining English feature/role descriptions pending O10 Arabic owner review, and full WCAG audit pending).
 - [x] Three-tenant authenticated E2E suite (J1–J20) passes with persisted backend assertions locally (`phase-f-suite.json`: `30/30 PASS` Chromium + local Worker + SQLite D1 + deterministic adapters).
-- [ ] Zero cross-tenant leakage across all 17 threat families (Phase G/H).
-- [ ] Authentication and password hashing benchmark pass in deployed staging Workers runtime (Phase H).
-- [ ] Real RAG embeddings evaluated with curated EN↔AR ground truth (owner Arabic review) and zero cross-tenant leaks (Phase E/H).
+- [x] Zero cross-tenant leakage across all 17 threat families locally (`tenant_isolation_17_families.test.mjs`, `phase_g_recovery_faults.test.mjs`, `wave5-suite.json`; live Cloudflare checks gated for Phase H).
+- [ ] Authentication and password hashing benchmark pass in deployed staging Workers runtime (`ADR-004` ready; Phase H gated).
+- [ ] Real RAG embeddings evaluated with curated EN↔AR ground truth (owner Arabic review `O10`) and zero cross-tenant leaks (Phase E/H).
 - [ ] R2/scanner, email, AI, and payment sandbox integrations pass real staging tests (Phase H).
 - [ ] All migrations, SQL data mapping, and authorized production dataset rehearsal pass (Phase I, if required).
-- [ ] SAST/SCA/license/SBOM/secret/DAST and security review pass; zero Critical/Sev-0 issues (Phase G/H).
-- [ ] Load, stress, spike, soak, noisy-neighbour, and failure-recovery tests pass; SLOs measured and approved (Phase G/H).
-- [ ] Backup, full restore, tenant export/delete, and RPO/RTO drills pass (Phase G/H).
-- [ ] Structured logs/traces/metrics/alerts and redaction tests are live (Phase G/H).
+- [ ] SAST/SCA/license/SBOM/secret/DAST and security review pass; zero Critical/Sev-0 issues (local SCA/license/SBOM/npm-audit/secret scans PASS `phase-g-supply-chain.json`, `8` waived `orjson` advisories; live DAST/pen-test gated for Phase H).
+- [ ] Load, stress, spike, soak, noisy-neighbour, and failure-recovery tests pass; SLOs measured and approved (local §8.8 fault injection PASS + `scripts/perf/k6-saas-load.js` syntax-validated; open-model staging execution gated for Phase H).
+- [ ] Backup, full restore, tenant export/delete, and RPO/RTO drills pass (local SQLite RPO/RTO drill PASS in `phase_g_recovery_faults.test.mjs`; Cloudflare D1 Time Travel drill gated for Phase H).
+- [ ] Structured logs/traces/metrics/alerts and redaction tests are live (`observability.mjs` + redaction canary + W3C `traceparent` + security headers PASS locally; live log drains/alerts gated for Phase H).
 - [ ] Single CI/CD pipeline runs on exact candidate SHA; rollback proven (Track X3 / Phase H).
 - [ ] Cloudflare account (`776f0b633de4beac53f0148f457c14ec`), domain, resources, secrets, and costs approved (Phase H gate).
 - [ ] Privacy, Terms, DPA, retention, support, billing, and legal/commercial review completed for target markets (Track X2 / Owner).

@@ -17,7 +17,9 @@
 | 11 | Report, dashboard, CSV, export & audit-log leakage | `cf04_p2`/`p3`, `phase_b`, `phase_c` export canary | G.2 | `LOCAL_PASS` |
 | 12 | Notification / email recipient leakage | `notification.test.mjs`, `phase_e` bounce suppression + webhook HMAC | G.2 | `LOCAL_PASS` |
 | 13 | Webhook replay & tenant/customer reference manipulation | `phase_d` Stripe HMAC + timestamp + dedup + ordering + cross-tenant `403` | G.2 | `LOCAL_PASS` |
-| 14 | Backup / restore / export cross-tenant contamination | Local SQLite drill + `phase_c` export SHA-256 | G.7 | `PARTIAL` |
+| 14 | Backup / restore / export cross-tenant contamination | Local SQLite backup/restore RPO-RTO drill (`phase_g_recovery_faults.test.mjs`, SHA-256 + 3-tenant canaries) + `phase_c` export | Phase G `LOCAL_PASS` + Phase H D1 Time Travel | `LOCAL_PASS` |
 | 15 | Concurrent A/B request interleaving & hot-tenant load | `x1` (100 parallel A/B) + `phase_d` (200-parallel quota race + noisy neighbour) | G.6 k6 | `LOCAL_PASS` |
 | 16 | Suspended / deleted tenant access & delayed background jobs | `tenant_lifecycle` 9×9 + `phase_c` + `phase_e` mid-job abort (`0` calls) | G.2 | `LOCAL_PASS` |
-| 17 | Platform support impersonation / access audit | `platform_audit_logs` isolated in `phase_c` | G.2 | `LOCAL_PASS` |
+| 17 | Platform support impersonation / access audit | `platform_audit_logs` isolated in `phase_c` + `tenant_isolation_17_families.test.mjs` | G.2 + Phase H audit alerting | `LOCAL_PASS` |
+
+> **Verification Note (Phase G):** All 17 threat families now have automated executable assertions in [tenant_isolation_17_families.test.mjs](../../workers/r4-2-gateway/tests/isolation/tenant_isolation_17_families.test.mjs) and [phase_g_recovery_faults.test.mjs](../../workers/r4-2-gateway/tests/phase_g_recovery_faults.test.mjs) (`Local integration` / `Local SQLite drill`). Live Cloudflare D1, R2, Vectorize, Queues, and Stripe sandbox checks remain gated for **Phase H**.

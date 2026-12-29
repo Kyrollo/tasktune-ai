@@ -1,7 +1,7 @@
 {
   "algorithm": "sha256(sorted(path UTF-8 + NUL + raw file SHA-256 digest))",
-  "source_snapshot_sha256": "d81e95b55f0f17883e2ed7b24765d495227d4fefefc27ef9b1fa5532a845b8d3",
-  "source_file_count": 620,
+  "source_snapshot_sha256": "dd541f28cb35b31081417a649b0a1b0a2f395227da18d5d37ece25d01d97cf8b",
+  "source_file_count": 641,
   "excluded_prefixes": [
     "docs/",
     ".git/",
@@ -24,6 +24,10 @@
     {
       "path": ".github/pull_request_template.md",
       "sha256": "f1e6beb1847df14453f6add0c64f553392686e913f9423387eef30ede8b764c1"
+    },
+    {
+      "path": ".github/workflows/ci-release-pipeline.yml",
+      "sha256": "5b1c2d4083789d4da55ec191d9546a1defc77fd345bcf9c884f5c914877c3355"
     },
     {
       "path": ".github/workflows/dependency-scan.yml",
@@ -166,6 +170,10 @@
       "sha256": "82910d95aac9c5dca0fdde94957eb0c18603afd3e631fc96ac68d8f65abef482"
     },
     {
+      "path": "scripts/tests/test_api_parity_inventory.py",
+      "sha256": "91601f2dbab65de60e90905245f0f965a606a513c960bc5cd074ec24537820b9"
+    },
+    {
       "path": "scripts/tests/test_check_licenses.py",
       "sha256": "0c70c2e3501cf31963e4dc38d782ff8feb91d56c5140b30579720e73d8ca87fe"
     },
@@ -183,7 +191,7 @@
     },
     {
       "path": "scripts/tests/test_d1_tenant_isolation.py",
-      "sha256": "dad92fdd7388e63065451821f402b8e68c505c79a3450180e2eb959801dd991a"
+      "sha256": "73f5c51c81c9682239c1b7c78418088f23e2b3c001744a00fb73ca661856bb28"
     },
     {
       "path": "scripts/tests/test_es_governance.py",
@@ -195,23 +203,27 @@
     },
     {
       "path": "scripts/tests/test_r4_migrations.py",
-      "sha256": "4d98f0e12c266d6ca0743772ba5f8b636fceaae47b1e4f1d42602fdb0f9b5d05"
+      "sha256": "46c7bee16bb699e320232878af6337ef1f38444b91bafa51c8fc06b135a9d712"
     },
     {
       "path": "scripts/tests/test_sqlserver_to_d1_migration.py",
-      "sha256": "6cbd8c652cdaca2654be4d35cc5a4409831e1c87832eef5be27167cd60851fda"
+      "sha256": "180b945ee36f1613ed53b270f0ffe8d64d0bc25be812f044d017e3d39b2c7697"
     },
     {
       "path": "scripts/validate-compose.py",
       "sha256": "87635fc3e7c7cd922b19fbbd1d60a91c000a2d4eff974dd58158504eec04ad73"
     },
     {
+      "path": "scripts/verify_api_parity_inventory.py",
+      "sha256": "10823b873643c3e757c52465094e53a971db6755fbd931879b0df6982aa6082c"
+    },
+    {
       "path": "scripts/verify_d1_tenant_isolation.py",
-      "sha256": "6b53d0bc86d367ffa53e16778db4e890bc7a399046f77e5ebee1d24dd4d51c73"
+      "sha256": "30171dde985d147cef73e9b6a7c6989f6a539508b3c3ab3de7a169807f24fd5f"
     },
     {
       "path": "scripts/verify_es_governance.py",
-      "sha256": "c5c8b1666ba358ab09f9f5f94a3ef929f099437c1a9bb2d5b71b93864a16628e"
+      "sha256": "86e65eca4026629b8cd89a14aeff86cb787239eff18fe4fa0455dd883c572f05"
     },
     {
       "path": "scripts/verify_r4_local.cjs",
@@ -1722,6 +1734,14 @@
       "sha256": "b23b5e72b71f9922713da48ac23e58e687dedb53067187530eaba2c51a1434a1"
     },
     {
+      "path": "tasktune-frontend/e2e/saas-20-journeys.spec.js",
+      "sha256": "d137d67ead653a90b060b575086c13e507863cbf4845c2b58ffb7d6070c42ec5"
+    },
+    {
+      "path": "tasktune-frontend/e2e/saas-3tenant-server.mjs",
+      "sha256": "0b2e6ae67b9164c73df4ebbfa15d1f4abf1fb65304f6c8a2fa5b3b3911de2bc2"
+    },
+    {
       "path": "tasktune-frontend/e2e/smoke.spec.js",
       "sha256": "5a1fe391a521c79335b0d66705e8e2779cee21941d194c3a064ccab2955ce695"
     },
@@ -1755,7 +1775,7 @@
     },
     {
       "path": "tasktune-frontend/src/App.jsx",
-      "sha256": "1938c8f6cee098042a1ba3b2a6b9ca097299b588849937372663ea9eb111dcd2"
+      "sha256": "d75bcdbd1a2dc743380c266031228ff9b548093e6179ddef45f5b248bf07fc32"
     },
     {
       "path": "tasktune-frontend/src/assets/react.svg",
@@ -1775,7 +1795,7 @@
     },
     {
       "path": "tasktune-frontend/src/components/TopHeader.jsx",
-      "sha256": "42e31f4cb62365886460dc59dc032a186a0202277d6091aded76b8fd28db59c1"
+      "sha256": "be8630070a4456e0559c8e8e0392086920648dded6a7d7fba8f4ef955cdf954f"
     },
     {
       "path": "tasktune-frontend/src/components/ai/TaskAiBlueprintEditor.jsx",
@@ -1791,7 +1811,7 @@
     },
     {
       "path": "tasktune-frontend/src/components/ui/index.jsx",
-      "sha256": "a10ab25018f12431c90946a60572a8b730ab80e1cfcc2f11bc8232aa3426ee30"
+      "sha256": "bfa4a59c7a45ab504aae17db4737e22461822f3208da0c0faaca4d1e616f59c6"
     },
     {
       "path": "tasktune-frontend/src/constants/enums.js",
@@ -1799,7 +1819,7 @@
     },
     {
       "path": "tasktune-frontend/src/contexts/AuthContext.jsx",
-      "sha256": "dc4c94020c6aad0a6868a3919a14e1426ac61d70d4446d935c0f655ca3cbb632"
+      "sha256": "eb946638847045bb919a66df33c50a614cc90e89a412d88d8fc33a7a2baf184a"
     },
     {
       "path": "tasktune-frontend/src/contexts/ThemeContext.jsx",
@@ -1807,7 +1827,7 @@
     },
     {
       "path": "tasktune-frontend/src/i18n/translations.js",
-      "sha256": "88e13900d5f59b31146fa9c8c7461f1147ff032d35193e200a3fff2341897cc6"
+      "sha256": "95a787405d0a8c8df569290bcffb099242866c3fcc41a1d8bd3135c5804e54c9"
     },
     {
       "path": "tasktune-frontend/src/index.css",
@@ -1815,7 +1835,7 @@
     },
     {
       "path": "tasktune-frontend/src/layouts/AppLayout.jsx",
-      "sha256": "ba01d2501ad8eac53ca7374176865b1d4da9cbaef2bd875cf2dedc9a23bb73f1"
+      "sha256": "34cd43f9f7704e4ac36c3963e7602e7542d3f43a97771de36fefbd37dafecb2b"
     },
     {
       "path": "tasktune-frontend/src/main.jsx",
@@ -1823,7 +1843,7 @@
     },
     {
       "path": "tasktune-frontend/src/pages/Landing.jsx",
-      "sha256": "a08d1e2191d963d42f8f42a6b52cb465a52bed2990e49c8e0989e7712fb60a98"
+      "sha256": "5bf2118c247cf6d4bdfa0adacb9ebc69ff2feffbf1d7935a8f06f925e8aec046"
     },
     {
       "path": "tasktune-frontend/src/pages/admin/AIControlPanel.jsx",
@@ -1835,7 +1855,7 @@
     },
     {
       "path": "tasktune-frontend/src/pages/admin/PlatformConsole.jsx",
-      "sha256": "f79f09daa1c267ff5913cec9488a180b91631c41a90901ef121fca1394e97f80"
+      "sha256": "988c10a0db563e0e41c7e3087aeb20fbab6c7c1d0adc5bc18afd453d403687d5"
     },
     {
       "path": "tasktune-frontend/src/pages/admin/RoleMatrix.jsx",
@@ -1847,11 +1867,15 @@
     },
     {
       "path": "tasktune-frontend/src/pages/admin/UsageAndBilling.jsx",
-      "sha256": "a664051de4039992034365a3cce110a9aab30b40e00de78734778aa4eae5fba8"
+      "sha256": "fc930e43923db056f0a2637f1a1572383e2a39d6c902ad3b654e817b373ea428"
     },
     {
       "path": "tasktune-frontend/src/pages/admin/UsersManagement.jsx",
       "sha256": "1bcf936a370686cf2b62b5ed69be8c08999d626deaee9e1d203a2059de05f7df"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/auth/AcceptInvitation.jsx",
+      "sha256": "ea05309a2175df09e7eb883b73b86b5e3d43f7c5ceda1cdae1fa5e7cd5ac5b55"
     },
     {
       "path": "tasktune-frontend/src/pages/auth/ForgotPassword.jsx",
@@ -1859,7 +1883,7 @@
     },
     {
       "path": "tasktune-frontend/src/pages/auth/Login.jsx",
-      "sha256": "ebd9f4c227aadca3703273f2a4c8f5244b9ce4333cdff032630e606300771740"
+      "sha256": "9c7221d17eb12d69a05af9e682293c72e99c7276dc9fb4c8609605b616bb2c02"
     },
     {
       "path": "tasktune-frontend/src/pages/auth/SignUp.jsx",
@@ -1911,7 +1935,7 @@
     },
     {
       "path": "tasktune-frontend/src/pages/onboarding/WorkspaceOnboarding.jsx",
-      "sha256": "b0870f441883b2dba525574400a342893a43cce6ea79e45a8ef57023a89f76de"
+      "sha256": "d7ddf8b5b5fe3e1656b020891b1751e2564a5943360ab4cd2282a7d2eb400c53"
     },
     {
       "path": "tasktune-frontend/src/pages/shared/AttendanceCenter.jsx",
@@ -1975,7 +1999,7 @@
     },
     {
       "path": "tasktune-frontend/src/services/authService.js",
-      "sha256": "401f374c476cbad80d83ce95ec3d91d8f17cec4c5b2da8a1259c3aa9639ee48a"
+      "sha256": "f3d56568e15f2dc5778a743af6f3422c285bc4262861908078eaf3128805883f"
     },
     {
       "path": "tasktune-frontend/src/services/billingService.js",
@@ -2076,6 +2100,10 @@
     {
       "path": "tasktune-frontend/src/test/AIControlPanel.test.jsx",
       "sha256": "4a029984414ef403bbf4fdcce90e573d5c4bc69831fe5a7de507e4ef1d2fe76b"
+    },
+    {
+      "path": "tasktune-frontend/src/test/PhaseFSaasUi.test.jsx",
+      "sha256": "ffbddd502f18a06a7e68e6ee08f98155ce8abe913244365c26ecfd78aa47af2d"
     },
     {
       "path": "tasktune-frontend/src/test/Plan1UiAndBlueprint.test.jsx",
@@ -2326,6 +2354,14 @@
       "sha256": "96ad53c33bf604c8cd3fe6a401d1274bb6fbe5092ed761279d1b005ef15fdf44"
     },
     {
+      "path": "workers/r4-2-gateway/migrations/0014_saas_identity_control_plane.sql",
+      "sha256": "308998cd86f12973b62017d07fa42df649d6286ac275be3785902c5f203f9c5f"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0015_billing_webhooks_and_entitlement_meters.sql",
+      "sha256": "c6627f666c41debb5a9664b0de8a9649d93bd83cf8fe0bc45fb5bb3fc38655ae"
+    },
+    {
       "path": "workers/r4-2-gateway/src/agents/agents_2_to_5_ts.mjs",
       "sha256": "fce58a526ac5d60e076c61d530766941d3edd31ce139d7e2ea580b66cb011c5a"
     },
@@ -2338,24 +2374,32 @@
       "sha256": "b3ad9067436b45a4f698e78c16b355d0b5fea60b5a411c1531c87ef389a50caf"
     },
     {
+      "path": "workers/r4-2-gateway/src/core/billing_service.mjs",
+      "sha256": "0e9fb8226ca5acc020c63634b5bfde2b5f16cc7a17e269dcc9f0786f64a786be"
+    },
+    {
       "path": "workers/r4-2-gateway/src/core/byok_crypto.mjs",
       "sha256": "165ee14e22520cb64cd82c9be767e46f6c41abc976caa24a7cd5c4962f425d5f"
     },
     {
       "path": "workers/r4-2-gateway/src/core/cf05_auth_service.mjs",
-      "sha256": "18007047e6559ed635dee46dc5135c0f9ba86bdf66fb0371210ed642d57138cb"
+      "sha256": "0603be6cafde9294c7d001a499d761173dcc3795ecb6df12c0fa92737e9e61f6"
     },
     {
       "path": "workers/r4-2-gateway/src/core/cf06_hybrid_rag.mjs",
-      "sha256": "1e22215e9a767fb9486599cea8c2923c28c81ee38cbc0c3d50d8b01642f1bdae"
+      "sha256": "fdc5f271acbbbcf3e12a4d7d7f348c5ee270f4e95ab3b5d8fcb98d30fc3b3903"
     },
     {
       "path": "workers/r4-2-gateway/src/core/cf06_integrations.mjs",
-      "sha256": "619c95996e4b67574badde3bbc50db02de81d2b15cc96a2be0dc5075f11473f7"
+      "sha256": "17e88276423015043064051445536cef333b880200e5c4df7116d931905c3729"
     },
     {
       "path": "workers/r4-2-gateway/src/core/cf06_quota_and_ai.mjs",
-      "sha256": "de86befa17d83fef63fc4aac18b4f56c1472b5a8a16ec0de458cb5f82ee196f7"
+      "sha256": "f708371b1215c207173e7293cafb3f65feb3b15a0a0b6658bb49bcabad0d315a"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/control_plane_repo.mjs",
+      "sha256": "9a214db9859c6aa7b9c6c0231297d03327fface68d00a7ab6614aab17b2eab0d"
     },
     {
       "path": "workers/r4-2-gateway/src/core/core_domain_repo.mjs",
@@ -2367,7 +2411,11 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/d1_sql_repo.mjs",
-      "sha256": "4bed24836d89ab30def12b04f67df5586b9b5ba6d2ad248f86e5b5ced64204bc"
+      "sha256": "2571a5cf5339d67a5293606f004c8106e414cd701d44bb80dd125d236658ca72"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/entitlement_engine.mjs",
+      "sha256": "34bb2e740a5db53e774fdcbc0685961630604c930db7745a3b5f963c80050cc5"
     },
     {
       "path": "workers/r4-2-gateway/src/core/env.mjs",
@@ -2391,7 +2439,7 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/p1_identity_repo.mjs",
-      "sha256": "d5ff77091b183d4812d90ea43ed41114f97f440391e7eaa7a36a8cc0a7222004"
+      "sha256": "c0aab359be8df4bdb7a830d9dd6aa4c8b49650fdae86f30814f0fb45c7cdbcc5"
     },
     {
       "path": "workers/r4-2-gateway/src/core/p2_collab_repo.mjs",
@@ -2399,11 +2447,15 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/p3_ai_kb_core_repo.mjs",
-      "sha256": "3a883caa380db66ee728f12db555a8b7ac63d58ac042214036377e4d4f296d0a"
+      "sha256": "93dcfc98d86e992f02a199a2a4d15e2dd9772dfa74bbc0defa619ae0e9818d8c"
     },
     {
       "path": "workers/r4-2-gateway/src/core/password_policy.mjs",
       "sha256": "245b918ac7198efd9f1e1d69bbc84b754939638beda69e5f2abd479b8c8de053"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/platform_auth.mjs",
+      "sha256": "575faf7b4034322a3587ed82bc3253c79ffa022e5ec907a4ce6afeb89f3e11aa"
     },
     {
       "path": "workers/r4-2-gateway/src/core/provider_egress.mjs",
@@ -2422,6 +2474,10 @@
       "sha256": "16c58cfb070a2070d9a390b4cb1261a0dc11f5e1709061b048a1e9e49f6f6bc0"
     },
     {
+      "path": "workers/r4-2-gateway/src/core/tenant_lifecycle.mjs",
+      "sha256": "626c08a31c0efab3098079041443e718f4ab162a3086e355ca2f144ff329f5be"
+    },
+    {
       "path": "workers/r4-2-gateway/src/core/totp_mfa.mjs",
       "sha256": "85dcc8b76f97c6268812d69172db13b589ab62ef094e2c9c9a0485fbbdc70d03"
     },
@@ -2431,11 +2487,11 @@
     },
     {
       "path": "workers/r4-2-gateway/src/p1_routes.mjs",
-      "sha256": "ea6c2526400f0dc59eacefa405aa95d9d563eda51c3754e5ad075a79f617d730"
+      "sha256": "e99ba79aa39e8598e023b753e8dd8f915a57077ce2cc6a65ee80ecefc5395970"
     },
     {
       "path": "workers/r4-2-gateway/src/router.mjs",
-      "sha256": "5c2a25ebd6bd24ead05d3949240d5f6e0732f07940cad8f32d3b61866e56f940"
+      "sha256": "915d20577920a8858010f89c391d692ade32e4cf4ec187ed00ac394a027843e5"
     },
     {
       "path": "workers/r4-2-gateway/tests/cf03_core_domain.test.mjs",
@@ -2478,12 +2534,40 @@
       "sha256": "03c6109119e99f2a765424b9c01fdfc745e1227480d29425a02a293f8ba33204"
     },
     {
+      "path": "workers/r4-2-gateway/tests/fixtures/rag_en_ar_ground_truth.json",
+      "sha256": "4fa08cfc9c32100f9330b26fb814a57869a9e456404f06495108e19aa2443806"
+    },
+    {
       "path": "workers/r4-2-gateway/tests/notification.test.mjs",
-      "sha256": "75652899f5f458292fbc9a22452172c9e73a26345aa87048e2822150d7a422b1"
+      "sha256": "4a8fdc7e3941aa131bd27d90bcc9e132e0bd166d014459e36ba51a94c2897572"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase_b_partial_parity.test.mjs",
+      "sha256": "94f80b37e1b03012fbe1cfa41d69c2f55696faf55cc6ca18ab38c275f7f6a257"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase_c_control_plane.test.mjs",
+      "sha256": "a50ddca149a47ccf455139f4822c958724e5fb861b42b21c5528da00ae5dce30"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase_d_billing_entitlements.test.mjs",
+      "sha256": "87749c4fcd99b23490f5a4c4f68be032a494ce356d6a990389bb7983e559c9fe"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase_e_integrations_rag.test.mjs",
+      "sha256": "397fe75bd49b3fdb4989417b756633ee48a0c18c96543101ed4e1b79014ba041"
     },
     {
       "path": "workers/r4-2-gateway/tests/r4_2_gateway.test.mjs",
       "sha256": "19730fa2d77d14f7157c581d825ca519b1c594a9c529100833614460df8977a2"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/x1_identity_isolation.test.mjs",
+      "sha256": "0cab8483343a58ea1608df8d076438f71834983a299cbd2e22771f15d4ffefe7"
+    },
+    {
+      "path": "workers/r4-2-gateway/wrangler.saas.template.toml",
+      "sha256": "d517af9692b52576abecc016df1ad42a8a8c9c469c889408f6acd111febd17b8"
     },
     {
       "path": "workers/r4-2-gateway/wrangler.toml",

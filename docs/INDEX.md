@@ -14,6 +14,8 @@
 | **Tenant-Isolation Matrix (17 Families)** | [docs/engineering/TENANT-ISOLATION-MATRIX.md](engineering/TENANT-ISOLATION-MATRIX.md) |
 | **Test Run Index** | [docs/engineering/TEST-RUN-INDEX.md](engineering/TEST-RUN-INDEX.md) |
 | **Final Release Readiness Checklist** | [docs/engineering/READINESS-CHECKLIST.md](engineering/READINESS-CHECKLIST.md) |
+| **Gated Staging Authorization Packet (Phase H)** | [docs/engineering/STAGING-AUTHORIZATION-PACKET.md](engineering/STAGING-AUTHORIZATION-PACKET.md) |
+| **UI Route Audit (36 Routes)** | [docs/engineering/UI-AUDIT.csv](engineering/UI-AUDIT.csv) |
 
 ## 2. API Parity, RC Evidence & Cloudflare Discovery
 - **235-Action API Parity Inventory:** [TASKTUNE-API-PARITY-MASTER-INVENTORY.csv](engineering/enterprise-scalability-plan/revision-4/cloudflare-migration/TASKTUNE-API-PARITY-MASTER-INVENTORY.csv)
@@ -25,11 +27,13 @@
 ## 3. Architecture Decision Records (Active)
 - [ADR-002 — Standalone Git & Workspace Consolidation](engineering/DECISIONS/ADR-002-git-workspace-consolidation.md)
 - [ADR-003 — Global Identity & Tenant Memberships (D2)](engineering/DECISIONS/ADR-003-global-identity-and-tenant-memberships.md)
+- [ADR-004 — Password Hashing on Cloudflare Workers (`RSK-02`)](engineering/DECISIONS/ADR-004-password-hashing-workers.md)
 - [Enterprise Scalability ADRs](engineering/enterprise-scalability-plan/ARCHITECTURE_DECISION_RECORDS.md)
 - [Existing Decisions Directory](engineering/DECISIONS/)
 
 ## 4. Security, Operations, Commercial & Runtime Guides
-- Security policies & authorization matrices: `docs/security/`
+- Security policies, STRIDE threat model & authorization matrices: [STRIDE-THREAT-MODEL-V1.md](security/STRIDE-THREAT-MODEL-V1.md), `docs/security/`
+- Performance harness (staging-gated open-model k6): [scripts/perf/k6-saas-load.js](../scripts/perf/k6-saas-load.js)
 - Operations & runbooks: `docs/operations/`
 - Commercial & legal drafts (Track X2 — **DRAFT, requires qualified legal review**):
   - [PRIVACY-POLICY-DRAFT.md](commercial/PRIVACY-POLICY-DRAFT.md)
