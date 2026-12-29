@@ -7,6 +7,12 @@
 
 import { GatewayError } from "./errors.mjs";
 import { SUPPORTED_PROVIDERS, DEFAULT_BASE_URLS, validateWorkersEgressUrl, redactSecrets } from "./provider_egress.mjs";
+import {
+  currentUtcMonthKey,
+  resolveTenantEntitlementsMap,
+  reservePartitionedMeter,
+  releasePartitionedMeter,
+} from "./entitlement_engine.mjs";
 
 function nowIso() {
   return new Date().toISOString();
@@ -58,7 +64,41 @@ export async function reserveAiQuota(repo, { idempotencyKey, agentKey, featureKe
   }
   const dailyLimit = await getTenantDailyAiLimit(repo);
   const day = utcDay();
+  const monthKey = currentUtcMonthKey();
   const ts = nowIso();
+
+  // Phase D: Atomic monthly partitioned plan quota reservation (single entitlements lookup)
+  const entitlements = await resolveTenantEntitlementsMap(repo.db, repo.companyId);
+  const monthlyReq = entitlements?.features?.has("ai.requests_monthly")
+    ? await reservePartitionedMeter(repo.db, repo.tenant, {
+        meterCode: "ai.requests_monthly",
+        periodKey: monthKey,
+        delta: 1,
+        limitFeatureCode: "ai.requests_monthly",
+        entitlements,
+      })
+    : { skipped: true };
+  let monthlyTok = { skipped: true };
+  if (entitlements?.features?.has("ai.tokens_monthly")) {
+    try {
+      monthlyTok = await reservePartitionedMeter(repo.db, repo.tenant, {
+        meterCode: "ai.tokens_monthly",
+        periodKey: monthKey,
+        delta: tokens,
+        limitFeatureCode: "ai.tokens_monthly",
+        entitlements,
+      });
+    } catch (err) {
+      if (!monthlyReq.skipped) {
+        await releasePartitionedMeter(repo.db, repo.companyId, {
+          meterCode: "ai.requests_monthly",
+          periodKey: monthKey,
+          reservedDelta: 1,
+        });
+      }
+      throw err;
+    }
+  }
 
   // Ensure daily row exists
   await repo.db
@@ -80,6 +120,12 @@ export async function reserveAiQuota(repo, { idempotencyKey, agentKey, featureKe
     .bind(tokens, ts, repo.companyId, day, tokens, dailyLimit)
     .run();
   if (!cas?.meta?.changes) {
+    if (!monthlyReq.skipped) {
+      await releasePartitionedMeter(repo.db, repo.companyId, { meterCode: "ai.requests_monthly", periodKey: monthKey, reservedDelta: 1 });
+    }
+    if (!monthlyTok.skipped) {
+      await releasePartitionedMeter(repo.db, repo.companyId, { meterCode: "ai.tokens_monthly", periodKey: monthKey, reservedDelta: tokens });
+    }
     throw new GatewayError(429, "AI_QUOTA_EXCEEDED", "Daily AI token quota exceeded for tenant.", {
       "retry-after": "3600",
     });
@@ -121,6 +167,7 @@ export async function settleAiQuota(repo, reservationId, { inputTokens = 0, outp
   }
 
   const ledgerId = await repo.allocateId("ai_usage_ledger");
+  const monthKey = String(existing.usage_day || utcDay()).slice(0, 7);
   await repo.db.batch([
     repo.db
       .prepare(
@@ -137,6 +184,20 @@ export async function settleAiQuota(repo, reservationId, { inputTokens = 0, outp
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Succeeded', ?)`,
       )
       .bind(repo.companyId, ledgerId, Number(reservationId), existing.user_id, existing.agent_key, provider, model, Math.max(0, Math.trunc(Number(inputTokens))), Math.max(0, Math.trunc(Number(outputTokens))), actual, Math.max(0, Math.trunc(Number(estimatedCostMicrousd))), ts),
+    repo.db
+      .prepare(
+        `UPDATE tenant_usage_counters
+         SET reserved_value = MAX(0, reserved_value - 1), used_value = used_value + 1, updated_at = ?
+         WHERE company_id = ? AND meter_code = 'ai.requests_monthly' AND period_key = ?`,
+      )
+      .bind(ts, repo.companyId, monthKey),
+    repo.db
+      .prepare(
+        `UPDATE tenant_usage_counters
+         SET reserved_value = MAX(0, reserved_value - ?), used_value = used_value + ?, updated_at = ?
+         WHERE company_id = ? AND meter_code = 'ai.tokens_monthly' AND period_key = ?`,
+      )
+      .bind(Number(existing.reserved_tokens), actual, ts, repo.companyId, monthKey),
   ]);
   return { reservationId: Number(reservationId), status: "Settled", settledTokens: actual, ledgerId, idempotentReplay: false };
 }
@@ -161,14 +222,30 @@ export async function releaseAiQuota(repo, reservationId) {
   if (!cas?.meta?.changes) {
     return { reservationId: Number(existing.id), status: "Released", refundedTokens: 0, idempotentReplay: true };
   }
-  await repo.db
-    .prepare(
-      `UPDATE daily_ai_token_usage
-       SET reserved_tokens = MAX(0, reserved_tokens - ?), updated_at = ?
-       WHERE company_id = ? AND usage_day = ?`,
-    )
-    .bind(Number(existing.reserved_tokens), ts, repo.companyId, existing.usage_day)
-    .run();
+  const monthKey = String(existing.usage_day || utcDay()).slice(0, 7);
+  await repo.db.batch([
+    repo.db
+      .prepare(
+        `UPDATE daily_ai_token_usage
+         SET reserved_tokens = MAX(0, reserved_tokens - ?), updated_at = ?
+         WHERE company_id = ? AND usage_day = ?`,
+      )
+      .bind(Number(existing.reserved_tokens), ts, repo.companyId, existing.usage_day),
+    repo.db
+      .prepare(
+        `UPDATE tenant_usage_counters
+         SET reserved_value = MAX(0, reserved_value - 1), updated_at = ?
+         WHERE company_id = ? AND meter_code = 'ai.requests_monthly' AND period_key = ?`,
+      )
+      .bind(ts, repo.companyId, monthKey),
+    repo.db
+      .prepare(
+        `UPDATE tenant_usage_counters
+         SET reserved_value = MAX(0, reserved_value - ?), updated_at = ?
+         WHERE company_id = ? AND meter_code = 'ai.tokens_monthly' AND period_key = ?`,
+      )
+      .bind(Number(existing.reserved_tokens), ts, repo.companyId, monthKey),
+  ]);
   return { reservationId: Number(reservationId), status: "Released", refundedTokens: Number(existing.reserved_tokens), idempotentReplay: false };
 }
 

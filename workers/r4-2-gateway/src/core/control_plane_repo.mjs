@@ -8,6 +8,7 @@ import { GatewayError, jsonResponse, readBoundedJson } from "./errors.mjs";
 import { hashPassword, sha256Hex } from "./password_policy.mjs";
 import { requireAuditReason, requirePlatformWriteRole } from "./platform_auth.mjs";
 import { assertLifecycleTransition, isActionAllowedInLifecycle } from "./tenant_lifecycle.mjs";
+import { assertDowngradeAllowed } from "./entitlement_engine.mjs";
 
 const ROLE_NAME_TO_CODE = { Employee: 0, Supervisor: 1, Manager: 2, HR: 3, CEO: 4, Admin: 5, Owner: 4, Member: 0, Viewer: 0 };
 const CODE_TO_DB_ROLE = { 0: "Member", 1: "Manager", 2: "Manager", 3: "Manager", 4: "Owner", 5: "Admin" };
@@ -982,6 +983,9 @@ export async function handlePlatformRoute({ request, db, path, url, platformCtx,
       const comp = await db.prepare("SELECT id FROM companies WHERE id = ?").bind(cid).first();
       if (!comp) throw new GatewayError(404, "NOT_FOUND", "Tenant not found.");
       const plan = await getPlanByCode(db, body?.planCode || "default");
+      if (body?.overrideDowngradeCheck !== true) {
+        await assertDowngradeAllowed(db, cid, plan.code);
+      }
       const status = ["Trial", "Active", "PastDue", "Suspended", "Canceled"].includes(body?.status) ? body.status : "Active";
       const prevSub = await db.prepare("SELECT plan_id FROM tenant_subscriptions WHERE company_id = ?").bind(cid).first();
       const ts = nowIso();

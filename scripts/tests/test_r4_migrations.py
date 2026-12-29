@@ -31,10 +31,12 @@ CF06_ADDITIONS = {
     "workers/r4-2-gateway/migrations/0013_cf06_billing_quota_files_jobs.sql":
         "96ad53c33bf604c8cd3fe6a401d1274bb6fbe5092ed761279d1b005ef15fdf44",
 }
-# Explicit approved SaaS v1 Track X1 / Phase C additive migration (global identities, memberships, lifecycle, control plane).
+# Explicit approved SaaS v1 additive migrations (0014 Track X1/Phase C, 0015 Phase D billing & meters).
 SAAS_V1_ADDITIONS = {
     "workers/r4-2-gateway/migrations/0014_saas_identity_control_plane.sql":
         "308998cd86f12973b62017d07fa42df649d6286ac275be3785902c5f203f9c5f",
+    "workers/r4-2-gateway/migrations/0015_billing_webhooks_and_entitlement_meters.sql":
+        "c6627f666c41debb5a9664b0de8a9649d93bd83cf8fe0bc45fb5bb3fc38655ae",
 }
 HASHES = BASELINE | FROZEN_ADDITIONS | CF03_ADDITIONS | CF04_ADDITIONS | CF05_ADDITIONS | CF06_ADDITIONS | SAAS_V1_ADDITIONS
 FILES = sorted((ROOT / p for p in HASHES if p.endswith(".sql")), key=lambda p: p.name)
@@ -44,13 +46,13 @@ def test_frozen_assets():
     # A. Frozen historical assets (13 baseline + R4 0007-0009)
     assert len(BASELINE) == 13
     assert len(FROZEN_ADDITIONS) == 3
-    # B. Approved additive migrations (CF-03 0010, CF-04 0011, CF-05 0012, CF-06 0013, SaaS v1 0014)
+    # B. Approved additive migrations (CF-03 0010, CF-04 0011, CF-05 0012, CF-06 0013, SaaS v1 0014-0015)
     assert len(CF03_ADDITIONS) == 1
     assert len(CF04_ADDITIONS) == 1
     assert len(CF05_ADDITIONS) == 1
     assert len(CF06_ADDITIONS) == 1
-    assert len(SAAS_V1_ADDITIONS) == 1
-    assert [p.name[:4] for p in FILES] == [f"{i:04}" for i in range(1, 15)]
+    assert len(SAAS_V1_ADDITIONS) == 2
+    assert [p.name[:4] for p in FILES] == [f"{i:04}" for i in range(1, 16)]
     assert set(FILES) == set((ROOT / "workers").glob("*/migrations/*.sql"))
     for path, expected in HASHES.items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, path
@@ -113,7 +115,7 @@ def test_upgrade_and_repeat(db, start):
     assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND sql IS NOT NULL").fetchone() == (33,)
 
 
-@pytest.mark.parametrize("stop", [5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+@pytest.mark.parametrize("stop", [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
 def test_interrupted_upgrade_and_conflict(db, stop):
     upgrade(db, stop - 1)
     db.execute("INSERT INTO companies(id,name,slug,created_at,updated_at) VALUES(1,'One','one','a','a')")
@@ -201,6 +203,26 @@ def test_saas_v1_additive_0014_upgrade(db):
     assert db.execute("SELECT COUNT(*) FROM plan_features").fetchone()[0] == 33
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+
+
+def test_saas_v1_additive_0015_upgrade(db):
+    upgrade(db, 14)
+    db.execute("INSERT INTO companies(id,name,slug,created_at,updated_at) VALUES(1,'One','one','a','a')")
+    upgrade(db, 15)
+    snapshot = list(db.iterdump())
+    upgrade(db, 15)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (15,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {
+        "billing_customers", "billing_checkout_sessions", "billing_webhook_events",
+        "billing_refunds", "billing_invoice_extras", "tenant_subscription_billing_meta",
+        "tenant_usage_counters",
+    }.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO tenant_usage_counters VALUES(1,'ai.requests_monthly','2026-12',-1,0,'a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
 
 
 def test_untracked_partial_upgrade_fails_closed(db):

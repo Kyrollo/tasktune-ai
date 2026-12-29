@@ -29,6 +29,8 @@ GATEWAY_RAW_DB_ALLOWLIST = {
     "cf06_hybrid_rag.mjs",
     "platform_auth.mjs",
     "control_plane_repo.mjs",
+    "entitlement_engine.mjs",
+    "billing_service.mjs",
     "router.mjs",
 }
 SECRET_COLUMN_ALLOWLIST = {

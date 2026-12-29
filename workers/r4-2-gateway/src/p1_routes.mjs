@@ -91,6 +91,16 @@ import {
   switchUserWorkspace,
   updateOnboardingState,
 } from "./core/control_plane_repo.mjs";
+import {
+  assertFeatureEnabled,
+  assertKbCollectionQuota,
+  assertKbDocumentQuota,
+  assertProjectQuota,
+  assertSeatQuota,
+  consumePartitionedMeter,
+  currentUtcMonthKey,
+} from "./core/entitlement_engine.mjs";
+import { handleBillingRoute } from "./core/billing_service.mjs";
 import { WebCryptoJwtService } from "./core/auth_boundary.mjs";
 import { GatewayError, jsonResponse, readBoundedJson } from "./core/errors.mjs";
 import { parsePagination } from "./core/p0_dto_mappers.mjs";
@@ -288,6 +298,7 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
     requireTaskEditor(tenant);
     const body = await readBoundedJson(request);
     assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
+    await assertProjectQuota(env.DB, tenant);
     const projectName = body?.projectName ?? body?.name;
     if (typeof projectName !== "string" || !projectName.trim() || projectName.trim().length > 255) {
       throw new GatewayError(400, "VALIDATION_ERROR", "Project name is required and must not exceed 255 characters.");
@@ -540,6 +551,9 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
     requireCompanyAdmin(tenant);
     const body = await readBoundedJson(request);
     assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
+    if (typeof body?.apiKey === "string" && body.apiKey.trim().length > 0) {
+      await assertFeatureEnabled(env.DB, tenant, "ai.byok");
+    }
     return jsonResponse(await upsertAiConfigWithByok(repo, env, body, correlationId), 200, correlationId);
   }
   if (path === "/api/ai/logs" && request.method === "GET") {
@@ -608,6 +622,7 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
     }
     const body = await readBoundedJson(request);
     assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
+    await assertSeatQuota(env.DB, tenant);
     const created = await createUser(repo, body, correlationId);
     return jsonResponse(created, 201, correlationId, { location: `/api/users/${created.userId}` });
   }
@@ -623,6 +638,7 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
     requireCompanyAdmin(tenant, true);
     const body = await readBoundedJson(request);
     assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
+    await assertSeatQuota(env.DB, tenant);
     return jsonResponse(await createInvitation(repo, body, correlationId), 202, correlationId);
   }
   const invDel = path.match(/^\/api\/users\/invitations\/(\d+)$/);
@@ -671,6 +687,7 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
       return jsonResponse(await getUserPermissionOverrides(repo, uid), 200, correlationId);
     }
     if (request.method === "PUT") {
+      await assertFeatureEnabled(env.DB, tenant, "rbac.overrides");
       const body = await readBoundedJson(request);
       assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
       return jsonResponse(await upsertUserPermissionOverrides(repo, uid, body, correlationId), 200, correlationId);
@@ -810,6 +827,7 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
     requireCompanyAdmin(tenant, true);
     const body = await readBoundedJson(request);
     assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
+    await assertKbCollectionQuota(env.DB, tenant);
     const created = await createKbCollection(repo, body, correlationId);
     return jsonResponse(created, 201, correlationId, { location: `/api/knowledge/collections/${created.collectionId}` });
   }
@@ -833,6 +851,7 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
     if (request.method === "POST") {
       requireCompanyAdmin(tenant, true);
       const body = await readBoundedJson(request);
+      await assertKbDocumentQuota(env.DB, tenant);
       const created = await uploadKbDocument(repo, Number(kbDocs[1]), body, correlationId);
       return jsonResponse(created, 201, correlationId);
     }
@@ -859,6 +878,7 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
   }
   if (path === "/api/role-permissions" && request.method === "PUT") {
     requireCompanyAdmin(tenant);
+    await assertFeatureEnabled(env.DB, tenant, "rbac.overrides");
     const body = await readBoundedJson(request);
     return jsonResponse(await upsertRolePermissions(repo, body, correlationId), 200, correlationId);
   }
@@ -985,7 +1005,17 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
   }
   if (path === "/api/tenant-export/download" && request.method === "POST") {
     requireCompanyAdmin(tenant);
+    await consumePartitionedMeter(env.DB, tenant, {
+      meterCode: "exports.monthly",
+      periodKey: currentUtcMonthKey(),
+      delta: 1,
+      limitFeatureCode: "exports.monthly",
+    });
     return jsonResponse(await downloadTenantExport(env.DB, tenant, correlationId), 200, correlationId);
+  }
+  if (path.startsWith("/api/billing/")) {
+    const billingResp = await handleBillingRoute({ request, env, path, tenant, correlationId });
+    if (billingResp) return billingResp;
   }
   if (path === "/api/auth/workspaces" && request.method === "GET") {
     return jsonResponse(await listUserWorkspaces(env.DB, tenant), 200, correlationId);

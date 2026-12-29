@@ -25,6 +25,7 @@ import {
   getAvailableOnboardingPlans,
   handlePlatformRoute,
 } from "./core/control_plane_repo.mjs";
+import { handleBillingWebhook } from "./core/billing_service.mjs";
 import { classifyDataPlaneAction, isActionAllowedInLifecycle } from "./core/tenant_lifecycle.mjs";
 import { evaluateQuotaDecision } from "../../api/src/middleware/quota_guard.mjs";
 import { D1TenantScopedRepository } from "./core/d1_sql_repo.mjs";
@@ -128,6 +129,12 @@ export function createR42Gateway(deps = {}) {
           return jsonResponse(await acceptUserInvitation(env.DB, jwtInv, body, sessionManager), 200, correlationId);
         }
 
+        // ── Phase D Public Billing Webhook (HMAC-verified, pre-Bearer) ──
+        if (path === "/api/billing/webhooks" && request.method === "POST") {
+          if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
+          return await handleBillingWebhook({ request, db: env.DB, env, correlationId });
+        }
+
         // ── CF-05 Persistent Auth (when enabled via env.ENABLE_PERSISTENT_AUTH === "true")
         if (
           env?.ENABLE_PERSISTENT_AUTH === "true" &&
@@ -212,6 +219,7 @@ export function createR42Gateway(deps = {}) {
           "/api/security/",
           "/api/tenant/",
           "/api/tenant-export",
+          "/api/billing",
           "/api/onboarding/state",
           "/api/auth/workspaces",
           "/api/auth/switch-workspace",
