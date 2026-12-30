@@ -1,23 +1,39 @@
-# TaskTune AI — Master Dependency-Aware Backlog (WBS)
+# TaskTune AI — Master Dependency-Aware Backlog (WBS — Revision 4)
 
-| Phase / Track | Status | Scope Summary | Dependencies | Approval Gate |
-|---|---|---|---|---|
-| **Phase 0** | `DONE` | Consolidate workspace, standalone Git, `TaskTune-LATEST` backup, restore test, prune 32 paths | — | Pass 2 approved & executed |
-| **Phase A** | `DONE` | `feat/saas-v1`, RC tag, trackers, `docs/INDEX.md`, CF-G1 reconciliation, baseline inventory (`481ef69`) | Phase 0 | Local |
-| **Phase B** | `DONE` | Close all 23 `PARTIAL_PARITY` items (`7c2dcc5`, `verify_api_parity_inventory.py` PASS: `136/0`) | Phase A | Local |
-| **Track X1** | `DONE` | Identity ADR (`ADR-003`), global identities + `tenant_memberships` + workspace switching, `TenantContext` + `PlatformContext`, 100-req A/B interleaving test | Phase A | Local (D2 approved) |
-| **Track X2** | `DONE_DRAFT` | 8 legal/privacy/commercial drafts in `docs/commercial/` (`DRAFT — REQUIRES QUALIFIED LEGAL REVIEW`) | Phase A | Legal review before launch |
-| **Track X3** | `DONE_LOCAL` | Consolidated GH Actions pipeline (`ci-release-pipeline.yml`, SHA-pinned, manual gated deploys) + `wrangler.saas.template.toml` | Phase A, B | Local config only (no push) |
-| **Phase C** | `DONE` | Control plane (19 actions): migration `0014`, 9-state lifecycle matrix, idempotent provisioning (`d4d839e`, `155/0` parity) | X1, B | Local |
-| **Phase D** | `DONE_LOCAL` | Entitlement engine, partitioned meters (`0015`), 200-parallel race test, Stripe test-mode adapter & 9 billing routes (`8b97614`) | Phase C | Live Stripe gated for Phase H |
-| **Phase E** | `DONE_LOCAL` | Attachments/R2/MIME/EICAR/signed callback, 3 AI routes + delimiters + circuit breaker, signed queues/DLQ, email bounce/timeout, RAG D1 ACL + EN/AR fixture (`d190ed4`) | Phase D | Real vendor creds/spend gated |
-| **Phase F** | `DONE_LOCAL` | `UI-AUDIT.csv` (36 routes), honest v1 nav, workspace switcher, `AcceptInvitation`, `EntitlementBanner`, DTO alignment, 5 real E2E/MFA fixes, Vitest `26/26`, Playwright `30/30` (`10/10` RC + `20/20` J1–J20) | Phase B, C, D, E | Local (minor 390px header wrap + O10 Arabic copy review open) |
-| **Phase G** | `DONE_LOCAL` | `ADR-004`, `observability.mjs` (headers/`traceparent`/redaction), 17-family isolation + fuzz suite, SQLite backup/restore drill + §8.8 fault injection, `STRIDE-THREAT-MODEL-V1.md`, `k6-saas-load.js`, supply-chain/SBOM/npm-audit/secret scans (`wave5-suite.json`: `82/82` Workers, `45/45` lint, `30/30` E2E) | Phase F | Local first; real CPU/load/DAST in H |
-| **Phase H** | `GATED — PACKET READY` | Cloudflare staging deploy & acceptance on `776f0b633de4beac53f0148f457c14ec` ([STAGING-AUTHORIZATION-PACKET.md](STAGING-AUTHORIZATION-PACKET.md)) | Phase G | **🛑 Owner approval + `O1`/`O2`/`O4`** |
-| **Phase I** | `GATED` | Real SQL Server → D1 production data migration rehearsal & cutover (if required) | Phase H | **🛑 Owner approval + DB access** |
-| **Phase J** | `GATED` | Production launch (same SHA artifact, canary, smoke, rollback) | Phase I / H | **🛑 Explicit go-live approval** |
-| **Phase K** | `PLANNED` | Operations: scheduled scans, weekly isolation tests, billing reconciliation, backup drills, capacity/cost reviews | Phase J | Post-launch |
+- **Last Updated:** `2026-12-30` (Revision 4 finalized — `$0` budget, provider-agnostic AI, **BYOK initial mode `CONFIRMED`**, **EU-27 first** → Egypt second, Turnstile `CONFIRMED`, dev/test-only DB `CONFIRMED`)
+- **Canonical Plan:** [REVISED-MASTER-EXECUTION-PLAN.md](REVISED-MASTER-EXECUTION-PLAN.md)
 
-## Explicitly Deferred Product Scope (Retained Visible)
+## 1. Completed Local Baseline (Preserved — Do Not Rewrite Without Documented Defect)
+| Phase / Track | Status | Scope Summary & Verified Local Evidence (`wave5-suite.json`) |
+|---|---|---|
+| **Phase 0–A** | `DONE_LOCAL` | Consolidated standalone Git repo, `TaskTune-LATEST` backup (`362/362`), trackers (`c3fe673`, `481ef69`) |
+| **Phase B** | `DONE_LOCAL` | Closed all 23 `PARTIAL_PARITY` actions + strict parity verifier (`7c2dcc5`, `155/0` parity) |
+| **Track X1 + Phase C** | `DONE_LOCAL` | Global identity (`D2`), 9-state lifecycle, 19-action control plane, migration `0014` (`d4d839e`) |
+| **Phase D** | `DONE_LOCAL` | Entitlement engine, partitioned meters (`0015`), 200-parallel quota race, optional Stripe test plugin (`8b97614`) |
+| **Phase E** | `DONE_LOCAL` | Attachments/R2/MIME/EICAR, AI routes + breaker, queues/DLQ, email suppression, RAG D1 ACL (`d190ed4`) |
+| **Tracks X2 + X3** | `DONE_LOCAL` | 8 legal/commercial drafts + SHA-pinned CI/CD + Wrangler template (`b3e81d3`; reconciled in Rev 4) |
+| **Phase F** | `DONE_LOCAL` | `UI-AUDIT.csv`, SaaS UX/RTL, 5 real E2E/MFA fixes, Vitest `26/26`, Playwright `30/30` (`1db505f`) |
+| **Phase G** | `DONE_LOCAL` | `ADR-004`, `observability.mjs`, 17-family isolation (`82/82` Workers, `45/45` D1 lint), SQLite RPO/RTO drill, STRIDE, k6, SBOM/SCA (`01d9dce`) |
+
+## 2. Revised Forward Phases (Revision 4 — Ready for Owner Plan Approval)
+| Phase | Status | Cost Class | Scope Summary | Dependencies | Gate / Owner Input |
+|---|---|---|---|---|---|
+| **R1** | `APPROVED (EXECUTING)` | Local / Offline `$0` | Provider-agnostic AI registry, 9 independent capabilities & probes, **BYOK** Workspace + personal AES-GCM vault (Workspace admins CANNOT access personal keys; explicit credential-source precedence & billing ownership; zero silent payer switch or cross-source fallback; audit/usage attribution without secret exposure; rotate/revoke/backup), OpenAI-compatible & native adapters, hardened SSRF/DoH/no-redirect egress, platform keys OFF (`0016`–`0017`, `ADR-006`) | Owner approved Rev 4 + Corrections A & B | Local (zero owner technical blockers) |
+| **R2** | `PLANNED` | Local / Offline `$0` | Per-collection embedding metadata (`provider`, `model`, `dims`, `version`, `chunking`, `index_version`, `region`, `reindexing_status` — `0018`), EU D1 FTS5 lexical default (honestly non-semantic; FTS5 rebuild helper), `VectorStoreAdapter` (semantic OFF at `$0`), ACL before prompts, EN/AR lexical baseline | R1 | Local (`O10` Arabic review before beta) |
+| **R3** | `PLANNED` | Local / Offline `$0` | Turnstile Managed widget + mandatory server Siteverify (`300s`/single-use + 5m replay cache, `action`+`hostname`, `3s` timeout, fail-closed signup/reset/invite/public forms, risk-based login), EU SQLite `AbuseLimiterDO`, SPA CSP `_headers`, `LocalTurnstileVerifier` (`ADR-008`) | Baseline G | Local |
+| **R4** | `PLANNED` | Local / Offline `$0` | Tenant region metadata (`data_region='eu'`, `0019`), portable `TenantRepository` seam, D1 write-amplification profiler & throttling, per-tenant Free daily caps, bounded 1-cron `async_jobs` outbox (non-queue limits documented), `PLATFORM_READ_ONLY`, GDPR user DSAR export & pseudonymized erasure (`ADR-005`/`007`) | Baseline G | Local |
+| **R5** | `PLANNED` | Local / Offline `$0` | Vendor-neutral `BillingProvider` (`BILLING_PROVIDER=disabled`, Stripe optional plugin only), `EmailProvider` (`disabled`/`local_fake`), `ENABLE_ATTACHMENTS=false` + `MalwareScannerAdapter` (`local_eicar`/`disabled`) + `ObjectStorageAdapter`, `AnalyticsAdapter` (`noop`), `ObservabilitySink` (`ADR-009`) | R4 | Local |
+| **R6** | `APPROVED (QUEUED)` | Local / Offline `$0` | Frontend alignment (`AIControlPanel` registry + Workspace/personal BYOK + explicit credential-source display & cost-owner disclosure + admin policy controls, `KnowledgeBase` lexical/embedding state, `TurnstileWidget`, disabled billing/attachments banners), Phase F polish (`390px` header, FAB spacing, Arabic copy), updated Playwright `30/30+` | R1, R2, R3, R5 | Local (`O10` for Arabic sign-off) |
+| **R7** | `APPROVED (QUEUED)` | Local / Offline `$0` | 18-family isolation suite (+F18 BYOK personal/Workspace privacy & precedence, SSRF/DoH/redirect/DNS-rebinding fuzz, Turnstile replay, EU region policy), extended redaction canary, local auth benchmark instrumentation validation (`Local` label only — Correction B), supply-chain/SBOM/secret re-audit (`RSK-11`), SQLite RPO/RTO + FTS5 drop/rebuild drill (`0001`–`0019`) | R1–R6 | Local |
+| **R8** | `APPROVED (QUEUED)` | Local / Offline `$0` | Validate Free-tier `wrangler.saas.template.toml` & `ci-release-pipeline.yml`, local offline bundle size & build checks (no Cloudflare login/remote calls), finalize scoped token & rollback runbook in `STAGING-AUTHORIZATION-PACKET.md` | R7 | Local (no push/deploy/source commit) |
+| **R9** | `SEPARATE APPROVAL GATE` | Cloudflare Free `$0` | Provision `$0` EU staging on `776f0b633de4beac53f0148f457c14ec` (`workers.dev`, fresh `--jurisdiction=eu` D1 synthetic data, EU SQLite DO, Turnstile Free, 1 cron, sampled logs; **NO Paid/R2/Queues/Vectorize/live creds/prod data**) | R8 + **Gate 1** | **🛑 Gate 1 Owner Approval + Ephemeral Token** |
+| **R10** | `SEPARATE APPROVAL GATE` | Cloudflare Free `$0` | **Blocking Auth Benchmark (`RSK-13`, Correction B — wall-clock vs. actual platform CPU, cold/warm, hash/verify, p50/p95/p99, concurrency, `1102`, memory)**, Free-safe `<50%` quota k6 profile, 3-tenant isolation, live Turnstile, EU D1 export + `7d` Time Travel restore + FTS5 rebuild drill, rollback drill, honest capacity report | R9 | Gate 1 + `O7` review |
+| **R11** | `OWNER INPUT REQUIRED` | Legal / Domain | **EU-27 Private Beta Readiness:** legal entity & tax registration (`O6`), GDPR/DPA/Cloudflare DPA/AI data legal sign-off (`O5`), `tasktune.ai` zone (`O1`), verified-domain email, Arabic sign-off (`O10`), capped beta cohort | R10 PASS + Legal | **🛑 Gate 2 + `O1`, `O5`, `O6`, `O7`, `O10`** |
+| **R12** | `SEPARATE APPROVAL GATE` | Requires Future Funding | **Funded Feature Expansion:** Workers Paid (if needed), EU R2 + private malware scanner (attachments), EU semantic vector search, paid email, optional Hybrid platform AI keys, commercial billing / payment provider (`O3`) | R11 + Funding | **🛑 Gate 3 Funding & Commercial Approval (`O2` lift, `O3`, `O6`)** |
+| **R13** | `SEPARATE APPROVAL GATE` | Per Approved Tier | **Clean Production DB Creation & Production Go-Live** (`D8` dev/test DB excluded) | R11 or R12 | **🛑 Gate 4 Separate Approvals (`O9`)** |
+| **R14** | `DEFERRED` (Market #2) | Market #2 Funded | **Egypt Expansion:** PDPL legal review, Arabic UX & RAG (`O10`), Egypt payment adapter (`Paymob`/`Kashier`), regional hosting cell assessment (D1 has no Egypt residency), provider transfers, Egypt support/terms | R11 / R13 | **🛑 Gate 5 Egypt Expansion Approval** |
+| **R15** | `DEFERRED` | Funded Ops | Long-term operations & scaling: D1 sharding or EU PostgreSQL via `TenantRepository`, weekly 18-family isolation, monthly DR drills, quarterly supply-chain audits | R13 + Funding | Ongoing ops |
+
+## 3. Explicitly Deferred Product Scope (Retained Visible)
 - **v1.1 — Evaluations (5 actions, D3):** `POST /api/evaluations`, `GET /api/evaluations/{id}`, `GET /api/evaluations/my`, `GET /api/evaluations/task/{taskid}`, `GET /api/evaluations/user/{userid}`.
-- **Post-MVP Excluded HR (59 actions, `NOT_APPLICABLE_WITH_EVIDENCE`):** Attendance (8), HRWorkforce (22), Leave (15), Payroll (7), WorkShifts (7). See `CONSOLIDATED-PLANNING-NOTES.md` §2 for vertical-slice roadmap (`HR-1`–`HR-6`).
+- **Post-MVP Excluded HR (59 actions, `NOT_APPLICABLE_WITH_EVIDENCE`):** Attendance (8), HRWorkforce (22), Leave (15), Payroll (7), WorkShifts (7).

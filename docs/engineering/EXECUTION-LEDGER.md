@@ -82,4 +82,20 @@
 ### WP-WAVE6 — Gated Staging Authorization Packet (`STAGING-AUTHORIZATION-PACKET.md`)
 - **Date (UTC):** `2026-12-29T23:36Z`
 - **Objective:** Deliver owner decision packet for Phase H staging on canonical account `776f0b633de4beac53f0148f457c14ec` (exact resources, budget worksheet, ephemeral-token `wrangler` commands, secret names only, Phase H acceptance/benchmark/rollback runbook, open decisions `O1`–`O10`).
-- **Status:** **STOPPED AT PHASE H APPROVAL GATE** — zero Cloudflare writes, zero live sandbox calls, zero Git push.
+- **Status:** **SUPERSEDED BY REVISION 3 (`2026-12-30`)** — preserved as historical record (`8824270`). Zero remote actions were executed.
+
+### WP-REV3 — Master Plan Reassessment & Documentation Reconciliation (Planning Only)
+- **Date (UTC):** `2026-12-30T05:30Z`
+- **Objective:** Reassess and revise the master execution plan and all conflicting repository documents to incorporate confirmed owner decisions: `$0` budget (`O2`), provider-agnostic AI platform (`O4`), dev/test-only DB clarification (`D8`), Europe-first → Egypt-second market order (`D9`), Cloudflare Turnstile requirement (`D10`), and vendor-neutral billing/email/scanning/storage/vector abstractions.
+- **Created:** `REVISED-MASTER-EXECUTION-PLAN.md`, `REVISION-RECORD-2026-12-30.md`, `FREE-TIER-FEASIBILITY-MATRIX.md` (verified against official Cloudflare Developer Docs on `2026-12-30`), `ADR-005` through `ADR-009`.
+- **Reconciled:** `docs/INDEX.md`, `docs/TASKTUNE_SAAS_MASTER_PRODUCT_ENGINEERING_CHARTER.md` (Revision 3 addendum), `DECISION-REGISTER.md` (D1–D10, O1–O16), `BACKLOG.md` (R1–R15), `RISK-REGISTER.md` (RSK-01..RSK-24), `COST-INVENTORY.md`, `READINESS-CHECKLIST.md`, `STAGING-AUTHORIZATION-PACKET.md` (v2 zero-budget EU staging), `ADR-004`, `workers/r4-2-gateway/wrangler.saas.template.toml`, and 6 commercial/privacy drafts in `docs/commercial/`.
+- **Preserved Intact:** All local source code, migrations `0001`–`0015`, `wrangler.toml`, `TEST-RUN-INDEX.md`, `TENANT-ISOLATION-MATRIX.md`, `TaskTune-LATEST` backup, and historical reports.
+- **Cost / Remote Impact:** Zero source edits, zero schema edits, zero remote calls, zero spend, zero Git push.
+- **Status:** **SUPERSEDED BY REVISION 4 (`2026-12-30`)** — preserved as historical planning record.
+
+### WP-REV4 — Revision 4 Decision Finalization, Technical Corrections A & B, & Docs-Only Commit
+- **Date (UTC):** `2026-12-30T06:00Z`
+- **Objective:** Incorporate owner confirmation of **BYOK as initial AI key model (`O4a` `CONFIRMED`)**, lock **EU-27 first** (`D9`), close technical defaults (`T-EGR`, `T-RAG`, `T-AUTH`, `T-ATT`, `T-JOB`, `D4`, `D6`), keep ONLY genuinely owner-dependent decisions open (`O1`, `O3`, `O5`, `O6`, `O7`, `O9`, `O10`), apply **Owner Correction A** (explicit API credential-source selection & billing ownership; Workspace admins can never access personal keys; zero silent payer switch/fallback; usage & audit attribution without key exposure) and **Owner Correction B** (separate `performance.now()` wall-clock vs. actual Cloudflare platform CPU time in auth benchmark; prior `39 ms` probe NOT proof of Free `10 ms` CPU breach; local runs labeled `Local` only; zero Free-tier claims before R10), verify official Cloudflare Free docs, and create the authorized documentation-only local commit (`wrangler.saas.template.toml` excluded and kept uncommitted for R8).
+- **Preserved Intact:** All application source code, SQL migrations `0001`–`0015`, active `wrangler.toml`, `TEST-RUN-INDEX.md`, `TENANT-ISOLATION-MATRIX.md`, `TaskTune-LATEST` backup, and historical reports.
+- **Cost / Remote Impact:** Zero source edits, zero schema edits, zero remote calls, zero secrets, zero deployments, zero Git pushes, **`$0.00` spend**.
+- **Status:** **APPROVED BY OWNER (DOCS COMMITTED LOCALLY; AUTHORIZED FOR LOCAL `$0` EXECUTION R1–R8).**

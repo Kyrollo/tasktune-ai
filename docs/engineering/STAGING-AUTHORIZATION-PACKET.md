@@ -1,111 +1,92 @@
-# TaskTune AI SaaS v1 — Gated Staging Authorization Packet (Phase H Gate)
+# TaskTune AI SaaS — Zero-Budget Cloudflare Free EU-27 Staging Authorization Packet (v3 / Revision 4)
 
-- **Status:** **`AWAITING OWNER APPROVAL — ZERO REMOTE ACTIONS EXECUTED`**
+- **Status:** **`SEPARATE APPROVAL GATE — ZERO REMOTE ACTIONS EXECUTED`**
 - **Current Classification:** **`LOCAL IMPLEMENTATION`** (NOT staging-deployed, NOT production-ready)
+- **Prerequisite Before Executing Gate 1:** Complete local zero-cost alignment phases **R1–R8** ([REVISED-MASTER-EXECUTION-PLAN.md](REVISED-MASTER-EXECUTION-PLAN.md)).
 - **Canonical Repo / Branch:** `E:\TaskTune\tasktune-ai-remediation` (`feat/saas-v1`)
-- **Actual Remote Spend to Date:** **`$0.00`**
-- **Gating Policy (D7):** Do NOT provision resources, upload secrets, mutate host Wrangler auth, run live external API calls, touch production SQL Server, change DNS, push Git, or deploy until owner explicitly approves this packet.
+- **Budget Constraint (`O2` — `CONFIRMED`):** **`$0.00` — CLOUDFLARE FREE ONLY.** Actual remote spend to date: **`$0.00`**.
+- **AI Key Ownership (`O4a` — `CONFIRMED`):** **BYOK initial model**; platform-managed keys strictly **DISABLED** (`PLATFORM_AI_KEYS_ENABLED="false"`).
 
-## 1. Account, Profile & Domain Fact Sheet
-Source: [DECISION-REGISTER.md](DECISION-REGISTER.md), [COST-INVENTORY.md](COST-INVENTORY.md), [wrangler.saas.template.toml](../../workers/r4-2-gateway/wrangler.saas.template.toml).
-- **Canonical intended Cloudflare account:** `776f0b633de4beac53f0148f457c14ec` (`k***7@g***.com`) — hosts existing probe Workers (`tasktune-es2-api-probe`, `tasktune-es2-python-agent-probe`, `tasktune-r4-1-bench`, `tasktune-r4-2-gateway`).
+---
+
+## 1. Account, Profile, Domain & Database Fact Sheet
+Source: [DECISION-REGISTER.md](DECISION-REGISTER.md) · [FREE-TIER-FEASIBILITY-MATRIX.md](FREE-TIER-FEASIBILITY-MATRIX.md) · [wrangler.saas.template.toml](../../workers/r4-2-gateway/wrangler.saas.template.toml).
+- **Canonical intended Cloudflare account:** `776f0b633de4beac53f0148f457c14ec` (`k***7@g***.com`).
 - **Non-selected host default profile (DO NOT TOUCH):** `3aad91176119269f60c7bde41c66045d` (`k***9@g***.com`).
-- **Artifacts namespaces:** Read-only discovery returned **0 namespaces** (`tasktune/tasktune-ai` absent) in both accounts — confirm via Cloudflare Dashboard before any import.
-- **Domain gap:** `tasktune.ai` NS points to Cloudflare (`camilo.ns.cloudflare.com`, `magnolia.ns.cloudflare.com`), but the zone is **absent from `...14ec`** and `app.tasktune.ai` / `api.tasktune.ai` return `NXDOMAIN`. Staging uses `workers_dev = true` until `O1` confirms zone ownership.
+- **Domain (`tasktune.ai` — `O1`):** Zone absent from `...14ec` (`camilo.ns.cloudflare.com` / `magnolia.ns.cloudflare.com`). Staging uses **`workers.dev` ONLY** — zero DNS or nameserver changes.
+- **Database Clarification (`D8` — `CONFIRMED`):** Existing repo DB is **development/test ONLY** — NEVER migrated or copied. Staging creates a **brand-new EU-jurisdiction D1** populated strictly with **fresh synthetic data** (3+ synthetic tenants). Real EU customer data is strictly prohibited in staging.
 
-## 2. Exact Staging Resources to Provision (NOT YET CREATED)
-| Binding / Type | Proposed Staging Name | Purpose | Pricing / Cap Notes |
-|---|---|---|---|
-| Worker + Assets | `tasktune-saas-staging` | Gateway API + built `tasktune-frontend/dist` SPA (`run_worker_first = ["/api/*"]`) | Workers Paid plan req. for CPU/Queues |
-| D1 (`DB`) | `tasktune-d1-staging` | Multi-tenant SQLite (`0001`–`0015`) | 10 GB max/DB; measure rows read/written |
-| R2 (`R2_BUCKET`) | `tasktune-files-staging` | Quarantine + clean attachment objects | Storage GB + Class A/B ops |
-| Vectorize (`VECTORIZE`) | `tasktune-kb-staging` | Tenant-filtered KB embeddings (dim per `O4` vendor) | Stored/queried dims |
-| Queue (`JOBS_QUEUE`) | `tasktune-jobs-staging` | Async email/scan/export jobs | Queue ops |
-| DLQ | `tasktune-jobs-dlq-staging` | Dead-letter replay queue | Queue ops |
-| Durable Object (`RATE_LIMITER_DO`) | `TenantRateLimiterDO` | Per-tenant distributed rate limiting | DO duration/requests/SQLite storage |
+## 2. Exact Zero-Budget Free Resources to Provision in Phase R9 (NOT YET CREATED)
+| Binding / Service | Proposed Staging Name | Verified Official Free Limits (`2026-12-30`) | EU Jurisdiction | Billing Risk |
+|---|---|---|---|---|
+| **Worker + Static SPA Assets** | `tasktune-saas-staging` (`workers.dev`) | `100,000 req/day`, **`10 ms` CPU/req**, `50` subrequests, `128 MB`, `64 MiB` bundle; static assets unlimited free | Global edge (disclosed — `ADR-007`) | **`$0`** (Error `1027`/`1102`) |
+| **Fresh EU D1 (`DB`)** | `tasktune-d1-eu-staging` | `5M reads/day`, **`100k writes/day`**, `500 MB/DB`, `5 GB` total, **`7-day` Time Travel** | **`--jurisdiction=eu`** (**irreversible** — verify immediately!) | **`$0`** (queries error) |
+| **EU SQLite DO (`ABUSE_LIMITER_DO`)** | `AbuseLimiterDO` (auth/abuse only) | SQLite-only Free: `100k req/day`, `13k GB-s/day`, `5 GB` SQLite | **`.jurisdiction("eu")`** (`DurableObjectId` logged globally) | **`$0`** (errors) |
+| **Cloudflare Turnstile** | `tasktune-staging-managed` | Unlimited challenges, `20` widgets, `10` hostnames/widget (`*.workers.dev` FQDN supported) | Global edge (`challenges.cloudflare.com`) | **`$0`** |
+| **Bounded Cron Trigger (1 of 5)** | Maintenance & lightweight `async_jobs` | `5` crons/account, `10 ms` CPU (**NOT queue SLA**) | Trigger global → EU D1 | **`$0`** |
+| **Workers Logs (Sampled)** | Redacted JSON (`head_sampling_rate <= 0.1`) | `0.5 GB/day`, `7-day` max retention, `redact_query_string = true` | Global ingestion (zero PII/secrets/prompts) | **`$0`** |
 
-## 3. Staging Budget, Cost-Cap Worksheet & Cleanup Policy (`O2`)
-> Re-verify official Cloudflare pricing at approval time; no commercial prices are invented here (D5).
-- **Approved Monthly Staging Cap (Owner to fill):** `$________ / month`
-- **Approved One-Time Sandbox Test Cap (Owner to fill):** `$________`
-- **Cloudflare Billing Notification Thresholds:** 50% / 80% / 100% alert to owner email.
-- **External Sandbox Vendor Caps (`O4`):** AI `$___`, Embeddings `$___`, Email `$___`, AV Scanner `$___`, Stripe Test Mode `$0.00` (test keys only, zero live charges).
-- **Cleanup / Teardown Policy:** Auto-delete synthetic test tenants/R2 objects after soak; keep staging Worker stopped or torn down within `___` days if acceptance pauses.
+### Explicitly EXCLUDED From Zero-Budget Staging
+- **Workers Paid**, **R2** (card-on-file/overage risk → `ENABLE_ATTACHMENTS="false"`), **Queues + DLQ** (`10k ops/day` too small), **Vectorize** (`5M` dims + no EU pin → `SEMANTIC_VECTOR_SEARCH_ENABLED="false"`), **Workflows**, **Paid Containers / External Paid DB / Paid Monitoring**, **Live Billing (`BILLING_PROVIDER="disabled"`)**, **Live Email (`EMAIL_PROVIDER="disabled"`)**, **Platform-Managed AI Keys (`PLATFORM_AI_KEYS_ENABLED="false"`)**, and any live external vendor credentials unless separately approved and genuinely free.
 
-## 4. Exact Provisioning & Deploy Commands (NOT EXECUTED)
+## 3. Exact Provisioning & Deploy Commands (NOT EXECUTED — Run Only After R1–R8 + Gate 1)
 Use ONLY an **ephemeral scoped API token** (`CLOUDFLARE_API_TOKEN`) + explicit `CLOUDFLARE_ACCOUNT_ID=776f0b633de4beac53f0148f457c14ec` (never run `wrangler login` over host default `...045d`):
 
 ```powershell
-# 1. Scope session ephemerally (do NOT persist token in repo or logs)
+# 1. Scope session ephemerally (NEVER persist token in repo, shell history files, or logs)
 $env:CLOUDFLARE_ACCOUNT_ID = "776f0b633de4beac53f0148f457c14ec"
-# $env:CLOUDFLARE_API_TOKEN = "<scoped-staging-token-entered-in-shell-only>"
+# $env:CLOUDFLARE_API_TOKEN = "<scoped-free-staging-token>"
 
-# 2. Verify target account before ANY write
+# 2. Confirm canonical account before ANY write
 npx wrangler whoami
 
-# 3. Provision staging resources (record returned IDs in staging wrangler config copy)
-npx wrangler d1 create tasktune-d1-staging
-npx wrangler r2 bucket create tasktune-files-staging
-npx wrangler queues create tasktune-jobs-staging
-npx wrangler queues create tasktune-jobs-dlq-staging
-npx wrangler vectorize create tasktune-kb-staging --dimensions=<DIM_FROM_O4> --metric=cosine
+# 3. Create brand-new EU-jurisdiction D1 (verify jurisdiction = eu IMMEDIATELY — irreversible!)
+npx wrangler d1 create tasktune-d1-eu-staging --jurisdiction=eu
+npx wrangler d1 info tasktune-d1-eu-staging
 
-# 4. Apply additive migrations 0001-0015 (in exact order)
-# Copy workers/r4-2-gateway/wrangler.saas.template.toml -> wrangler.staging.toml (fill IDs)
+# 4. Create Turnstile Free widget (Managed mode) in Cloudflare Dashboard
+#    Add staging FQDN hostname (e.g., tasktune-saas-staging.<subdomain>.workers.dev — NO scheme/path)
+#    Record site key (public var) and upload secret via `wrangler secret put TURNSTILE_SECRET_KEY`
+
+# 5. Copy workers/r4-2-gateway/wrangler.saas.template.toml -> wrangler.staging.toml (fill staging D1 ID & Turnstile site key;
+#    verify NO R2, NO Queues, NO Vectorize, ENABLE_ATTACHMENTS="false", BILLING_PROVIDER="disabled", PLATFORM_AI_KEYS_ENABLED="false")
 npx wrangler d1 migrations apply DB --env staging --config workers/r4-2-gateway/wrangler.staging.toml --remote
 
-# 5. Upload required staging secrets (names only below — enter interactively)
+# 6. Upload required staging secrets (names only below — enter interactively)
 # npx wrangler secret put <SECRET_NAME> --env staging --config workers/r4-2-gateway/wrangler.staging.toml
 
-# 6. Build exact candidate SHA frontend & deploy staging
+# 7. Build exact candidate SHA SPA & deploy Free staging Worker
 Set-Location E:\TaskTune\tasktune-ai-remediation\tasktune-frontend; npm.cmd run build
 Set-Location E:\TaskTune\tasktune-ai-remediation\workers\r4-2-gateway
 npx wrangler deploy --env staging --config wrangler.staging.toml
 ```
 
-## 5. Required Staging Secret Names ONLY (Zero Values)
-- `JWT_SECRET` (minimum 32 random bytes)
-- `BYOK_MASTER_KEY` (32-byte base64 AES-256-GCM key)
-- `MFA_ENC_KEY` (32-byte base64 AES-256-GCM key)
-- `STRIPE_WEBHOOK_SECRET` (Stripe **test-mode** webhook signing secret)
-- `SCAN_CALLBACK_SECRET` (HMAC secret for AV scanner callback)
-- `EMAIL_WEBHOOK_SECRET` (HMAC secret for email delivery webhook)
+## 4. Required Staging Secret Names ONLY (Zero Values)
+- `JWT_SECRET` (≥32 random bytes)
+- `BYOK_MASTER_KEY` (32-byte base64 AES-256-GCM master key for BYOK vault)
+- `MFA_ENC_KEY` (32-byte base64 AES-256-GCM key for TOTP secrets)
+- `TURNSTILE_SECRET_KEY` (Cloudflare Turnstile Free widget secret)
 - `HMAC_KEYRING_JSON` (agent tool-call V4 HMAC keyring)
-- `PASSWORD_PEPPER` (optional, recommended per [ADR-004](DECISIONS/ADR-004-password-hashing-workers.md))
-- Sandbox provider API keys (`O4`): AI/Embeddings/Email/AV keys entered via `wrangler secret put` only.
+- Optional: `PASSWORD_PEPPER` ([ADR-004](DECISIONS/ADR-004-password-hashing-workers.md))
+- *(NOT uploaded at `$0`: billing webhook secrets, scan callback secrets, email webhook secrets, or paid provider keys.)*
 
-## 6. Phase H Staging Acceptance, Benchmark & Rollback Runbook
-1. **Smoke & Security Headers:** verify `/api/health`, `/api/health/live`, `CSP`, `HSTS`, `X-Frame-Options: DENY`, `nosniff`, `traceparent`, redacted structured logs.
-2. **Workers Password Hashing CPU Benchmark (`ADR-004` / `RSK-02`):** measure `p50`/`p95`/`p99` CPU ms for `PBKDF2-100k` under cold start + 100 RPS burst; confirm plan limit headroom before enabling `productionLoginEnabled`.
-3. **Live Sandbox Integration Matrix:**
-   - **Stripe test mode (D4):** real test checkout → signed webhook → `past_due` read-only banner → `invoice.paid` recovery → refund + reconciliation.
-   - **R2 + Malware Scanner:** real upload quarantine, EICAR detection & object purge, signed Clean callback, `nosniff` download.
-   - **Email Outbox:** real sandbox send, bounce webhook suppression (`422`), DKIM/SPF/DMARC verification.
-   - **AI + Embeddings + RAG (`O10`):** real EN/AR ground-truth recall eval after owner reviews Arabic fixture, live D1 ACL revoke drop, BYOK masking, kill-switch.
-4. **Open-Model Load, Spike, Soak & Noisy-Neighbour (`scripts/perf/k6-saas-load.js`):** run `PROFILE=50`, `100`, `250`, `spike`, `soak`, `noisy`; assert `p(95)<500ms`, `error<1%`, **`tasktune_cross_tenant_leaks==0`**.
-5. **Cloudflare D1 Time Travel / Backup-Restore Drill:** snapshot staging D1, corrupt a test tenant row, restore via D1 Time Travel / SQL export, verify checksum + 3-tenant isolation + measured RPO/RTO.
-6. **Rollback Procedure (Instant):**
+## 5. Phase R10 Verification, Blocking Auth Benchmark, Cleanup & Rollback Runbook
+1. **Jurisdiction & Security Headers:** Confirm `d1 info` reports `eu`; verify `/api/health`, API `CSP default-src 'none'`, SPA Turnstile CSP, `HSTS`, `X-Frame-Options: DENY`, `nosniff`, `traceparent`, and sampled redacted logs.
+2. **Blocking Auth CPU Benchmark (`RSK-13`, `ADR-004`, Correction B):** Prior `39 ms` probe is **NOT** proof of exceeding Workers Free `10 ms` CPU. Under the exact deployed Free runtime, separately record: `performance.now()` wall-clock duration vs. actual Cloudflare Worker platform CPU time (where available), cold-start vs. warm execution, `hashPassword` vs. `verifyPassword` separately, `p50`/`p95`/`p99`, CPU time distribution & HTTP `1102` error behavior, concurrent login attempts & bursts, and memory usage if available. **Do not activate public login from local measurements alone; if live R10 results prove unreliable on Free, keep public registration/login disabled and escalate for alternative auth or funded Workers Paid — NEVER weaken password hashing.**
+3. **Free-Safe Capacity & Quota Profile:** Cap traffic strictly `<25,000` requests and `<30,000` D1 writes (<50% of daily caps); measure p95/p99 latency, `rows_read`/`rows_written` (incl. FTS5 triggers), DO reqs, and assert `0` cross-tenant leaks across 3 synthetic tenants.
+4. **Live Turnstile Verification:** Verify Managed pass, replay rejection (`403`), wrong-action rejection (`403`), and timeout fail-closed (`503`).
+5. **EU D1 Backup, Export, FTS5 Rebuild & Time Travel Drill (`RSK-25`):** Run `wrangler d1 export tasktune-d1-eu-staging --remote --output <file>` (excluding or using CLI compatibility for FTS5 virtual tables) + verify `7-day` Time Travel restore + verify FTS5 index rebuild from `knowledge_chunks` + SHA-256 & 3-tenant isolation checks.
+6. **Cleanup / Teardown:** Purge synthetic data or delete staging Worker/D1 if acceptance pauses (`npx wrangler delete --env staging` / `npx wrangler d1 delete tasktune-d1-eu-staging`).
+7. **Instant Rollback:**
    ```powershell
    npx wrangler deployments list --env staging --config workers/r4-2-gateway/wrangler.staging.toml
    npx wrangler rollback <PREVIOUS_VERSION_ID> --env staging --config workers/r4-2-gateway/wrangler.staging.toml
    ```
-   Schema migrations `0001`–`0015` are strictly additive — rollback of Worker code leaves old columns intact without destructive down-migrations.
 
-## 7. Open Owner Decisions (`O1`–`O10`) & Sign-Off Gates
-| # | Question | Blocks | Owner Status |
-|---|---|---|---|
-| O1 | Account owning `tasktune.ai` zone + staging Workers Paid plan & Artifacts write check | Phase H | `OPEN` |
-| O2 | Monthly/one-time Cloudflare staging spend cap + cleanup policy | Phase H | `OPEN` |
-| O3 | Final commercial plan names, prices, currency, trial, grace, refund, tax/VAT, markets | Public billing | `OPEN` |
-| O4 | Live vendor selections (AI, embeddings, email, AV scanner) + credentials + spend caps | Phase H live sandboxes | `OPEN` |
-| O5 | AI data policy (provider retention, training opt-out, DPA) | Live customer AI | `OPEN` |
-| O6 | Target geography, data residency, legal/privacy review (Egypt PDPL / GDPR) | Phase J launch | `OPEN` |
-| O7 | 12/24-month scale targets, availability SLO, RPO/RTO, support/on-call | Phase H / J | `OPEN` |
-| O8 | Whether real SQL Server production dataset migrates to D1 + authorized access | Phase I | `OPEN` |
-| O9 | Separate explicit production go-live approval | Phase J | `OPEN` |
-| O10 | Owner review of Arabic RAG ground-truth queries & Arabic landing copy | Phase H RAG / UI | `OPEN` |
-
-**Explicit Separate Approval Sign-Offs Required:**
-- [ ] **Phase H (Staging Provisioning, Secrets & Live Sandboxes):** Owner approval + `O1`/`O2`/`O4` filled.
-- [ ] **Phase I (Production SQL Server → D1 Migration, if required):** Separate approval + `O8` + rehearsal evidence.
-- [ ] **Phase J (Production Go-Live):** Separate approval + `O3`/`O5`/`O6`/`O7`/`O9` + signed Staging Acceptance Report.
+## 6. Separate Approval Gates (All Unchecked — Owner Sign-Off Required)
+- [ ] **Approval 0 (NOW — Local `$0` Alignment R1–R8):** Approve Revision 4 plan ([REVISED-MASTER-EXECUTION-PLAN.md](REVISED-MASTER-EXECUTION-PLAN.md)) and begin local offline Phase R1 (optional separate approval to commit Revision 4 docs locally first; no `git push`).
+- [ ] **Gate 1 (After R8 — R9–R10 Free EU Staging):** Approve provisioning the Free resources in §2 on `776f0b633de4beac53f0148f457c14ec` and supply ephemeral scoped token.
+- [ ] **Gate 2 (R11 — EU-27 Private Beta):** Legal review + `O1` domain + `O5` AI DPA + `O6` legal entity/geo + `O7` beta targets + `O10` Arabic review.
+- [ ] **Gate 3 (R12 — Funded Features & Commercial Billing):** Separate funding approval lifting `O2=$0`, plus `O3` commercial terms & payment provider.
+- [ ] **Gate 4 (R13 — Production DB & Go-Live):** Separate approvals for clean-room production EU DB creation & production Go-Live (`O9`).
+- [ ] **Gate 5 (R14 — Egypt Market #2):** Egypt PDPL legal review, Egypt payments, Arabic sign-off (`O10`), and regional hosting decision.

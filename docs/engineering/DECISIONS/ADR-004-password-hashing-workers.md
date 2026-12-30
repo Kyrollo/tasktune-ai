@@ -31,12 +31,29 @@ Pure-JS Argon2id/scrypt or 600k-iteration JS PBKDF2 cannot safely run inside typ
 | Lowering PBKDF2 below `100,000` | Prohibited — weakens brute-force resistance |
 | Dedicated external Auth / hashing sidecar (Argon2id on isolated service or Auth vendor) | Viable production upgrade path if Phase H benchmark or enterprise compliance demands Argon2id; requires owner approval & cost review (`O4`/`O6`) |
 
-## Phase H Staging Benchmark Plan (Gated)
-Before enabling production login in Phase H/J on canonical account `776f0b633de4beac53f0148f457c14ec`:
-1. Measure actual deployed Workers CPU ms (`p50`/`p95`/`p99`) for `hashPassword(pw, 100000)` and `verifyPassword` under cold start and 100 RPS burst.
-2. Confirm whether Cloudflare Workers runtime permits higher PBKDF2 iterations or `scrypt`/`Argon2` WebAssembly within the contracted CPU plan (`Workers Paid` vs `Unbound` CPU limit).
-3. Test optional Worker-secret pepper (`PASSWORD_PEPPER`) rotation contract (`v1`→`v2` progressive rehash).
-4. Record signed benchmark output in `docs/engineering/TEST-RUN-INDEX.md` and update `RSK-02` before removing the `productionLoginEnabled: false` default policy flag.
+## Phase R10 Blocking Auth Benchmark Plan (Revision 4 — Actual CPU Time vs. Wall-Clock Separation)
+An earlier live ES-2 probe on Cloudflare Free (`docs/engineering/artifacts/es-2/20261221T083204Z-12a7bd5/COMPLETION_REPORT.md`) recorded `39 ms` for `PBKDF2-HMAC-SHA256` (`100k`) hash+verify (`outcome=ok`). **Important Technical Correction (Revision 4):** That prior `39 ms` observation MUST **NOT** be treated as proof that Workers Free's `10 ms` CPU limit is exceeded — wall-clock duration and actual platform CPU time must be measured separately under the exact deployed runtime (`RSK-13`).
+
+**Revision 4 Binding Rules (Blocking Benchmark & Instrumentation):**
+1. **Never weaken password hashing:** `PBKDF2-100k` and legacy BCrypt progressive-rehash security requirements are non-negotiable and will never be reduced to fit a CPU cap.
+2. **No premature Free-tier claims before R10:** Do NOT claim Workers Free authentication compatibility or incompatibility prior to R10, and do NOT activate public login based solely on local measurements.
+3. **Required Benchmark Instrumentation (Validated Locally in R7/R8; Executed Live Only in R10):**
+   The auth benchmark harness MUST separately record:
+   - `performance.now()` **wall-clock duration** (`ms`),
+   - **Actual Cloudflare Worker CPU time** from platform execution metrics where available (e.g., Workers Trace/Tail `cpuTime`, Analytics Engine / Workers Logs platform CPU fields),
+   - **Cold-start vs. warm** execution separately,
+   - **Hash creation (`hashPassword`) vs. password verification (`verifyPassword`)** separately,
+   - **`p50`, `p95`, `p99`** latency distributions for both wall-clock and platform CPU time,
+   - **CPU time distribution and Cloudflare HTTP `1102` error behavior**,
+   - **Concurrent login attempts** and **burst behavior**,
+   - **Memory usage** where available from the runtime,
+   - Exact deployed runtime configuration and Free-tier limits (when R9/R10 is authorized).
+4. **Local Evidence Honesty:** Local runs MUST be explicitly labeled **`Local`** (never equated to Cloudflare platform CPU accounting) and are used strictly to validate benchmark instrumentation and JSON report schema before R10.
+5. **R10 Escalation Gate:** If the real R10 staging benchmark under exact deployed Free limits demonstrates that secure password hashing cannot operate reliably without unacceptable `1102` errors:
+   - Keep public registration/login **disabled**.
+   - Evaluate a secure alternative authentication architecture (e.g., WebAuthn/Passkeys, OIDC/SSO, or funded Workers Paid `30s`–`5m` CPU).
+   - Document the exact trade-off and owner approval needed rather than weakening parameters.
+6. Test optional Worker-secret pepper (`PASSWORD_PEPPER`) rotation contract (`v1`→`v2` progressive rehash), and record signed benchmark output in `docs/engineering/TEST-RUN-INDEX.md` before enabling any real-user login.
 
 ## Consequences
 - Zero unverified cryptographic claims; gap against OWASP `PBKDF2-600k` / `Argon2id` stays explicitly visible in `RISK-REGISTER.md` (`RSK-02`).
