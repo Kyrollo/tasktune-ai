@@ -1,102 +1,54 @@
 # TaskTune AI
 
-TaskTune is an AI-assisted people and work operations platform. It brings employee and organization information together with projects, tasks, progress reviews, management reporting, and specialized AI agents.
+TaskTune is a **multi-tenant SaaS productivity and work-management platform** combining projects, tasks, collaboration, organization hierarchy, knowledge management (EU D1 FTS5 lexical search), and provider-agnostic BYOK AI-assisted workflows.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
-[![.NET 10](https://img.shields.io/badge/.NET-10%20LTS-512BD4.svg)](https://dotnet.microsoft.com/)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20Free-F38020.svg)](https://workers.cloudflare.com/)
 
-## Product overview
+> **Authoritative Documentation:** See **[PROJECT_MASTER_REPORT.md](PROJECT_MASTER_REPORT.md)** for the complete product vision, architecture, database schema, API inventory, security model, risk register, R1–R15 status, staging evidence, Git branch strategy, and roadmap.
 
-The intended product direction is a modular People & Work Operating System with tenant-aware identity, employee records, organization structure, task and project workflows, HR operations, reporting, and controlled AI assistance.
+## Repository Identity
 
-The current repository contains:
-- An ASP.NET Core Web API using the modern .NET 10 project set.
-- SQL Server persistence through Entity Framework Core.
-- A React 19 and Vite web frontend (JavaScript/JSX).
-- Five Python agent areas built around FastAPI and LangGraph.
-- Documentation, SQL setup scripts, and demonstration screenshots.
+- **GitHub:** https://github.com/Kyrollo/tasktune-ai
+- **Local Branches:** `main` (stable baseline `304075a`) · `development` (active work `248b4fe`)
+- **Persistent EU Staging:** https://tasktune-saas-staging.es2-feasibility.workers.dev *(synthetic tenants only; `$0.00` Workers Free)*
 
-AI actions that affect people, approvals, or external communications must remain permission-checked and subject to human approval. A UI or agent implementation does not by itself mean that a workflow is production-ready.
+## Current Status
 
-## Demonstration
+| Gate | Status |
+|---|---|
+| Local Implementation (`R1–R8`) | **COMPLETE (`PASS`)** |
+| EU Staging Deployment (`R9`) | **DEPLOYED (`PASS`)** |
+| Staging Acceptance (`R10`) | **PARTIAL PASS** *(CPU dashboard telemetry, human Turnstile solve, FTS5 logical backup open)* |
+| EU Private Beta (`R11`) | **NOT READY** *(legal/GDPR/DPA, domain, interactive Platform Admin MFA, Arabic review open)* |
+| Production (`R13`) | **NOT READY** *(clean-room EU D1, pentest, Go-Live sign-off not started)* |
 
-- [Launch the TaskTune demonstration](https://kyrollo.github.io/projects/tasktune)
-- [Watch the 1080p demonstration video](https://kyrollo.github.io/media/tasktune/demo.mp4)
-- [Browse the screenshot gallery](docs/assets/screenshots/)
+Paid features (`R2` attachments, live billing, live transactional email, semantic vector search, platform-managed AI keys) are **intentionally disabled** under the `$0.00` budget.
 
-Demonstration assets and previously reported performance figures are not contractual service levels or independently verified production measurements.
+## Local Development
 
-## Architecture
-
-~~~mermaid
-flowchart TD
-    WEB["React 19 web client"] --> API["ASP.NET Core 10 API"]
-    API --> DB["SQL Server / EF Core"]
-    API --> AGENTS["Private Python agent services"]
-    AGENTS --> LLM["Approved LLM providers"]
-~~~
-
-The modern backend projects are under tasktune-backend/TaskTuneAPI:
-- TaskTune.API — HTTP API and application startup (.NET 10).
-- TaskTune.Application — application contracts and DTOs.
-- TaskTune.Infrastructure — EF Core data access and service implementations.
-- TaskTune.AttachmentMigration — standalone attachment migration CLI.
-- TaskTune.Tests — unit, authorization, and SQL Server integration tests.
-
-## Repository layout
-
-~~~text
-tasktune-ai/
-├── docs/                         # Product and engineering documentation
-├── tasktune-agents/              # Python FastAPI agent services
-├── tasktune-backend/
-│   ├── Script Database/          # SQL Server setup, migrations, and seed scripts
-│   └── TaskTuneAPI/
-│       ├── TaskTune.API/         # ASP.NET Core API (.NET 10)
-│       ├── TaskTune.Application/ # Application interfaces and DTOs
-│       ├── TaskTune.Infrastructure/
-│       ├── TaskTune.AttachmentMigration/
-│       └── TaskTune.Tests/       # Unit & SQL Server integration tests
-├── tasktune-frontend/            # React / Vite application
-├── AGENTS.md                     # Engineering rules and quality gates
-├── global.json                   # .NET SDK selection
-└── SETUP_GUIDE.md                # Local development instructions
-~~~
-
-## Local development
-
-Follow [SETUP_GUIDE.md](SETUP_GUIDE.md) for SQL Server setup, local secrets, backend startup, Python agents, and frontend startup.
-
-The API intentionally fails during startup when its database connection string or JWT signing key is missing. Configure those values through .NET User Secrets or environment variables; do not put credentials in tracked appsettings files.
-
-## Quality checks
-
-The GitHub Actions workflow validates the repository projects:
-- .NET 10 API build.
-- Authentication regression tests for BCrypt-only password verification and hashed/rotating refresh tokens.
-- Frontend ESLint and production Vite build.
-- Python source syntax compilation.
-
-Run the equivalent checks locally:
-
-~~~bash
-dotnet build tasktune-backend/TaskTuneAPI/TaskTune.API/TaskTune.API.csproj --configuration Release
-dotnet test tasktune-backend/TaskTuneAPI/TaskTune.Tests/TaskTune.Tests.csproj --configuration Release
+```powershell
+# Frontend (React 19 + Vite)
 cd tasktune-frontend
-npm ci
-npm run lint
-npm run build
-cd ..
-python -m compileall -q tasktune-agents
-~~~
+npm.cmd ci
+npm.cmd run dev
 
-## Security and release status
+# Worker Gateway tests (offline SQLite D1 adapter)
+node --test workers/*/tests/*.test.mjs workers/r4-2-gateway/tests/isolation/*.test.mjs
 
-TaskTune is still under active engineering. Do not use customer production data until tenant isolation, authorization coverage, password recovery, deployment security, backups and restore drills, monitoring, and a formal security review have passed.
+# Python tests (scripts + 5 LangGraph agents)
+.\.venv-remediation\Scripts\python.exe -m pytest scripts/tests/ tasktune-agents/tests/ -q
 
-Self-service registration is temporarily disabled until tenant-scoped invitations and email verification are implemented. Use the documented development seed accounts only in a local, non-production environment.
+# Frontend checks
+cd tasktune-frontend
+npm.cmd run lint
+npx.cmd vitest run
+npm.cmd run build
+```
+
+See [AGENTS.md](AGENTS.md) for engineering rules and [PROJECT_MASTER_REPORT.md](PROJECT_MASTER_REPORT.md) for full runbooks and architecture.
 
 ## License
 
-This repository currently includes the MIT License. Commercial distribution, ownership, contributor rights, and third-party dependency obligations require a separate legal review.
+Released under the [MIT License](LICENSE). Commercial distribution and third-party dependency obligations require separate legal review prior to commercial launch.

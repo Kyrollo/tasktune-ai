@@ -1,5 +1,0 @@
-{
-  "workers/r4-2-gateway/migrations/0007_daily_request_usage.sql": "fc8ce5b8c1e4e03187f4c4adb6b152bf8c39a6574271d382b279010d93a1e304",
-  "workers/r4-2-gateway/migrations/0008_task_creators.sql": "d113a51925a4447d74bb69fe910bec20e6c263330906f8e2288dfc50e09b4351",
-  "workers/r4-2-gateway/migrations/0009_user_settings.sql": "92b505b4508d5a7251d9e5de6cdf2f34c693284f6e136ccb798b4175fa552ef9"
-}
