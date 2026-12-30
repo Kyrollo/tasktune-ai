@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import TurnstileWidget from '../../components/TurnstileWidget';
 import { Zap, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
 
 export default function Login() {
@@ -8,6 +9,8 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [mfaRequired, setMfaRequired] = useState(false);
+  const [challengeRequired, setChallengeRequired] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const { login, loading, error, setError } = useAuth();
@@ -35,11 +38,15 @@ export default function Login() {
             ? { recoveryCode: totpCode.trim() }
             : { totpCode: totpCode.trim() })
         : null;
-      const userData = await login(email, password, rememberMe, mfaPayload);
+      const userData = await login(email, password, rememberMe, mfaPayload, turnstileToken || null);
       navigate(userData.isPlatformAdmin ? '/platform' : (ROLE_ROUTES[userData.role] || '/dashboard'));
     } catch (err) {
       if (err?.mfaRequired) {
         setMfaRequired(true);
+      }
+      if (err?.challengeRequired) {
+        setChallengeRequired(true);
+        setTurnstileToken('');
       }
     }
   };
@@ -131,6 +138,13 @@ export default function Login() {
                   className="w-full bg-surface border border-border rounded-lg px-3.5 py-2 text-sm text-text-primary font-mono focus:outline-none focus:border-orange"
                 />
               </div>
+            )}
+
+            {challengeRequired && (
+              <TurnstileWidget
+                action="login_risk"
+                onVerify={(tok) => setTurnstileToken(tok)}
+              />
             )}
 
             <div className="flex items-center justify-between">

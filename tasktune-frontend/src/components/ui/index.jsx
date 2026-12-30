@@ -29,7 +29,7 @@ export function StatCard({ label, value, icon: Icon, trend, trendUp }) {
   );
 }
 
-export function Badge({ children, variant = 'default' }) {
+export function Badge({ children, variant = 'default', className = '', ...props }) {
   const styles = {
     default: 'bg-border text-text-secondary',
     success: 'bg-success/10 text-success',
@@ -39,7 +39,7 @@ export function Badge({ children, variant = 'default' }) {
     orange: 'bg-orange/10 text-orange',
   };
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${styles[variant] || styles.default}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${styles[variant] || styles.default} ${className}`} {...props}>
       {children}
     </span>
   );

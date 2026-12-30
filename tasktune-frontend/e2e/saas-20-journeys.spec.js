@@ -417,4 +417,103 @@ test.describe.serial("TaskTune SaaS v1 — 3-Tenant 20 Authenticated Customer Jo
     expect(errs.consoleErrors).toEqual([]);
     expect(errs.pageErrors).toEqual([]);
   });
+
+  test("J21. Rev4 R1/R6 Provider-Agnostic BYOK AI Registry UI: capability filtering, write-only secret masking, explicit billing disclosure & D1 persistence", async ({ page }) => {
+    const errs = guardErrors(page);
+    // Enroll MFA for privileged admin@beta.test (same pattern as J15 step-up enforcement)
+    const mfaSetup = await api("/api/auth/mfa/setup", { method: "POST", body: {}, token: tok.t2Admin });
+    expect(mfaSetup.status).toBe(200);
+    const mfaCode = await generateTotpCode(mfaSetup.json.secret, Math.floor(Date.now() / 30000) - 1);
+    expect((await api("/api/auth/mfa/enable", { method: "POST", body: { code: mfaCode }, token: tok.t2Admin })).status).toBe(200);
+
+    await loginBrowser(page, "admin@beta.test", "StrongPass#2026!", mfaSetup.json.secret);
+    await page.locator('a[href="/admin/ai"]').first().click();
+    await page.waitForURL("**/admin/ai", { timeout: 10000 });
+
+    const panel = page.getByTestId("provider-registry-panel");
+    await expect(panel).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId("byok-billing-disclosure")).toContainText(/bill the owner of the selected API credential/i);
+    await expect(page.getByTestId("active-credential-source-badge")).toContainText(/Workspace Credential/i);
+
+    // Independent capability filtering: selecting 'rerank' narrows models to Cohere rerank
+    await page.getByTestId("registry-capability-select").selectOption("rerank");
+    await expect(page.getByTestId("registry-provider-select")).toHaveValue("cohere");
+
+    // Switch back to chat, store a write-only BYOK key -> secret cleared from DOM & never returned by API
+    await page.getByTestId("registry-capability-select").selectOption("chat");
+    const secretVal = "sk-e2e-rev4-byok-write-only-987654321";
+    await page.getByTestId("byok-secret-input").fill(secretVal);
+    await page.getByTestId("add-byok-connection-btn").click();
+
+    await expect(page.getByTestId("byok-secret-input")).toHaveValue("", { timeout: 10000 });
+    const bodyText = await page.locator("body").innerText();
+    expect(bodyText).not.toContain(secretVal);
+
+    // Verify encrypted connection persisted in D1 and API never echoes plaintext secret
+    const conns = await dbRows("ai_provider_connections", 2);
+    expect(conns.length).toBeGreaterThanOrEqual(1);
+    expect(JSON.stringify(conns)).not.toContain(secretVal);
+    const listRes = await api("/api/ai/registry/connections", { token: tok.t2Admin });
+    expect(listRes.status).toBe(200);
+    expect(listRes.text).not.toContain(secretVal);
+    await page.screenshot({ path: path.join(SHOT_DIR, "rev4-provider-registry-byok.png"), fullPage: false });
+
+    expect(errs.consoleErrors).toEqual([]);
+    expect(errs.pageErrors).toEqual([]);
+  });
+
+  test("J22. Rev4 R2/R6 Knowledge Base UI shows honest D1 FTS5 Lexical Default disclosure & Semantic Vector Search Disabled badge", async ({ page }) => {
+    const errs = guardErrors(page);
+    await loginBrowser(page, "emp@beta.test");
+    await page.locator('a[href="/knowledge"]').first().click();
+    await page.waitForURL("**/knowledge", { timeout: 10000 });
+
+    await expect(page.getByTestId("kb-lexical-disclosure")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId("kb-lexical-disclosure")).toContainText(/D1 FTS5 Lexical Search/i);
+    await expect(page.getByTestId("kb-lexical-disclosure")).toContainText(/Semantic vector search is disabled/i);
+    await page.screenshot({ path: path.join(SHOT_DIR, "rev4-kb-lexical-disclosure.png"), fullPage: false });
+
+    expect(errs.consoleErrors).toEqual([]);
+    expect(errs.pageErrors).toEqual([]);
+  });
+
+  test("J23. Rev4 R3/R4/R5 Turnstile widget flow, zero-budget runtime capabilities, EU region metadata & GDPR DSAR export", async ({ page }) => {
+    const errs = guardErrors(page);
+    // Verify Turnstile widget on /forgot-password (interactive local test verification + disabled email notice)
+    await page.goto(`${srv.url}/forgot-password`, { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("turnstile-widget-password_reset")).toBeVisible({ timeout: 10000 });
+    await page.getByTestId("turnstile-verify-btn-password_reset").click();
+    await expect(page.getByTestId("turnstile-reset-btn-password_reset")).toBeVisible({ timeout: 5000 });
+
+    // Verify backend zero-budget capabilities + EU region + GDPR DSAR export
+    const caps = await api("/api/runtime/capabilities", { headers: { "x-e2e-zero-budget": "true" } });
+    expect(caps.status).toBe(200);
+    expect(caps.json.billingProvider).toBe("disabled");
+    expect(caps.json.attachmentsEnabled).toBe(false);
+    expect(caps.json.liveEmailEnabled).toBe(false);
+    expect(caps.json.platformAiKeysEnabled).toBe(false);
+    expect(caps.json.semanticVectorSearchEnabled).toBe(false);
+
+    const reg = await api("/api/tenant/region", { token: tok.t2Admin });
+    expect(reg.status).toBe(200);
+    expect(reg.json.dataRegion).toBe("eu");
+
+    const dsar = await api("/api/gdpr/me/export", { token: tok.t2Emp });
+    expect(dsar.status).toBe(200);
+    expect(dsar.json.payloadSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(dsar.text).toContain("emp@beta.test");
+    expect(dsar.text).not.toContain("CANARY_T1_MIN_PROJECT");
+
+    // Turnstile local_test fail-closed check on onboarding when token is missing vs valid
+    const blockedNoTok = await api("/api/onboarding/workspaces", {
+      method: "POST",
+      headers: { "x-e2e-turnstile-mode": "local_test" },
+      body: { companyName: "NoTok Co", firstName: "No", lastName: "Tok", email: "notok@test.example", password: "StrongPassword#2026!" },
+    });
+    expect(blockedNoTok.status).toBe(403);
+    expect(blockedNoTok.json.error).toBe("TURNSTILE_TOKEN_MISSING");
+
+    expect(errs.consoleErrors).toEqual([]);
+    expect(errs.pageErrors).toEqual([]);
+  });
 });

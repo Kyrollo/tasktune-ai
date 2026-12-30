@@ -29,31 +29,31 @@ export default function Landing() {
     <div className="min-h-screen bg-bg text-text-primary">
       {/* Nav */}
       <nav className="fixed top-0 w-full bg-bg/90 backdrop-blur-md border-b border-border z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 bg-orange rounded-lg flex items-center justify-center shrink-0">
-              <Zap size={20} className="text-white" />
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 bg-orange rounded-lg flex items-center justify-center shrink-0">
+              <Zap size={18} className="text-white" />
             </div>
-            <span className="text-lg sm:text-xl font-bold text-text-primary truncate">{t('TaskTune AI', 'TaskTune AI')}</span>
+            <span className="text-sm sm:text-xl font-bold text-text-primary whitespace-nowrap">{t('TaskTune AI', 'TaskTune AI')}</span>
           </div>
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-1 sm:gap-4 shrink-0">
             <button
               type="button"
               data-testid="landing-lang-toggle"
               onClick={toggleLanguage}
               aria-label={isAr ? 'Switch language to English' : 'التبديل إلى اللغة العربية'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors"
+              className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors whitespace-nowrap"
             >
-              <Globe size={14} />
+              <Globe size={13} />
               <span>{isAr ? 'EN' : 'العربية'}</span>
             </button>
-            <Link to="/login" className="px-3 sm:px-4 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors">
+            <Link to="/login" className="px-1.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap">
               {isAr ? 'تسجيل الدخول' : 'Sign In'}
             </Link>
-            <Link to="/accept-invitation" className="hidden sm:inline-block px-3 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors">
+            <Link to="/accept-invitation" className="hidden sm:inline-block px-3 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap">
               {isAr ? 'قبول دعوة' : 'Accept Invite'}
             </Link>
-            <Link to="/onboarding" className="px-4 sm:px-5 py-2 bg-orange hover:bg-orange-hover text-white text-sm font-medium rounded-lg transition-colors inline-block">
+            <Link to="/onboarding" className="px-2.5 sm:px-5 py-1.5 sm:py-2 bg-orange hover:bg-orange-hover text-white text-xs sm:text-sm font-medium rounded-lg transition-colors inline-block whitespace-nowrap">
               {isAr ? 'إنشاء مساحة عمل' : 'Launch Workspace'}
             </Link>
           </div>

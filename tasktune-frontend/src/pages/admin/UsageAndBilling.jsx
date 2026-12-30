@@ -3,6 +3,7 @@ import AppLayout from '../../layouts/AppLayout';
 import { Badge, Button, Card, ProgressBar } from '../../components/ui';
 import api from '../../services/api';
 import { billingService } from '../../services/billingService';
+import { aiRegistryService } from '../../services/aiRegistryService';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatBytes, formatCurrencyCents } from '../../constants/enums';
 import {
@@ -13,6 +14,7 @@ import {
 export default function UsageAndBilling() {
   const { refreshEntitlements } = useAuth();
   const [summary, setSummary] = useState(null);
+  const [runtimeCaps, setRuntimeCaps] = useState(null);
   const [exportHistory, setExportHistory] = useState([]);
   const [keyUsage, setKeyUsage] = useState([]);
   const [customerForm, setCustomerForm] = useState({ billingEmail: '', companyLegalName: '', taxId: '' });
@@ -25,13 +27,15 @@ export default function UsageAndBilling() {
     setLoading(true);
     setError('');
     try {
-      const [summaryRes, exportRes, usageByKeyRes] = await Promise.all([
+      const [summaryRes, exportRes, usageByKeyRes, capsRes] = await Promise.all([
         billingService.getSummary(),
         billingService.getExportHistory().catch(() => ({ data: { items: [] } })),
         api.get('/ai/usage-by-key').catch(() => ({ data: { keys: [] } })),
+        aiRegistryService.getRuntimeCapabilities().catch(() => ({ data: null })),
       ]);
       const sum = summaryRes.data;
       setSummary(sum);
+      setRuntimeCaps(capsRes?.data || null);
       setExportHistory(exportRes.data?.items || []);
       setKeyUsage(usageByKeyRes.data?.keys || usageByKeyRes.data?.items || []);
       if (sum?.customer) {
@@ -152,7 +156,7 @@ export default function UsageAndBilling() {
 
   return (
     <AppLayout title="Billing & Usage">
-      <div className="space-y-6">
+      <div className="space-y-6 pb-24">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm text-text-muted">{summary?.company?.companyName || 'Workspace'}</p>
@@ -177,10 +181,22 @@ export default function UsageAndBilling() {
         {notice && <div className="p-3 bg-success/10 border border-success/30 rounded-lg text-sm text-success">{notice}</div>}
 
         <div data-testid="billing-mode-banner" className="p-3 rounded-xl border border-info/30 bg-info/10 text-xs text-info flex flex-wrap items-center justify-between gap-2">
-          <span>Stripe Test Mode — Live billing disabled</span>
-          {sub?.priceCents === 0 && (
-            <Badge variant="info">Placeholder Profile (D5)</Badge>
-          )}
+          <span>
+            {summary?.providerMode === 'disabled'
+              ? 'Zero-Budget Mode — Live billing and checkout are disabled (entitlement profiles active)'
+              : 'Stripe Test Mode — Live billing disabled'}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {sub?.priceCents === 0 && (
+              <Badge variant="info">Placeholder Profile (D5)</Badge>
+            )}
+            {runtimeCaps && !runtimeCaps.attachmentsEnabled && (
+              <Badge variant="warning" data-testid="disabled-attachments-badge">Attachments Disabled ($0)</Badge>
+            )}
+            {runtimeCaps && !runtimeCaps.liveEmailEnabled && (
+              <Badge variant="warning" data-testid="disabled-email-badge">Live Email Disabled ($0)</Badge>
+            )}
+          </div>
         </div>
 
         {/* Current Plan & Usage Meters */}
@@ -243,7 +259,7 @@ export default function UsageAndBilling() {
                     </span>
                   </div>
                   <p className="text-xs text-text-muted">
-                    Metered via your configured Groq or OpenAI API keys — no platform token cap applies.
+                    Metered via your configured BYOK provider API keys — external AI providers bill the credential owner directly.
                   </p>
                 </div>
 

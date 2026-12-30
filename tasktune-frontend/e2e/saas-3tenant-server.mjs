@@ -35,6 +35,8 @@ const ALLOWED_TABLES = new Set([
   "billing_refunds", "billing_webhook_events", "tenant_exports",
   "tenant_subscriptions", "platform_audit_logs", "audit_logs", "user_invitations",
   "departments", "positions", "employee_reporting_lines",
+  "ai_provider_connections", "ai_tenant_policy", "ai_request_audit_metadata",
+  "knowledge_collection_profiles", "tenant_region_config", "gdpr_user_requests",
 ]);
 
 export async function startSaas3TenantServer(port = 0) {
@@ -264,6 +266,8 @@ export async function startSaas3TenantServer(port = 0) {
           body: ["GET", "HEAD"].includes(req.method) ? undefined : bodyBuf,
         });
         const useSyncScan = req.headers["x-e2e-sync-scan"] === "true";
+        const zeroBudgetMode = req.headers["x-e2e-zero-budget"] === "true";
+        const turnstileMode = req.headers["x-e2e-turnstile-mode"] || "disabled";
         const workerResp = await gateway.fetch(workerReq, {
           DB: scopedDb,
           JWT_SECRET,
@@ -272,9 +276,13 @@ export async function startSaas3TenantServer(port = 0) {
           STRIPE_WEBHOOK_SECRET,
           SCAN_CALLBACK_SECRET,
           EMAIL_WEBHOOK_SECRET,
-          BILLING_PROVIDER: "stripe_test",
+          BILLING_PROVIDER: zeroBudgetMode ? "disabled" : "stripe_test",
+          EMAIL_PROVIDER: zeroBudgetMode ? "disabled" : "local_fake",
+          TURNSTILE_MODE: String(turnstileMode),
+          PLATFORM_AI_KEYS_ENABLED: "false",
+          SEMANTIC_VECTOR_SEARCH_ENABLED: "false",
           ENABLE_PERSISTENT_AUTH: "true",
-          ENABLE_ATTACHMENTS: "true",
+          ENABLE_ATTACHMENTS: zeroBudgetMode ? "false" : "true",
           ENFORCE_DAILY_QUOTA: "false",
           R2_BUCKET: mockR2,
           VECTORIZE: vectorIndex,

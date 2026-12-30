@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Zap, Building2, UserCheck, Sparkles, Check, ArrowRight, ArrowLeft, Loader2, KeyRound } from 'lucide-react';
 import { onboardingService } from '../../services/onboardingService';
+import TurnstileWidget from '../../components/TurnstileWidget';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatBytes, formatCurrencyCents } from '../../constants/enums';
 
@@ -77,6 +78,7 @@ export default function WorkspaceOnboarding() {
   const [error, setError] = useState('');
   const [plans, setPlans] = useState(FALLBACK_PLANS);
   const [billingInterval, setBillingInterval] = useState('monthly');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [form, setForm] = useState({
     companyName: '',
     initialDepartment: 'Engineering & Product',
@@ -170,6 +172,7 @@ export default function WorkspaceOnboarding() {
         confirmPassword: form.confirmPassword,
         planCode: form.planCode,
         billingInterval,
+        ...(turnstileToken ? { turnstileToken } : {}),
       });
 
       if (data?.session?.accessToken) {
@@ -369,11 +372,15 @@ export default function WorkspaceOnboarding() {
                       </p>
                     </div>
                     <div className="text-xs text-text-secondary">
-                      Placeholder profile (D5) active upon launch. Switch profiles below before launching.
+                      Placeholder profile (D5) active upon launch. Live checkout is disabled in zero-budget mode.
                     </div>
                   </div>
                 );
               })()}
+              <TurnstileWidget
+                action="workspace_onboarding"
+                onVerify={(tok) => setTurnstileToken(tok)}
+              />
             </div>
           )}
 
@@ -421,7 +428,7 @@ export default function WorkspaceOnboarding() {
               <h2 className="text-lg font-semibold text-white">Available Plans</h2>
               <p className="text-xs text-text-muted mt-0.5 flex items-center gap-1.5">
                 <KeyRound size={13} className="text-orange" />
-                Bring Your Own Key (BYOK): AI agents connect directly using your own Groq or OpenAI API keys.
+                Bring Your Own Key (BYOK): Connect any supported OpenAI-compatible or native AI provider — your provider bills the credential owner directly.
               </p>
             </div>
             <div className="inline-flex rounded-lg border border-border bg-bg p-1">

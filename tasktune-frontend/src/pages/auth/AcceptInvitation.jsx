@@ -5,6 +5,7 @@ import { authService } from '../../services/authService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Button, Input } from '../../components/ui';
+import TurnstileWidget from '../../components/TurnstileWidget';
 
 export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();
@@ -18,6 +19,7 @@ export default function AcceptInvitation() {
   const [lastName, setLastName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -43,6 +45,7 @@ export default function AcceptInvitation() {
         firstName: firstName.trim() || undefined,
         lastName: lastName.trim() || undefined,
         password,
+        ...(turnstileToken ? { turnstileToken } : {}),
       });
       await establishSession({
         accessToken: data?.accessToken,
@@ -125,6 +128,7 @@ export default function AcceptInvitation() {
             autoComplete="new-password"
             required
           />
+          <TurnstileWidget action="invitation_accept" isAr={isAr} onVerify={(tok) => setTurnstileToken(tok)} />
           <Button type="submit" disabled={submitting} className="w-full inline-flex items-center justify-center gap-2">
             {submitting ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />}
             <span>{isAr ? 'قبول الدعوة والانضمام' : 'Accept & Join Workspace'}</span>

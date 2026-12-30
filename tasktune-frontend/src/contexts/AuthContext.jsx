@@ -427,11 +427,11 @@ export function AuthProvider({ children }) {
     );
   }, [establishSession, user]);
 
-  const login = useCallback(async (email, password, rememberMe = true, mfa = null) => {
+  const login = useCallback(async (email, password, rememberMe = true, mfa = null, turnstileToken = null) => {
     setLoading(true);
     setError(null);
     try {
-      const { data } = await authService.login(email, password, mfa, rememberMe);
+      const { data } = await authService.login(email, password, mfa, rememberMe, turnstileToken);
       if (data?.mfaRequired && !data?.accessToken) {
         const msg = data.message || 'MFA verification code required.';
         setError(msg);
@@ -446,6 +446,7 @@ export function AuthProvider({ children }) {
       setError(msg);
       const wrapped = new Error(msg);
       wrapped.mfaRequired = Boolean(err.response?.data?.mfaRequired);
+      wrapped.challengeRequired = Boolean(err.response?.data?.challengeRequired || err.response?.data?.error === 'TURNSTILE_REQUIRED');
       throw wrapped;
     } finally {
       setLoading(false);

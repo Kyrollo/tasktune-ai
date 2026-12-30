@@ -5,6 +5,7 @@ import { Card, Badge, ProgressBar, Button } from '../../components/ui';
 import { taskService } from '../../services/taskService';
 import { commentService } from '../../services/commentService';
 import { attachmentService } from '../../services/attachmentService';
+import { aiRegistryService } from '../../services/aiRegistryService';
 import { useAuth } from '../../contexts/AuthContext';
 import { TASK_STATUS_LABELS, TASK_PRIORITY_LABELS } from '../../constants/enums';
 import {
@@ -49,6 +50,7 @@ export default function TaskDetails() {
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState('');
   const [attachments, setAttachments] = useState([]);
+  const [attachmentsEnabled, setAttachmentsEnabled] = useState(true);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -63,14 +65,18 @@ export default function TaskDetails() {
     const fetchData = async () => {
       if (!id) return;
       try {
-        const [taskRes, subtaskRes, progressRes, commentsRes, attachmentsRes, depRes] = await Promise.all([
+        const [taskRes, subtaskRes, progressRes, commentsRes, attachmentsRes, depRes, capsRes] = await Promise.all([
           taskService.getTask(id),
           taskService.getSubtasks(id),
           taskService.getProgress(id).catch(() => ({ data: [] })),
           commentService.getComments(id).catch(() => ({ data: [] })),
           attachmentService.getAttachments(id).catch(() => ({ data: [] })),
           taskService.getDependencies(id).catch(() => ({ data: { prerequisites: [], dependents: [] } })),
+          aiRegistryService.getRuntimeCapabilities().catch(() => ({ data: null })),
         ]);
+        if (capsRes?.data && typeof capsRes.data.attachmentsEnabled === 'boolean') {
+          setAttachmentsEnabled(capsRes.data.attachmentsEnabled);
+        }
         const t = taskRes?.data;
         if (t) {
           setTask({
@@ -657,14 +663,20 @@ export default function TaskDetails() {
                 <Paperclip size={16} className="text-orange" />
                 <h3 className="text-base font-semibold text-white">Attachments</h3>
               </div>
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                className="flex items-center gap-1.5 text-xs text-orange hover:text-orange/80 transition-colors disabled:opacity-50"
-              >
-                <Upload size={14} />
-                {uploading ? 'Uploading...' : 'Upload'}
-              </button>
+              {attachmentsEnabled ? (
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="flex items-center gap-1.5 text-xs text-orange hover:text-orange/80 transition-colors disabled:opacity-50"
+                >
+                  <Upload size={14} />
+                  {uploading ? 'Uploading...' : 'Upload'}
+                </button>
+              ) : (
+                <span data-testid="attachments-disabled-badge" className="text-[11px] px-2 py-0.5 rounded-full bg-warning/15 text-warning">
+                  Disabled ($0)
+                </span>
+              )}
               <input
                 ref={fileInputRef}
                 type="file"
@@ -687,6 +699,11 @@ export default function TaskDetails() {
               />
             </div>
             <div className="space-y-2">
+              {!attachmentsEnabled && (
+                <p data-testid="attachments-disabled-notice" className="text-xs text-warning bg-warning/10 border border-warning/30 rounded-lg p-2.5">
+                  File attachments and malware scanning are disabled in the zero-budget release until EU storage and a private scanner are approved.
+                </p>
+              )}
               {attachments.length === 0 ? (
                 <p className="text-sm text-text-muted">No attachments uploaded yet.</p>
               ) : (

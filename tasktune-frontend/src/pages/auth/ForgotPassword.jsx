@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Zap, ArrowLeft, CheckCircle, LockKeyhole } from 'lucide-react';
 import { authService } from '../../services/authService';
+import TurnstileWidget from '../../components/TurnstileWidget';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -10,6 +11,7 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [sent, setSent] = useState(false);
   const [resetComplete, setResetComplete] = useState(false);
   const [error, setError] = useState('');
@@ -20,7 +22,7 @@ export default function ForgotPassword() {
     setError('');
     setLoading(true);
     try {
-      await authService.forgotPassword(email.trim().toLowerCase());
+      await authService.forgotPassword(email.trim().toLowerCase(), turnstileToken || null);
       setSent(true);
     } catch {
       // Keep the response generic so the page does not disclose whether an account exists.
@@ -44,7 +46,7 @@ export default function ForgotPassword() {
 
     setLoading(true);
     try {
-      await authService.resetPassword(resetToken, password, confirmPassword);
+      await authService.resetPassword(resetToken, password, confirmPassword, turnstileToken || null);
       setResetComplete(true);
     } catch (err) {
       setError(err?.response?.data?.message || 'The reset link is invalid, expired, or has already been used.');
@@ -102,6 +104,7 @@ export default function ForgotPassword() {
                   onChange={e => setConfirmPassword(e.target.value)}
                   className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-orange transition-colors" />
               </div>
+              <TurnstileWidget action="password_reset" onVerify={(tok) => setTurnstileToken(tok)} />
               <button type="submit" disabled={loading} className="w-full bg-orange hover:bg-orange-hover text-white font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                 {loading ? 'Updating...' : 'Update Password'}
               </button>
@@ -109,12 +112,16 @@ export default function ForgotPassword() {
           ) : (
             <form onSubmit={handleRequest} className="space-y-4">
               {error && <div className="p-3 bg-danger/10 border border-danger/30 rounded-lg text-sm text-danger">{error}</div>}
+              <div data-testid="disabled-email-notice" className="p-2.5 rounded-lg bg-info/10 border border-info/30 text-xs text-info">
+                Live transactional email is disabled in zero-budget mode; contact a Workspace Admin for assisted recovery until domain-verified email is enabled.
+              </div>
               <div>
                 <label className="block text-sm text-text-secondary mb-1.5">Email Address</label>
                 <input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required
                   className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors"
                   placeholder="you@company.com" />
               </div>
+              <TurnstileWidget action="password_reset" onVerify={(tok) => setTurnstileToken(tok)} />
               <button type="submit" disabled={loading} className="w-full bg-orange hover:bg-orange-hover text-white font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                 {loading ? 'Sending...' : 'Send Reset Link'}
               </button>

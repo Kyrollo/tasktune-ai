@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '../../layouts/AppLayout';
 import { Badge, Button, Card } from '../../components/ui';
 import { knowledgeService } from '../../services/knowledgeService';
+import { aiRegistryService } from '../../services/aiRegistryService';
 import { useTheme } from '../../contexts/ThemeContext';
 import {
   BookOpen,
@@ -31,6 +32,8 @@ export default function KnowledgeBase() {
   const [collections, setCollections] = useState([]);
   const [canCreate, setCanCreate] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [collectionProfile, setCollectionProfile] = useState(null);
+  const [reindexing, setReindexing] = useState(false);
   const [documents, setDocuments] = useState([]);
   const [assignees, setAssignees] = useState({ departments: [], positions: [], roles: [], users: [] });
   const [loading, setLoading] = useState(true);
@@ -60,12 +63,17 @@ export default function KnowledgeBase() {
   const loadDocuments = useCallback(async (collectionId) => {
     if (!collectionId) {
       setDocuments([]);
+      setCollectionProfile(null);
       return;
     }
     setDocsLoading(true);
     try {
-      const { data } = await knowledgeService.getDocuments(collectionId);
-      setDocuments(data?.items || []);
+      const [docsRes, profRes] = await Promise.all([
+        knowledgeService.getDocuments(collectionId),
+        aiRegistryService.getCollectionProfile(collectionId).catch(() => ({ data: null })),
+      ]);
+      setDocuments(docsRes.data?.items || []);
+      setCollectionProfile(profRes?.data || null);
     } catch (err) {
       setErrorMsg(err?.response?.data?.message || 'Unable to load collection documents.');
     } finally {
@@ -248,10 +256,11 @@ export default function KnowledgeBase() {
     try {
       const { data } = await knowledgeService.query({
         query: searchQuery.trim(),
+        collectionId: selectedId || null,
         collectionIds: selectedId ? [selectedId] : null,
         topK: 6,
       });
-      setSearchResults(data?.matches || []);
+      setSearchResults(data?.matches || data?.results || data?.items || []);
     } catch (err) {
       setErrorMsg(err?.response?.data?.message || 'Knowledge retrieval failed.');
     } finally {
@@ -279,6 +288,47 @@ export default function KnowledgeBase() {
                 {t('kb.newCollection', 'New Collection')}
               </span>
             </Button>
+          )}
+        </div>
+
+        <div data-testid="kb-lexical-disclosure" className="p-3.5 rounded-xl border border-info/30 bg-info/10 text-xs text-info flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-semibold">EU D1 FTS5 Lexical Search ($0 Default)</span>
+            <span className="ms-2 text-text-secondary">
+              Semantic vector search is disabled until an EU-compatible vector store is verified. Live D1 ACL permissions are checked before any retrieved chunk enters an AI prompt.
+            </span>
+          </div>
+          {collectionProfile && (
+            <div data-testid="kb-embedding-profile" className="flex flex-wrap items-center gap-2">
+              <Badge variant="info">
+                Index v{collectionProfile.indexVersion || 1} · {String(collectionProfile.regionTag || 'eu').toUpperCase()}
+              </Badge>
+              <Badge variant="warning">
+                Profile: {collectionProfile.embeddingModel ? `${collectionProfile.embeddingProviderId}/${collectionProfile.embeddingModel} (${collectionProfile.embeddingDimensions}d)` : 'Lexical Only (No Vector Store)'}
+              </Badge>
+              {canCreate && selectedId && (
+                <button
+                  type="button"
+                  disabled={reindexing}
+                  onClick={async () => {
+                    setReindexing(true);
+                    setErrorMsg('');
+                    try {
+                      const { data } = await aiRegistryService.reindexCollection(selectedId);
+                      setStatusMsg(`Re-indexed lexical FTS5 index to v${data.indexVersion} (${data.chunksReindexed} chunks).`);
+                      await loadDocuments(selectedId);
+                    } catch (err) {
+                      setErrorMsg(err?.response?.data?.message || 'Unable to re-index collection.');
+                    } finally {
+                      setReindexing(false);
+                    }
+                  }}
+                  className="px-2.5 py-1 rounded-md border border-info/40 bg-bg/60 text-info hover:bg-bg transition-colors"
+                >
+                  {reindexing ? 'Re-indexing...' : 'Rebuild FTS5 Index'}
+                </button>
+              )}
+            </div>
           )}
         </div>
 

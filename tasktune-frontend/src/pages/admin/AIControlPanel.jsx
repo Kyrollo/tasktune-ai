@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '../../layouts/AppLayout';
 import { Badge, Button, Card } from '../../components/ui';
+import ProviderRegistryPanel from '../../components/ai/ProviderRegistryPanel';
 import api from '../../services/api';
 import { billingService } from '../../services/billingService';
 import {
@@ -738,8 +739,10 @@ export default function AIControlPanel() {
 
   return (
     <AppLayout title="AI Control Panel">
-      <div className="grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
+      <div className="space-y-6 pb-20">
+        <ProviderRegistryPanel isAdmin />
+        <div className="grid lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-4">
           {billingSummary?.company?.aiSuspended && (
             <div className="p-4 rounded-xl border border-danger/30 bg-danger/10 flex items-start gap-3 text-sm text-danger">
               <ShieldAlert size={18} className="shrink-0 mt-0.5" />
@@ -756,7 +759,7 @@ export default function AIControlPanel() {
                 <Brain size={20} className="text-orange" />
                 <div>
                   <h3 className="text-lg font-semibold text-text-primary">TaskTune AI Configuration (BYOK)</h3>
-                  <p className="text-xs text-text-muted">Connect keys from any provider (Groq, OpenAI, Anthropic, Gemini, Mistral, OpenRouter, Together, DeepSeek, Azure OpenAI, Ollama, or Custom OpenAI-compatible). Add multiple keys per agent for automatic failover and per-key tracking.</p>
+                  <p className="text-xs text-text-muted">Provider-agnostic BYOK configuration supporting OpenAI-compatible and native providers. External providers bill the owner of the selected credential directly; platform-managed keys remain disabled.</p>
                 </div>
               </div>
               <button
@@ -1271,6 +1274,7 @@ export default function AIControlPanel() {
               </div>
             )}
           </Card>
+        </div>
         </div>
       </div>
     </AppLayout>
