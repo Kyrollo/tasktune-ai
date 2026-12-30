@@ -47,13 +47,14 @@ jobs:
         run: |
           python scripts/verify_r4_wave2.py
           python -m pytest scripts/tests -q
-      - name: Stage 4 - API parity inventory & D1 tenant-isolation verifiers
+      - name: Stage 4 - API parity inventory, D1 tenant isolation, Rev4 free-template & governance verifiers
         run: |
           python scripts/verify_api_parity_inventory.py
           python scripts/verify_d1_tenant_isolation.py
+          python scripts/verify_rev4_free_template.py
           python scripts/verify_es_governance.py
-      - name: Stage 5 - Worker unit, integration, billing, RAG & isolation suites
-        run: node --test "workers/*/tests/*.test.mjs"
+      - name: Stage 5 - Worker unit, integration, BYOK, RAG, Turnstile, billing & 18-family isolation suites
+        run: node --test "workers/*/tests/*.test.mjs" "workers/r4-2-gateway/tests/isolation/*.test.mjs"
 
   frontend-quality-and-e2e:
     name: "Stages 6-7: Frontend Lint, Vitest, Build & Playwright E2E"
@@ -74,15 +75,8 @@ jobs:
       - run: npm run build
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run browser E2E suite against built preview
-        run: |
-          npx vite preview --host 127.0.0.1 --port 4173 &
-          PREVIEW_PID=$!
-          sleep 3
-          npx playwright test e2e/cloudflare-rc-journeys.spec.js --reporter=list
-          STATUS=$?
-          kill $PREVIEW_PID || true
-          exit $STATUS
+      - name: Run browser E2E suites against built dist (33 journeys: 10 RC + 23 SaaS/Rev4)
+        run: npx playwright test e2e/cloudflare-rc-journeys.spec.js e2e/saas-20-journeys.spec.js --reporter=list
       - name: Upload built frontend artifact (immutable SHA)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -134,7 +128,7 @@ jobs:
           {
             echo "commit_sha=${{ github.sha }}"
             echo "ref=${{ github.ref }}"
-            sha256sum docs/engineering/sbom-*.cdx.json license-report.txt || true
+            sha256sum scripts/data/sbom-*.cdx.json license-report.txt || true
           } > release-manifest.txt
       - name: Upload SBOMs & release manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -143,7 +137,7 @@ jobs:
           path: |
             release-manifest.txt
             license-report.txt
-            docs/engineering/sbom-*.cdx.json
+            scripts/data/sbom-*.cdx.json
           retention-days: 30
 
   deploy-staging:
@@ -154,17 +148,18 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Gate check — verify explicit Cloudflare account/token secrets present
+      - name: Gate check — verify explicit Cloudflare account/token secrets & zero-budget EU template
         env:
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
+          python scripts/verify_rev4_free_template.py
           if [ -z "$CF_ACCOUNT" ] || [ -z "$CF_TOKEN" ]; then
             echo "BLOCKED: CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN not configured for staging environment."
             exit 1
           fi
-          echo "Staging deploy requires approved wrangler.saas.toml populated from wrangler.saas.template.toml."
-          echo "Rollback runbook: revert Worker version via wrangler rollback --env staging and restore D1 Time Travel bookmark."
+          echo "Staging deploy (Phase R9 Gate 1) requires approved wrangler.staging.toml from wrangler.saas.template.toml (Cloudflare Free EU-27 only, $0 budget)."
+          echo "Rollback runbook: revert Worker version via wrangler rollback --env staging and restore EU D1 Time Travel (7d) + rebuild FTS5."
           exit 1
 
   deploy-production:

@@ -18,15 +18,18 @@ def test_real_repo_passes_es0_governance() -> None:
     result = gov.run_verification(REPO_ROOT, check_git=True)
     assert result["status"] == "PASS", f"Governance errors: {result['errors']}"
     assert result["protected_files_checked"] == 2
-    assert result["archived_rev2_verified"] == 13
-    assert result["rev3_docs_checked"] == 18
+    if result.get("mode") == "consolidated_master_report":
+        assert result["rev3_docs_checked"] == 2
+    else:
+        assert result["archived_rev2_verified"] == 13
+        assert result["rev3_docs_checked"] == 18
     assert result["broken_links"] == 0
     assert result["mojibake_hits"] == 0
     assert result["stale_infra_hits"] == 0
 
 
 def test_detects_tampered_protected_file(tmp_path: Path) -> None:
-    p = tmp_path / "docs/security/endpoint-authorization-matrix.csv"
+    p = tmp_path / "scripts/data/endpoint-authorization-matrix.csv"
     p.parent.mkdir(parents=True)
     p.write_text("tampered", encoding="utf-8")
     errs = gov.check_protected_files(tmp_path)

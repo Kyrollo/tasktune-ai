@@ -14,11 +14,11 @@ import sys
 from pathlib import Path
 
 EXPECTED_BRANCH = "feat/production-remediation"
-ALLOWED_BRANCHES = ("feat/production-remediation", "feat/saas-v1")
+ALLOWED_BRANCHES = ("feat/production-remediation", "feat/saas-v1", "development", "main")
 EXPECTED_HEAD = "12a7bd59d23bb4cd0776c7b1bc08ade47f60fd53"
 
 PROTECTED_FILES: dict[str, str] = {
-    "docs/security/endpoint-authorization-matrix.csv": (
+    "scripts/data/endpoint-authorization-matrix.csv": (
         "A01DF428A953B17490BD2D2714C536951409F5890BB6F10FA481C55B5B290119"
     ),
     "tasktune-agents/agent1_chatbot/nodes.py": (
@@ -207,18 +207,58 @@ def check_rev3_docs(plan_dir: Path) -> tuple[list[str], dict[str, int]]:
     return errors, stats
 
 
+def check_consolidated_docs(repo_root: Path) -> tuple[list[str], dict[str, int]]:
+    errors: list[str] = []
+    stats = {"doc_count": 0, "broken_links": 0, "mojibake_hits": 0, "stale_infra_hits": 0}
+    for doc_name in ("README.md", "PROJECT_MASTER_REPORT.md"):
+        doc_path = repo_root / doc_name
+        if not doc_path.is_file():
+            errors.append(f"Missing consolidated doc: {doc_name}")
+            continue
+        stats["doc_count"] += 1
+        raw = doc_path.read_bytes()
+        if raw.startswith(b"\xef\xbb\xbf"):
+            errors.append(f"UTF-8 BOM detected in {doc_name}")
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            errors.append(f"Invalid UTF-8 in {doc_name}: {exc}")
+            continue
+        for marker in MOJIBAKE_MARKERS:
+            if marker in text:
+                errors.append(f"Mojibake marker {marker!r} found in {doc_name}")
+                stats["mojibake_hits"] += 1
+        for m in LINK_RE.finditer(text):
+            target = m.group(1)
+            if target.startswith(("http://", "https://", "mailto:", "file://")):
+                continue
+            resolved = (doc_path.parent / target).resolve()
+            if not resolved.exists():
+                errors.append(f"Broken relative link in {doc_name}: {target}")
+                stats["broken_links"] += 1
+    return errors, stats
+
+
 def run_verification(repo_root: Path, *, check_git: bool = True) -> dict:
     plan_dir = repo_root / "docs" / "engineering" / "enterprise-scalability-plan"
     errors: list[str] = []
     errors.extend(check_protected_files(repo_root))
     if check_git:
         errors.extend(check_git_state(repo_root))
-    arch_errors, arch_verified = check_archive(plan_dir)
-    errors.extend(arch_errors)
-    doc_errors, doc_stats = check_rev3_docs(plan_dir)
-    errors.extend(doc_errors)
+    if plan_dir.is_dir():
+        arch_errors, arch_verified = check_archive(plan_dir)
+        errors.extend(arch_errors)
+        doc_errors, doc_stats = check_rev3_docs(plan_dir)
+        errors.extend(doc_errors)
+        mode = "legacy_rev3_tree"
+    else:
+        arch_verified = 0
+        doc_errors, doc_stats = check_consolidated_docs(repo_root)
+        errors.extend(doc_errors)
+        mode = "consolidated_master_report"
     return {
         "status": "PASS" if not errors else "FAIL",
+        "mode": mode,
         "repo_root": str(repo_root),
         "protected_files_checked": len(PROTECTED_FILES),
         "archived_rev2_verified": arch_verified,

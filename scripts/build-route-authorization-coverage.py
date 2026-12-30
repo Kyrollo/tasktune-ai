@@ -3,8 +3,8 @@ import csv
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "docs/security/endpoint-authorization-matrix.csv"
-DEST = ROOT / "docs/security/route-authorization-runtime-coverage.csv"
+SOURCE = ROOT / "scripts/data/endpoint-authorization-matrix.csv"
+DEST = ROOT / "scripts/data/route-authorization-runtime-coverage.csv"
 
 POSITIVE = {
     "ProjectsController": {"CreateProject", "GetProject", "GetProjects", "UpdateProject", "DeleteProject"},

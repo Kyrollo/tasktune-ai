@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import hashlib
 import json
@@ -9,8 +9,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "docs/engineering"
-EXCLUDED_PREFIXES = ("docs/", ".git/", "node_modules/", ".venv-remediation/")
+OUTPUT = ROOT / "scripts/data"
+EXCLUDED_PREFIXES = ("docs/", "scripts/data/", ".git/", "node_modules/", ".venv-remediation/", "backups/")
 
 
 def source_fingerprint() -> tuple[str, int]:

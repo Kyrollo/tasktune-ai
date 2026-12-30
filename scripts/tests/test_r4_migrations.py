@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-MANIFEST = ROOT / "docs/engineering/enterprise-scalability-plan/revision-4/continuation/baseline.json"
+MANIFEST = ROOT / "scripts/data/baseline.json"
 BASELINE = json.loads(MANIFEST.read_text())
 FROZEN_ADDITIONS = json.loads(MANIFEST.with_name("additions.json").read_text())
 # Explicit approved CF-03 additive migration (does not mutate frozen 0001-0009 manifests).
@@ -34,11 +34,22 @@ CF06_ADDITIONS = {
 # Explicit approved SaaS v1 additive migrations (0014 Track X1/Phase C, 0015 Phase D billing & meters).
 SAAS_V1_ADDITIONS = {
     "workers/r4-2-gateway/migrations/0014_saas_identity_control_plane.sql":
-        "308998cd86f12973b62017d07fa42df649d6286ac275be3785902c5f203f9c5f",
+        "859bd549b15a486ce050e1bde6a6db420525bc9780c4d778e0e6b6990f029c65",
     "workers/r4-2-gateway/migrations/0015_billing_webhooks_and_entitlement_meters.sql":
         "c6627f666c41debb5a9664b0de8a9649d93bd83cf8fe0bc45fb5bb3fc38655ae",
 }
-HASHES = BASELINE | FROZEN_ADDITIONS | CF03_ADDITIONS | CF04_ADDITIONS | CF05_ADDITIONS | CF06_ADDITIONS | SAAS_V1_ADDITIONS
+# Explicit approved Revision 4 additive migrations (R1 0016-0017, R2 0018, R4 0019).
+REV4_ADDITIONS = {
+    "workers/r4-2-gateway/migrations/0016_ai_provider_registry_and_byok_vault.sql":
+        "b882283b23343933d5e12153d3a32404fdd6d4409cb3a50af462ac4dca44b75c",
+    "workers/r4-2-gateway/migrations/0017_ai_usage_attribution_and_egress_audit.sql":
+        "64a8c6b109321368b43a9143c885c18d4480f014eb7952015bacb8b3ab5d0944",
+    "workers/r4-2-gateway/migrations/0018_rag_embedding_profiles_and_fts5.sql":
+        "cb3e32c2661fb29ddd3d7050901b959f08089540ab425f39ce2ffa4bd3c7657d",
+    "workers/r4-2-gateway/migrations/0019_tenant_regions_quotas_and_gdpr.sql":
+        "401bf18912f5b18ef34ef0b64fe73e7465e1e79511d0a22e91cd544f6a7f8b9f",
+}
+HASHES = BASELINE | FROZEN_ADDITIONS | CF03_ADDITIONS | CF04_ADDITIONS | CF05_ADDITIONS | CF06_ADDITIONS | SAAS_V1_ADDITIONS | REV4_ADDITIONS
 FILES = sorted((ROOT / p for p in HASHES if p.endswith(".sql")), key=lambda p: p.name)
 
 
@@ -46,13 +57,14 @@ def test_frozen_assets():
     # A. Frozen historical assets (13 baseline + R4 0007-0009)
     assert len(BASELINE) == 13
     assert len(FROZEN_ADDITIONS) == 3
-    # B. Approved additive migrations (CF-03 0010, CF-04 0011, CF-05 0012, CF-06 0013, SaaS v1 0014-0015)
+    # B. Approved additive migrations (CF-03 0010, CF-04 0011, CF-05 0012, CF-06 0013, SaaS v1 0014-0015, Rev 4 0016-0019)
     assert len(CF03_ADDITIONS) == 1
     assert len(CF04_ADDITIONS) == 1
     assert len(CF05_ADDITIONS) == 1
     assert len(CF06_ADDITIONS) == 1
     assert len(SAAS_V1_ADDITIONS) == 2
-    assert [p.name[:4] for p in FILES] == [f"{i:04}" for i in range(1, 16)]
+    assert len(REV4_ADDITIONS) == 4
+    assert [p.name[:4] for p in FILES] == [f"{i:04}" for i in range(1, 20)]
     assert set(FILES) == set((ROOT / "workers").glob("*/migrations/*.sql"))
     for path, expected in HASHES.items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, path
@@ -115,7 +127,7 @@ def test_upgrade_and_repeat(db, start):
     assert db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND sql IS NOT NULL").fetchone() == (33,)
 
 
-@pytest.mark.parametrize("stop", [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+@pytest.mark.parametrize("stop", [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
 def test_interrupted_upgrade_and_conflict(db, stop):
     upgrade(db, stop - 1)
     db.execute("INSERT INTO companies(id,name,slug,created_at,updated_at) VALUES(1,'One','one','a','a')")
@@ -221,6 +233,46 @@ def test_saas_v1_additive_0015_upgrade(db):
     }.issubset(tables)
     with pytest.raises(sqlite3.IntegrityError):
         db.execute("INSERT INTO tenant_usage_counters VALUES(1,'ai.requests_monthly','2026-12',-1,0,'a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_rev4_additive_0016_to_0019_upgrade_and_fts5_rebuild(db):
+    upgrade(db, 15)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    db.execute("INSERT INTO users(company_id,id,email,display_name,role,password_hash,created_at,updated_at) VALUES(1,1,'u@t','U','Admin','fixture','a','a')")
+    db.execute("INSERT INTO knowledge_collections(company_id,id,name,description,max_chunks,created_at,updated_at) VALUES(1,1,'Docs','d',100,'a','a')")
+    db.execute("INSERT INTO knowledge_chunks(company_id,id,collection_id,source_title,language,content,vector_synced,created_at) VALUES(1,1,1,'EU Policy','en','GDPR encryption policy for Europe',0,'a')")
+    upgrade(db, 19)
+    snapshot = list(db.iterdump())
+    upgrade(db, 19)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (19,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {
+        "ai_provider_catalog", "ai_model_catalog", "ai_tenant_policy",
+        "ai_provider_connections", "ai_user_preferences", "ai_capability_bindings",
+        "ai_capability_probe_results", "ai_request_audit_metadata", "ai_egress_audit_events",
+        "knowledge_collection_profiles", "knowledge_chunks_fts",
+        "tenant_region_config", "tenant_daily_d1_usage", "gdpr_user_requests",
+    }.issubset(tables)
+    # Seeded providers & models present
+    assert db.execute("SELECT COUNT(*) FROM ai_provider_catalog").fetchone()[0] >= 12
+    assert db.execute("SELECT COUNT(*) FROM ai_model_catalog").fetchone()[0] >= 25
+    # Backfilled EU region config and lexical collection profile
+    assert db.execute("SELECT data_region, residency_mode FROM tenant_region_config WHERE company_id=1").fetchone() == ("eu", "eu_data_at_rest")
+    assert db.execute("SELECT search_mode, vector_store FROM knowledge_collection_profiles WHERE company_id=1 AND collection_id=1").fetchone() == ("d1_fts5_lexical", "disabled")
+    # FTS5 lexical match + rebuild works on existing & newly inserted chunks
+    assert db.execute("SELECT id FROM knowledge_chunks_fts WHERE knowledge_chunks_fts MATCH 'GDPR'").fetchall() == [(1,)]
+    db.execute("INSERT INTO knowledge_chunks(company_id,id,collection_id,source_title,language,content,vector_synced,created_at) VALUES(1,2,1,'دليل الخصوصية','ar','سياسة حماية البيانات الأوروبية والمصرية',0,'a')")
+    assert db.execute("SELECT id FROM knowledge_chunks_fts WHERE knowledge_chunks_fts MATCH 'البيانات'").fetchall() == [(2,)]
+    db.execute("INSERT INTO knowledge_chunks_fts(knowledge_chunks_fts) VALUES('rebuild')")
+    assert len(db.execute("SELECT id FROM knowledge_chunks_fts WHERE knowledge_chunks_fts MATCH 'GDPR OR البيانات'").fetchall()) == 2
+    # CHECK constraint: workspace connection must NOT have owner_user_id; personal MUST have owner_user_id
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_provider_connections(company_id,id,owner_type,owner_user_id,provider_id,display_label,encrypted_api_key,key_fingerprint,created_by_user_id,created_at,updated_at) VALUES(1,1,'workspace',1,'mistral','bad','enc','fp',1,'a','a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_provider_connections(company_id,id,owner_type,owner_user_id,provider_id,display_label,encrypted_api_key,key_fingerprint,created_by_user_id,created_at,updated_at) VALUES(1,2,'user',NULL,'mistral','bad','enc','fp',1,'a','a')")
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
 

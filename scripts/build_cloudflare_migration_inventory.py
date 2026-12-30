@@ -53,7 +53,7 @@ def canonical_json(obj: object) -> str:
 def build_controllers_inventory(repo_root: Path) -> dict:
     ctrl_dir = repo_root / "tasktune-backend/TaskTuneAPI/TaskTune.API/Controllers"
     ctrl_files = sorted(p.name for p in ctrl_dir.glob("*Controller.cs"))
-    csv_path = repo_root / "docs/security/endpoint-authorization-matrix.csv"
+    csv_path = repo_root / "scripts/data/endpoint-authorization-matrix.csv"
     rows = list(csv.DictReader(csv_path.read_text(encoding="utf-8-sig").splitlines()))
 
     actions_by_ctrl: dict[str, list[dict]] = {}

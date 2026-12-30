@@ -36,7 +36,7 @@ def classify(method, path):
 
 
 def main():
-    with (ROOT / "docs/security/endpoint-authorization-matrix.csv").open(encoding="utf-8-sig") as f:
+    with (ROOT / "scripts/data/endpoint-authorization-matrix.csv").open(encoding="utf-8-sig") as f:
         rows = list(csv.reader(f))[1:]
     reflected = [line.strip().split("|")[1:] for line in sys.stdin if "AUTHZ_MATRIX|" in line][1:]
     if sorted(rows) != sorted(reflected):

@@ -66,7 +66,7 @@ jobs:
           name: license-evidence
           path: |
             license-report.txt
-            docs/engineering/sbom-*.cdx.json
+            scripts/data/sbom-*.cdx.json
           retention-days: 30
 
   workflow-lint:

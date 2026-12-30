@@ -9,7 +9,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MIGRATIONS_DIR = REPO_ROOT / "tasktune-backend" / "Script Database" / "Migrations"
 BASE_SCHEMA = REPO_ROOT / "tasktune-backend" / "Script Database" / "setup_database.sql"
-REGISTRY = REPO_ROOT / "docs" / "engineering" / "MIGRATION_REGISTRY.md"
+REGISTRY = REPO_ROOT / "scripts" / "data" / "MIGRATION_REGISTRY.md"
 
 
 def registry_scripts() -> dict[str, tuple[Path, str]]:
@@ -67,7 +67,7 @@ class SecurityMatrixInventoryTests(unittest.TestCase):
             controllers.update(re.findall(r"\bclass\s+(\w+Controller)\b", source.read_text(encoding="utf-8-sig")))
         controllers.discard("BaseApiController")
 
-        audit = (REPO_ROOT / "docs" / "security" / "endpoint-authorization-audit.md").read_text(encoding="utf-8")
+        audit = (REPO_ROOT / "scripts" / "data" / "endpoint-authorization-audit.md").read_text(encoding="utf-8")
         missing = sorted(name for name in controllers if name not in audit)
         self.assertEqual([], missing, f"controllers missing from security audit: {missing}")
 

@@ -17,10 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-DEFAULT_INVENTORY = (
-    "docs/engineering/enterprise-scalability-plan/revision-4/cloudflare-migration/"
-    "TASKTUNE-API-PARITY-MASTER-INVENTORY.csv"
-)
+DEFAULT_INVENTORY = "scripts/data/TASKTUNE-API-PARITY-MASTER-INVENTORY.csv"
 FILE_LINE_RE = re.compile(r"([A-Za-z0-9_./-]+\.test\.mjs)(?::([L0-9,\-\s]+))?")
 LINE_RANGE_RE = re.compile(r"L(\d+)(?:\s*-\s*L?(\d+))?")
 EXEC_TOKEN_RE = re.compile(r"(assert\.|send\(|fetch\(|dispatchFetch\(|request\(|expect\(|status)")
