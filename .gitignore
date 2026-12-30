@@ -47,8 +47,14 @@ Thumbs.db
 git_status.txt
 branch_log.txt
 
-# Local agent/IDE metadata
+# Local agent/IDE metadata & workspace backups
 .serena/
 .wrangler/
 .dev.vars
 .dev.vars.*
+.venv-remediation/
+.pytest_cache/
+backups/
+.local-staging-secrets/
+workers/r4-2-gateway/wrangler.staging.toml
+

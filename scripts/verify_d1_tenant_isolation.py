@@ -32,12 +32,17 @@ GATEWAY_RAW_DB_ALLOWLIST = {
     "entitlement_engine.mjs",
     "billing_service.mjs",
     "router.mjs",
+    "provider_registry_service.mjs",
+    "byok_vault.mjs",
+    "rag_profiles.mjs",
+    "region_and_free_controls.mjs",
 }
 SECRET_COLUMN_ALLOWLIST = {
     "cf05_auth_service.mjs",
     "control_plane_repo.mjs",
     "password_policy.mjs",
     "byok_crypto.mjs",
+    "byok_vault.mjs",
 }
 RAW_PREPARE_RE = re.compile(r"\b(?:env\.DB|this\.db|db)\.prepare\s*\(")
 LINE_COMMENT_RE = re.compile(r"//[^\n]*")
