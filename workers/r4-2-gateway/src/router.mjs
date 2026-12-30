@@ -29,6 +29,10 @@ import {
 import { handleBillingWebhook } from "./core/billing_service.mjs";
 import { handleEmailDeliveryWebhook, handleSignedScanCallback } from "./core/cf06_integrations.mjs";
 import { classifyDataPlaneAction, isActionAllowedInLifecycle } from "./core/tenant_lifecycle.mjs";
+import { LocalAbuseLimiterStore, assertAbuseRateLimit } from "./core/abuse_limiter_do.mjs";
+import { resolveTurnstileMode, verifyTurnstileChallenge } from "./core/turnstile.mjs";
+import { assertNotPlatformReadOnly } from "./core/region_and_free_controls.mjs";
+import { getRuntimeCapabilitiesSnapshot } from "./core/vendor_adapters.mjs";
 import { evaluateQuotaDecision } from "../../api/src/middleware/quota_guard.mjs";
 import { D1TenantScopedRepository } from "./core/d1_sql_repo.mjs";
 import { runAgent1Ts } from "../../r4-1-bench/src/agent1_ts.mjs";
@@ -50,9 +54,10 @@ export function createR42Gateway(deps = {}) {
   const loginLockout = deps.loginLockout || new InMemoryLoginLockout();
   const mfaVerifier = deps.mfaVerifier || new UnconfiguredMfaVerifier();
   const sessionRevoker = deps.sessionRevoker || new SessionRevoker(sessionManager);
+  const abuseLimiter = deps.abuseLimiter || new LocalAbuseLimiterStore();
 
   return {
-    deps: { store, audit, rateLimiter, replayGuard, passwordHasher, sessionManager, refreshRotator, loginLockout, mfaVerifier, sessionRevoker },
+    deps: { store, audit, rateLimiter, replayGuard, passwordHasher, sessionManager, refreshRotator, loginLockout, mfaVerifier, sessionRevoker, abuseLimiter },
     async fetch(request, env = {}) {
       const startedAt = performance.now();
       const correlationId = getCorrelationId(request);
@@ -140,6 +145,35 @@ export function createR42Gateway(deps = {}) {
             correlationId,
           );
         }
+        if (path === "/api/runtime/capabilities" && request.method === "GET") {
+          return jsonResponse(getRuntimeCapabilitiesSnapshot(env), 200, correlationId);
+        }
+
+        // Global PLATFORM_READ_ONLY guard (always keeps GDPR export, user erasure, health, and logout open!)
+        assertNotPlatformReadOnly(env, request.method, path);
+
+        // ── Public Contact / Inquiry Form (Protected by Turnstile + DO Rate Limit) ─
+        if (path === "/api/public/contact" && request.method === "POST") {
+          const body = await readBoundedJson(request);
+          const clientIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local";
+          await assertAbuseRateLimit(abuseLimiter, `public_form:${clientIp}`, { maxRequests: 6, windowMs: 60_000 });
+          if (resolveTurnstileMode(env) !== "disabled") {
+            await verifyTurnstileChallenge({
+              token: body?.turnstileToken || request.headers.get("cf-turnstile-response") || "",
+              remoteIp: clientIp,
+              expectedAction: "public_form",
+              env,
+              replayStore: abuseLimiter,
+              failClosed: true,
+            });
+          }
+          const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+          const message = typeof body?.message === "string" ? body.message.trim() : "";
+          if (!email || !email.includes("@") || !message || message.length > 2000) {
+            throw new GatewayError(400, "VALIDATION_ERROR", "Valid email and message (1..2000 chars) are required.");
+          }
+          return jsonResponse({ accepted: true, emailDeliveryMode: env?.EMAIL_PROVIDER || "disabled" }, 202, correlationId);
+        }
 
         // ── Track X1 / Phase C: Platform Control Plane (/api/platform/*) ─
         if (path.startsWith("/api/platform/")) {
@@ -158,6 +192,18 @@ export function createR42Gateway(deps = {}) {
         if (path === "/api/onboarding/workspaces" && request.method === "POST") {
           if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
           const body = await readBoundedJson(request);
+          const clientIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local";
+          if (resolveTurnstileMode(env) !== "disabled") {
+            await assertAbuseRateLimit(abuseLimiter, `onboarding:${clientIp}`, { maxRequests: 10, windowMs: 60_000 });
+            await verifyTurnstileChallenge({
+              token: body?.turnstileToken || request.headers.get("cf-turnstile-response") || "",
+              remoteIp: clientIp,
+              expectedAction: "workspace_onboarding",
+              env,
+              replayStore: abuseLimiter,
+              failClosed: true,
+            });
+          }
           const jwtOnb = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
           const created = await createOnboardingWorkspace(env.DB, jwtOnb, body, correlationId, request.headers.get("idempotency-key"), sessionManager);
           return jsonResponse(created, created.idempotentReplay ? 200 : 201, correlationId);
@@ -165,6 +211,18 @@ export function createR42Gateway(deps = {}) {
         if (path === "/api/users/invitations/accept" && request.method === "POST") {
           if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
           const body = await readBoundedJson(request);
+          const clientIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local";
+          if (resolveTurnstileMode(env) !== "disabled") {
+            await assertAbuseRateLimit(abuseLimiter, `invite_accept:${clientIp}`, { maxRequests: 10, windowMs: 60_000 });
+            await verifyTurnstileChallenge({
+              token: body?.turnstileToken || request.headers.get("cf-turnstile-response") || "",
+              remoteIp: clientIp,
+              expectedAction: "invitation_accept",
+              env,
+              replayStore: abuseLimiter,
+              failClosed: true,
+            });
+          }
           const jwtInv = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
           return jsonResponse(await acceptUserInvitation(env.DB, jwtInv, body, sessionManager), 200, correlationId);
         }
@@ -198,6 +256,7 @@ export function createR42Gateway(deps = {}) {
             correlationId,
             jwtService: deps.jwtService,
             sessionManager,
+            abuseLimiter,
           });
           if (authResp) return authResp;
         }
@@ -270,6 +329,7 @@ export function createR42Gateway(deps = {}) {
           "/api/security/",
           "/api/tenant/",
           "/api/tenant-export",
+          "/api/gdpr/",
           "/api/billing",
           "/api/jobs",
           "/api/onboarding/state",

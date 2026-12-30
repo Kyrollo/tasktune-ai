@@ -173,40 +173,41 @@ VALUES
   (103, 'max', 'Max (Placeholder Profile)', 0, 250, 1700000, 102400, '{"byok":true,"advanced_rbac":true}', 1, '2026-12-30T00:00:00.000Z');
 
 -- Seed plan_features matching docs/engineering/COST-INVENTORY.md placeholders
-INSERT OR IGNORE INTO plan_features (plan_id, feature_code, is_enabled, limit_value, limit_unit, reset_period, enforcement_mode, updated_at)
-SELECT id, 'seats.active', 1, 5, 'users', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'projects.max', 1, 5, 'projects', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'storage.bytes', 1, 104857600, 'bytes', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'upload.max_bytes', 1, 5242880, 'bytes', 'per_file', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'kb.collections', 1, 3, 'collections', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'kb.documents', 1, 50, 'documents', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'ai.requests_monthly', 1, 100, 'requests', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'ai.tokens_monthly', 1, 50000, 'tokens', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'exports.monthly', 1, 2, 'exports', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'ai.byok', 0, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'rbac.overrides', 0, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'minimal'
-UNION ALL SELECT id, 'seats.active', 1, 25, 'users', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'projects.max', 1, 50, 'projects', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'storage.bytes', 1, 5368709120, 'bytes', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'upload.max_bytes', 1, 26214400, 'bytes', 'per_file', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'kb.collections', 1, 20, 'collections', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'kb.documents', 1, 500, 'documents', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'ai.requests_monthly', 1, 2500, 'requests', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'ai.tokens_monthly', 1, 2000000, 'tokens', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'exports.monthly', 1, 10, 'exports', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'ai.byok', 1, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'rbac.overrides', 1, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'default'
-UNION ALL SELECT id, 'seats.active', 1, 250, 'users', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max'
-UNION ALL SELECT id, 'projects.max', 1, 500, 'projects', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max'
-UNION ALL SELECT id, 'storage.bytes', 1, 107374182400, 'bytes', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max'
-UNION ALL SELECT id, 'upload.max_bytes', 1, 104857600, 'bytes', 'per_file', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max'
-UNION ALL SELECT id, 'kb.collections', 1, 200, 'collections', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max'
-UNION ALL SELECT id, 'kb.documents', 1, 5000, 'documents', 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max'
-UNION ALL SELECT id, 'ai.requests_monthly', 1, 50000, 'requests', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max'
-UNION ALL SELECT id, 'ai.tokens_monthly', 1, 50000000, 'tokens', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max'
-UNION ALL SELECT id, 'exports.monthly', 1, 100, 'exports', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max'
-UNION ALL SELECT id, 'ai.byok', 1, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max'
-UNION ALL SELECT id, 'rbac.overrides', 1, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z' FROM subscription_plans WHERE code = 'max';
+-- Use plain INSERT ... VALUES (plan IDs 101=minimal, 102=default, 103=max) to avoid D1 compound SELECT limits.
+INSERT OR IGNORE INTO plan_features (plan_id, feature_code, is_enabled, limit_value, limit_unit, reset_period, enforcement_mode, updated_at) VALUES
+  (101, 'seats.active', 1, 5, 'users', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (101, 'projects.max', 1, 5, 'projects', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (101, 'storage.bytes', 1, 104857600, 'bytes', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (101, 'upload.max_bytes', 1, 5242880, 'bytes', 'per_file', 'hard', '2026-12-30T00:00:00.000Z'),
+  (101, 'kb.collections', 1, 3, 'collections', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (101, 'kb.documents', 1, 50, 'documents', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (101, 'ai.requests_monthly', 1, 100, 'requests', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z'),
+  (101, 'ai.tokens_monthly', 1, 50000, 'tokens', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z'),
+  (101, 'exports.monthly', 1, 2, 'exports', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z'),
+  (101, 'ai.byok', 0, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (101, 'rbac.overrides', 0, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'seats.active', 1, 25, 'users', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'projects.max', 1, 50, 'projects', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'storage.bytes', 1, 5368709120, 'bytes', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'upload.max_bytes', 1, 26214400, 'bytes', 'per_file', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'kb.collections', 1, 20, 'collections', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'kb.documents', 1, 500, 'documents', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'ai.requests_monthly', 1, 2500, 'requests', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'ai.tokens_monthly', 1, 2000000, 'tokens', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'exports.monthly', 1, 10, 'exports', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'ai.byok', 1, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (102, 'rbac.overrides', 1, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'seats.active', 1, 250, 'users', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'projects.max', 1, 500, 'projects', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'storage.bytes', 1, 107374182400, 'bytes', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'upload.max_bytes', 1, 104857600, 'bytes', 'per_file', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'kb.collections', 1, 200, 'collections', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'kb.documents', 1, 5000, 'documents', 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'ai.requests_monthly', 1, 50000, 'requests', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'ai.tokens_monthly', 1, 50000000, 'tokens', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'exports.monthly', 1, 100, 'exports', 'monthly_utc', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'ai.byok', 1, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z'),
+  (103, 'rbac.overrides', 1, NULL, NULL, 'none', 'hard', '2026-12-30T00:00:00.000Z');
 
 -- Additive backfill for existing companies (safe if empty or populated)
 INSERT OR IGNORE INTO tenant_lifecycle (company_id, state, ai_enabled, updated_at)

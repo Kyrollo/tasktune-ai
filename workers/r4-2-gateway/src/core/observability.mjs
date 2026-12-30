@@ -11,15 +11,19 @@ export const DEFAULT_SECURITY_HEADERS = Object.freeze({
 });
 
 const SENSITIVE_KEY_RE =
-  /^(authorization|cookie|set-cookie|password|passwordhash|password_hash|currentpassword|newpassword|confirmpassword|totpsecret|totpcode|mfacode|recoverycode|apikey|api_key|api_key_encrypted|secret|secret_encrypted|refreshtoken|refresh_token|accesstoken|access_token|stripe-signature|x-tasktune-scan-signature|x-tasktune-email-signature|x-tasktune-signature|token|clientsecret)$/i;
+  /^(authorization|cookie|set-cookie|password|passwordhash|password_hash|currentpassword|newpassword|confirmpassword|totpsecret|totpcode|mfacode|recoverycode|apikey|api_key|api_key_encrypted|encrypted_api_key|byokkey|byok_key|x-api-key|x-goog-api-key|secret|secret_encrypted|refreshtoken|refresh_token|accesstoken|access_token|stripe-signature|x-tasktune-scan-signature|x-tasktune-email-signature|x-tasktune-signature|token|turnstiletoken|cf-turnstile-response|clientsecret|prompt|rawprompt|documentcontent|rawdocument)$/i;
 
 const SECRET_VALUE_PATTERNS = [
   /Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi,
   /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/g, // JWT
-  /\bsk-[A-Za-z0-9_-]{8,}\b/g, // OpenAI / LLM keys
+  /\bsk-ant-[A-Za-z0-9_-]{8,}\b/g, // Anthropic keys
+  /\bsk-[A-Za-z0-9_-]{8,}\b/g, // OpenAI / OpenAI-compat LLM keys
   /\bgsk_[A-Za-z0-9_-]{8,}\b/g, // Groq keys
+  /\bAIza[0-9A-Za-z_-]{20,}\b/g, // Google Gemini keys
+  /\bxai-[A-Za-z0-9_-]{8,}\b/g, // xAI keys
   /\bwhsec_[A-Za-z0-9_-]{6,}\b/g, // Stripe webhook secrets
   /\bsk_(?:test|live)_[A-Za-z0-9]{8,}\b/g, // Stripe API keys
+  /\benc:v[12]:[^\s"]+/g, // BYOK ciphertext envelopes
   /\bpbkdf2_sha256\$\d+\$[^\s"]+/g,
   /\$2[aby]\$\d{2}\$[./A-Za-z0-9]{20,}/g,
 ];

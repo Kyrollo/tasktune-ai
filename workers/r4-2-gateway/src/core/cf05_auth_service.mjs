@@ -8,6 +8,8 @@ import { D1AuditLogger, requireD1 } from "./d1_sql_repo.mjs";
 import { hashPassword, verifyPassword, sha256Hex } from "./password_policy.mjs";
 import { generateTotpSecret, verifyTotpCode, generateRecoveryCodes } from "./totp_mfa.mjs";
 import { encryptByokSecret, decryptByokSecret, resolveByokKeyring } from "./byok_crypto.mjs";
+import { resolveTurnstileMode, verifyTurnstileChallenge } from "./turnstile.mjs";
+import { RISK_LOGIN_CHALLENGE_THRESHOLD, assertAbuseRateLimit } from "./abuse_limiter_do.mjs";
 
 const ROLE_NAMES = ["Employee", "Supervisor", "Manager", "HR", "CEO", "Admin"];
 const MAX_FAILED_LOGINS = 5;
@@ -69,16 +71,28 @@ async function clearLockout(db, scopeKey) {
   await db.prepare("DELETE FROM auth_lockout_state WHERE scope_key = ?").bind(scopeKey).run();
 }
 
-export async function handlePersistentAuthRoute({ request, env, path, correlationId, jwtService, sessionManager }) {
+export async function handlePersistentAuthRoute({ request, env, path, correlationId, jwtService, sessionManager, abuseLimiter = null }) {
   const db = requireD1(env.DB);
   const jwt = jwtService || new WebCryptoJwtService(env.JWT_SECRET);
   const audit = new D1AuditLogger(db);
   const ip = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local";
   const ua = request.headers.get("user-agent") || "unknown";
+  const turnstileMode = resolveTurnstileMode(env);
 
   // ── 1. POST /api/auth/register ────────────────────────────────────────
   if (path === "/api/auth/register" && request.method === "POST") {
     const body = await readBoundedJson(request);
+    if (turnstileMode !== "disabled") {
+      await assertAbuseRateLimit(abuseLimiter, `register:${ip}`, { maxRequests: 10, windowMs: 60_000 });
+      await verifyTurnstileChallenge({
+        token: body?.turnstileToken || request.headers.get("cf-turnstile-response") || "",
+        remoteIp: ip,
+        expectedAction: "signup",
+        env,
+        replayStore: abuseLimiter,
+        failClosed: true,
+      });
+    }
     const companyName = typeof body?.companyName === "string" ? body.companyName.trim() : "";
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
@@ -163,6 +177,47 @@ export async function handlePersistentAuthRoute({ request, env, path, correlatio
     }
     const lockKey = `login:${email}`;
     await checkLockout(db, lockKey);
+
+    // Risk-based Turnstile challenge after >=3 failed login attempts (ADR-008)
+    if (turnstileMode !== "disabled") {
+      const lockRow = await db
+        .prepare("SELECT failed_attempts FROM auth_lockout_state WHERE scope_key = ?")
+        .bind(lockKey)
+        .first();
+      const memFails = abuseLimiter && typeof abuseLimiter.getLoginFailureCount === "function"
+        ? await abuseLimiter.getLoginFailureCount(lockKey)
+        : 0;
+      const failCount = Math.max(Number(lockRow?.failed_attempts || 0), memFails);
+      if (failCount >= RISK_LOGIN_CHALLENGE_THRESHOLD) {
+        const tsToken = body?.turnstileToken || request.headers.get("cf-turnstile-response") || "";
+        if (!tsToken) {
+          return jsonResponse(
+            {
+              ok: false,
+              error: "TURNSTILE_REQUIRED",
+              message: "Additional verification is required after repeated failed sign-in attempts.",
+              challengeRequired: true,
+              action: "login_risk",
+              correlationId,
+            },
+            403,
+            correlationId,
+          );
+        }
+        const tsCheck = await verifyTurnstileChallenge({
+          token: tsToken,
+          remoteIp: ip,
+          expectedAction: "login_risk",
+          env,
+          replayStore: abuseLimiter,
+          failClosed: false,
+        });
+        if (tsCheck.degradedFallback) {
+          // Turnstile outage fallback on login_risk: enforce stricter DO rate limit!
+          await assertAbuseRateLimit(abuseLimiter, `login-degraded:${ip}:${email}`, { maxRequests: 2, windowMs: 300_000 });
+        }
+      }
+    }
 
     const user = await db
       .prepare(
@@ -403,6 +458,17 @@ export async function handlePersistentAuthRoute({ request, env, path, correlatio
   // ── 4. POST /api/auth/forgot-password (user-enumeration resistant) ────
   if (path === "/api/auth/forgot-password" && request.method === "POST") {
     const body = await readBoundedJson(request);
+    if (turnstileMode !== "disabled") {
+      await assertAbuseRateLimit(abuseLimiter, `forgot:${ip}`, { maxRequests: 8, windowMs: 60_000 });
+      await verifyTurnstileChallenge({
+        token: body?.turnstileToken || request.headers.get("cf-turnstile-response") || "",
+        remoteIp: ip,
+        expectedAction: "password_reset",
+        env,
+        replayStore: abuseLimiter,
+        failClosed: true,
+      });
+    }
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!email || !email.includes("@")) {
       throw new GatewayError(400, "VALIDATION_ERROR", "A valid email address is required.");
@@ -456,6 +522,17 @@ export async function handlePersistentAuthRoute({ request, env, path, correlatio
   // ── 5. POST /api/auth/reset-password (single-use + revokes all sessions)
   if (path === "/api/auth/reset-password" && request.method === "POST") {
     const body = await readBoundedJson(request);
+    if (turnstileMode !== "disabled") {
+      await assertAbuseRateLimit(abuseLimiter, `reset:${ip}`, { maxRequests: 8, windowMs: 60_000 });
+      await verifyTurnstileChallenge({
+        token: body?.turnstileToken || request.headers.get("cf-turnstile-response") || "",
+        remoteIp: ip,
+        expectedAction: "password_reset",
+        env,
+        replayStore: abuseLimiter,
+        failClosed: true,
+      });
+    }
     const rawToken = typeof body?.token === "string" ? body.token.trim() : "";
     const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
     if (!rawToken || newPassword.length < 12) {

@@ -91,12 +91,13 @@ export function scrubBillingPayload(rawBody) {
 
 export function resolveBillingProvider(env = {}) {
   const configured = typeof env?.BILLING_PROVIDER === "string" ? env.BILLING_PROVIDER.trim().toLowerCase() : "";
+  if (configured === "disabled" || configured === "none") return "disabled";
   if (configured === "sandbox") {
-    return env?.ALLOW_SANDBOX_CHECKOUT === "true" ? "sandbox" : "unconfigured";
+    return env?.ALLOW_SANDBOX_CHECKOUT === "true" ? "sandbox" : "disabled";
   }
   if (configured === "stripe_test" || configured === "stripe") return configured;
-  if (env?.STRIPE_WEBHOOK_SECRET || env?.BILLING_WEBHOOK_SECRET) return "stripe_test";
-  return "stripe_test";
+  // Revision 4 R5 safe zero-budget default: checkout & payment collection disabled unless explicitly enabled
+  return "disabled";
 }
 
 class DeterministicStripeTestAdapter {
@@ -147,6 +148,9 @@ class DeterministicSandboxAdapter {
 }
 
 export function getBillingAdapter(provider, env = {}) {
+  if (provider === "disabled") {
+    throw new GatewayError(503, "BILLING_DISABLED", "Billing checkout and payment collection are disabled under the $0 release.");
+  }
   if (provider === "sandbox") {
     if (env?.ALLOW_SANDBOX_CHECKOUT !== "true") {
       throw new GatewayError(503, "SANDBOX_BILLING_DISABLED", "Sandbox checkout is disabled in this environment.");
@@ -331,6 +335,8 @@ export async function getBillingSummary(db, tenant, env = {}) {
       refundedAt: i.refunded_at ?? null,
     })),
     providerMode: resolveBillingProvider(env),
+    checkoutEnabled: resolveBillingProvider(env) !== "disabled",
+    pricingStatus: resolveBillingProvider(env) === "disabled" ? "DISABLED_ZERO_BUDGET" : "TEST_ADAPTER_LOCAL",
   };
 }
 
@@ -573,6 +579,8 @@ export async function cancelSubscription(db, tenant, body = {}, env = {}, correl
     cancelAtPeriodEnd: nextCancelAtPeriodEnd === 1,
     lifecycleState: nextLifecycle,
     providerMode: resolveBillingProvider(env),
+    checkoutEnabled: resolveBillingProvider(env) !== "disabled",
+    pricingStatus: resolveBillingProvider(env) === "disabled" ? "DISABLED_ZERO_BUDGET" : "TEST_ADAPTER_LOCAL",
   };
 }
 
@@ -727,6 +735,9 @@ async function resolveWebhookTargetCompany(db, data, obj) {
 
 export async function handleBillingWebhook({ request, db, env = {}, correlationId = "" }) {
   const provider = resolveBillingProvider(env);
+  if (provider === "disabled") {
+    throw new GatewayError(503, "BILLING_DISABLED", "Billing webhooks are disabled while BILLING_PROVIDER=disabled.");
+  }
   const secret = env?.STRIPE_WEBHOOK_SECRET || env?.BILLING_WEBHOOK_SECRET || "";
   if (!secret || new TextEncoder().encode(secret).byteLength < 16) {
     throw new GatewayError(503, "WEBHOOK_NOT_CONFIGURED", "Billing webhook secret is not configured.");

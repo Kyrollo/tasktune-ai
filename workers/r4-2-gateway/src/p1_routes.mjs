@@ -117,6 +117,9 @@ import {
   getStorageCapBytes,
 } from "./core/entitlement_engine.mjs";
 import { handleBillingRoute } from "./core/billing_service.mjs";
+import { handleAiRegistryRoute } from "./core/ai/provider_registry_service.mjs";
+import { fts5LexicalSearchWithD1Acl, handleRagProfileRoute } from "./core/rag/rag_profiles.mjs";
+import { handleRegionAndGdprRoute } from "./core/region_and_free_controls.mjs";
 import { WebCryptoJwtService } from "./core/auth_boundary.mjs";
 import { GatewayError, jsonResponse, readBoundedJson } from "./core/errors.mjs";
 import { parsePagination } from "./core/p0_dto_mappers.mjs";
@@ -550,6 +553,12 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
     }
   }
 
+  // ── Revision 4 Phase R1: Provider-Agnostic AI Registry & BYOK Vault ───
+  if (path.startsWith("/api/ai/registry/")) {
+    const regResp = await handleAiRegistryRoute({ request, env, path, url, tenant, correlationId });
+    if (regResp) return regResp;
+  }
+
   // ── AI Config & Usage Metadata (6/6 — with AES-256-GCM BYOK) ──────────
   if (path === "/api/ai/models" && request.method === "GET") {
     return jsonResponse({ providers: SUPPORTED_PROVIDERS }, 200, correlationId);
@@ -893,7 +902,19 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
   }
   if (path === "/api/knowledge/query" && request.method === "POST") {
     const body = await readBoundedJson(request);
-    return jsonResponse(await queryKbLexical(repo, body), 200, correlationId);
+    return jsonResponse(
+      await fts5LexicalSearchWithD1Acl(env.DB, tenant, {
+        query: body?.query,
+        collectionId: body?.collectionId ?? null,
+        topK: body?.topK ?? 5,
+      }),
+      200,
+      correlationId,
+    );
+  }
+  if (path.startsWith("/api/knowledge/")) {
+    const ragResp = await handleRagProfileRoute({ request, env, path, tenant, correlationId });
+    if (ragResp) return ragResp;
   }
 
   // ── Role Permissions (3/3) ────────────────────────────────────────────
@@ -1119,6 +1140,10 @@ export async function handleP1D1Route({ request, env, path, url, tenant, correla
   }
 
   // ── Phase C: Tenant Entitlements, Onboarding State, Export & Workspaces ─
+  if (path === "/api/tenant/region" || path === "/api/tenant/free-tier-status" || path.startsWith("/api/gdpr/")) {
+    const regGdprResp = await handleRegionAndGdprRoute({ request, env, path, tenant, correlationId, sessionManager });
+    if (regGdprResp) return regGdprResp;
+  }
   if (path === "/api/tenant/entitlements" && request.method === "GET") {
     return jsonResponse(await getMyTenantEntitlements(env.DB, tenant, env.ENVIRONMENT || "local"), 200, correlationId);
   }
