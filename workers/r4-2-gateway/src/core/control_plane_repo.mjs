@@ -1424,10 +1424,13 @@ export async function handlePlatformRoute({ request, db, path, url, platformCtx,
     );
   }
 
-  // 14. GET /api/platform/monitoring (Phase 10 operational health, quotas & backup status — zero PII/secrets)
+  // 14. GET /api/platform/monitoring (Phase 10 + Enterprise Phase 8 operational health, DB latency & tenant breakdown — zero PII/secrets)
   if (path === "/api/platform/monitoring" && request.method === "GET") {
     const today = nowIso().slice(0, 10);
     const since24h = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const dbPingStart = performance.now();
+    await db.prepare("SELECT 1 AS ok").first();
+    const dbLatencyMs = Math.max(0, Math.round((performance.now() - dbPingStart) * 100) / 100);
     const safeCount = async (sql, ...binds) => {
       try {
         const row = await db.prepare(sql).bind(...binds).first();
@@ -1448,28 +1451,51 @@ export async function handlePlatformRoute({ request, db, path, url, platformCtx,
         throw err;
       }
     };
+    const safeAll = async (sql, ...binds) => {
+      try {
+        const res = await db.prepare(sql).bind(...binds).all();
+        return res.results || [];
+      } catch (err) {
+        if (/no such table/i.test(String(err?.message || ""))) return [];
+        throw err;
+      }
+    };
     const [
       totalCompanies,
       tenantsByLifecycleState,
       activeSessions,
       pendingEmailOutbox,
       deadLetterEmailOutbox,
+      asyncJobsPending,
+      asyncJobsDeadLetter,
       pendingAgentDrafts,
       failedAgentRuns24h,
       dailyRequestsToday,
       d1WritesToday,
       d1ReadsToday,
+      tenantBreakdownRows,
     ] = await Promise.all([
       safeCount("SELECT COUNT(*) AS cnt FROM companies"),
-      safeGroup("SELECT state, COUNT(*) AS cnt FROM tenant_lifecycle GROUP BY state"),
+      safeGroup("SELECT state, COUNT(*) AS cnt FROM tenant_lifecycle GROUP BY state LIMIT 20"),
       safeCount("SELECT COUNT(*) AS cnt FROM user_sessions WHERE revoked_at IS NULL"),
       safeCount("SELECT COUNT(*) AS cnt FROM transactional_email_outbox WHERE status = 'Queued'"),
       safeCount("SELECT COUNT(*) AS cnt FROM transactional_email_outbox WHERE status = 'DeadLetter'"),
+      safeCount("SELECT COUNT(*) AS cnt FROM async_jobs WHERE status IN ('Pending', 'Running')"),
+      safeCount("SELECT COUNT(*) AS cnt FROM async_jobs WHERE status = 'DeadLetter'"),
       safeCount("SELECT COUNT(*) AS cnt FROM ai_agent_drafts WHERE status = 'pending'"),
       safeCount("SELECT COUNT(*) AS cnt FROM ai_agent_runs WHERE status IN ('failed','timed_out','killed') AND created_at >= ?", since24h),
       safeCount("SELECT COALESCE(SUM(requests), 0) AS cnt FROM daily_request_usage WHERE usage_day = ?", today),
-      safeCount("SELECT COALESCE(SUM(writes_used), 0) AS cnt FROM tenant_daily_io_usage WHERE usage_day = ?", today),
-      safeCount("SELECT COALESCE(SUM(reads_used), 0) AS cnt FROM tenant_daily_io_usage WHERE usage_day = ?", today),
+      safeCount("SELECT COALESCE(SUM(d1_writes), 0) AS cnt FROM tenant_daily_d1_usage WHERE usage_day = ?", today),
+      safeCount("SELECT COALESCE(SUM(d1_reads), 0) AS cnt FROM tenant_daily_d1_usage WHERE usage_day = ?", today),
+      safeAll(
+        `SELECT company_id AS companyId, SUM(d1_writes) AS writesUsed, SUM(d1_reads) AS readsUsed
+         FROM tenant_daily_d1_usage
+         WHERE usage_day = ?
+         GROUP BY company_id
+         ORDER BY writesUsed DESC, readsUsed DESC
+         LIMIT 10`,
+        today,
+      ),
     ]);
     const freeTierDailyCap = 100000;
     return jsonResponse(
@@ -1479,6 +1505,8 @@ export async function handlePlatformRoute({ request, db, path, url, platformCtx,
         activeSessions,
         pendingEmailOutbox,
         deadLetterEmailOutbox,
+        asyncJobsPending,
+        asyncJobsDeadLetter,
         pendingAgentDrafts,
         failedAgentRuns24h,
         dailyRequestsToday,
@@ -1486,12 +1514,107 @@ export async function handlePlatformRoute({ request, db, path, url, platformCtx,
         freeTierUtilizationPct: Math.round((dailyRequestsToday / freeTierDailyCap) * 10000) / 100,
         d1WritesToday,
         d1ReadsToday,
+        dbLatencyMs,
+        tenantBreakdown: tenantBreakdownRows.map((row) => ({
+          companyId: Number(row.companyId),
+          writesUsed: Number(row.writesUsed || 0),
+          readsUsed: Number(row.readsUsed || 0),
+        })),
         backupPolicy: {
           d1TimeTravelRetentionDays: 30,
           localSqlExportSupported: true,
           restoreDrillVerified: true,
         },
         timestamp: nowIso(),
+      },
+      200,
+      correlationId,
+    );
+  }
+
+  // 15. GET /api/platform/jobs/dlq (Enterprise Phase 8 bounded DLQ inspection — zero PII/payload dump)
+  if (path === "/api/platform/jobs/dlq" && request.method === "GET") {
+    const rawLimit = Number(url.searchParams.get("limit") || 50);
+    const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 50) : 50;
+    const rows = await db
+      .prepare(
+        `SELECT company_id, id, job_type, status, attempts, max_attempts, last_error, correlation_id, next_run_at, created_at, updated_at
+         FROM async_jobs
+         WHERE status IN ('DeadLetter', 'Failed')
+         ORDER BY updated_at DESC, company_id ASC, id ASC
+         LIMIT ?`,
+      )
+      .bind(limit)
+      .all();
+    return jsonResponse(
+      {
+        items: (rows.results || []).map((row) => ({
+          companyId: Number(row.company_id),
+          jobId: Number(row.id),
+          jobType: row.job_type,
+          status: row.status,
+          attempts: Number(row.attempts || 0),
+          maxAttempts: Number(row.max_attempts || 3),
+          lastError: row.last_error || null,
+          correlationId: row.correlation_id || null,
+          nextRunAt: row.next_run_at,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        })),
+        limit,
+      },
+      200,
+      correlationId,
+    );
+  }
+
+  // 16. POST /api/platform/jobs/:id/retry (Enterprise Phase 8 audited DLQ replay)
+  const retryJobMatch = path.match(/^\/api\/platform\/jobs\/(\d+)\/retry$/);
+  if (retryJobMatch && request.method === "POST") {
+    requirePlatformWriteRole(platformCtx);
+    const jobId = Number(retryJobMatch[1]);
+    const body = await readBoundedJson(request, 8192);
+    const companyId = Number(body?.companyId);
+    if (!Number.isInteger(companyId) || companyId <= 0) {
+      throw new GatewayError(400, "INVALID_COMPANY_ID", "Valid positive integer companyId is required.");
+    }
+    const reason = requireAuditReason(body);
+    const existing = await db
+      .prepare("SELECT company_id, id, job_type, status FROM async_jobs WHERE company_id = ? AND id = ?")
+      .bind(companyId, jobId)
+      .first();
+    if (!existing) {
+      throw new GatewayError(404, "JOB_NOT_FOUND", `Job #${jobId} not found for company #${companyId}.`);
+    }
+    if (existing.status !== "DeadLetter" && existing.status !== "Failed") {
+      throw new GatewayError(409, "JOB_NOT_RETRYABLE", `Job #${jobId} status '${existing.status}' is not DeadLetter or Failed.`);
+    }
+    const ts = nowIso();
+    await db
+      .prepare(
+        `UPDATE async_jobs
+         SET status = 'Pending', attempts = 0, last_error = NULL, next_run_at = ?, updated_at = ?
+         WHERE company_id = ? AND id = ? AND status IN ('DeadLetter', 'Failed')`,
+      )
+      .bind(ts, ts, companyId, jobId)
+      .run();
+    await writePlatformAudit(db, platformCtx, {
+      action: "PLATFORM_JOB_DLQ_RETRY",
+      targetCompanyId: companyId,
+      entityType: "AsyncJob",
+      entityId: jobId,
+      reason,
+      metadata: { jobType: existing.job_type, previousStatus: existing.status },
+      correlationId,
+    });
+    return jsonResponse(
+      {
+        companyId,
+        jobId,
+        jobType: existing.job_type,
+        previousStatus: existing.status,
+        status: "Pending",
+        updatedAt: ts,
       },
       200,
       correlationId,

@@ -119,6 +119,8 @@ export const PERMISSION_MATRIX = Object.freeze([
   r("plat.email.put", "platform", "PUT", "/api/platform/email/settings", /^\/api\/platform\/email\/settings$/, "platform_email", "update", "platform", PLATFORM_WRITE_ROLES),
   r("plat.email.drain", "platform", "POST", "/api/platform/email/drain", /^\/api\/platform\/email\/drain$/, "platform_email", "drain", "platform", PLATFORM_WRITE_ROLES),
   r("plat.inquiries.list", "platform", "GET", "/api/platform/contact-inquiries", /^\/api\/platform\/contact-inquiries$/, "platform_inquiries", "read", "platform", PLATFORM_READ_ROLES),
+  r("plat.jobs.dlq", "platform", "GET", "/api/platform/jobs/dlq", /^\/api\/platform\/jobs\/dlq$/, "platform_jobs", "read_dlq", "platform", PLATFORM_READ_ROLES),
+  r("plat.jobs.retry", "platform", "POST", "/api/platform/jobs/:id/retry", /^\/api\/platform\/jobs\/\d+\/retry$/, "platform_jobs", "retry", "platform", PLATFORM_WRITE_ROLES),
 
   // ── 5. Tenant Data Plane — Identity & Organization ─────────────────────
   r("t.settings.get", "tenant", "GET", "/api/settings", /^\/api\/settings$/, "settings", "read", "self", ALL_TENANT_ROLES),

@@ -321,10 +321,10 @@ test("Phase 3.3: exhaustive live allow & deny matrix for EVERY tenant route x al
   assert.equal(testedD1 + testedMem, tenantRoutes.length);
 });
 
-test("Phase 3.4: exhaustive live allow & deny matrix for ALL 22 platform routes x 2 platform roles + unauth + tenant Admin", async (t) => {
+test("Phase 3.4: exhaustive live allow & deny matrix for ALL 24 platform routes x 2 platform roles + unauth + tenant Admin", async (t) => {
   const { send, tokens, platSuper, platRo } = await setupD1(t);
   const platRoutes = PERMISSION_MATRIX.filter((r) => r.surface === "platform");
-  assert.equal(platRoutes.length, 22);
+  assert.equal(platRoutes.length, 24);
 
   for (const route of platRoutes) {
     const urlPath = materializePath(route.pathTemplate);

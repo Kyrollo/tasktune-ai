@@ -2,20 +2,48 @@ groups:
   - name: tasktune-production-alerts
     rules:
       - alert: TaskTuneHigh5xxRate
-        expr: sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m])) / sum(rate(http_server_request_duration_seconds_count[5m])) > 0.01
+        expr: sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m])) / sum(rate(http_server_request_duration_seconds_count[5m])) > 0.001
         for: 5m
         labels:
           severity: critical
         annotations:
-          summary: "TaskTune API 5xx error rate exceeded 1%"
+          summary: "TaskTune API 5xx error rate exceeded 0.1% steady-state SLO"
+          runbook: "docs/operations/INCIDENT_RESPONSE.md#2-database-d1--sql-outage"
 
       - alert: TaskTuneHighP95Latency
-        expr: histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket[5m])) by (le)) > 1.5
+        expr: histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket[5m])) by (le)) > 0.8
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "TaskTune API p95 latency exceeded 1.5s"
+          summary: "TaskTune API p95 latency exceeded 800ms write SLO target"
+
+      - alert: TaskTuneAuthFailureSpike
+        expr: increase(tasktune_auth_login_failures_total[5m]) > 50
+        for: 2m
+        labels:
+          severity: high
+        annotations:
+          summary: "Spike in authentication failures (>50 in 5m) — check brute force or auth outage"
+          runbook: "docs/operations/INCIDENT_RESPONSE.md#1-authentication-outage"
+
+      - alert: TaskTuneD1LatencyOrOverload
+        expr: tasktune_db_latency_ms > 250 or increase(tasktune_d1_overload_errors_total[5m]) > 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "D1 latency >250ms or overload errors detected"
+          runbook: "docs/operations/INCIDENT_RESPONSE.md#2-database-d1--sql-outage"
+
+      - alert: TaskTuneAsyncJobDeadLetterPresent
+        expr: tasktune_async_jobs_dead_letter_count > 0
+        for: 1m
+        labels:
+          severity: high
+        annotations:
+          summary: "Async job DLQ has items requiring operator inspection and safe retry"
+          runbook: "docs/operations/INCIDENT_RESPONSE.md#3-queue--dlq-backlog"
 
       - alert: TaskTuneDeadLetterOutboxPresent
         expr: tasktune_outbox_dead_letter_count > 0
@@ -24,6 +52,34 @@ groups:
           severity: warning
         annotations:
           summary: "TaskTune CommunicationOutbox has dead-letter items requiring operator review"
+          runbook: "docs/operations/INCIDENT_RESPONSE.md#3-queue--dlq-backlog"
+
+      - alert: TaskTuneSystemEmailDeadLetterPresent
+        expr: tasktune_system_email_deadletter_total > 0 or tasktune_system_email_oldest_pending_age_seconds > 300
+        for: 5m
+        labels:
+          severity: high
+        annotations:
+          summary: "System email outbox has DeadLetter rows or pending emails older than 5 minutes"
+          runbook: "docs/operations/INCIDENT_RESPONSE.md#3-queue--dlq-backlog"
+
+      - alert: TaskTunePaymentWebhookFailure
+        expr: increase(tasktune_billing_webhook_failures_total[5m]) > 3
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Billing webhook verification or processing failures detected"
+          runbook: "docs/operations/INCIDENT_RESPONSE.md#4-payment-provider-outage-paddle"
+
+      - alert: TaskTuneAiProviderFailureSpike
+        expr: increase(tasktune_ai_agent_runs_failed_total[10m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AI agent run failures exceeded 10 in 10m (BYOK provider outage or timeout)"
+          runbook: "docs/operations/INCIDENT_RESPONSE.md#5-ai-provider-failure"
 
       - alert: TaskTuneThreatGuardBlockSpike
         expr: increase(tasktune_threatguard_blocks_total[5m]) > 20
@@ -33,18 +89,19 @@ groups:
         annotations:
           summary: "ThreatGuard auto-block spike (>20 blocks in 5m)"
 
+      - alert: TaskTuneTenantIsolationAnomaly
+        expr: increase(tasktune_cross_tenant_denied_total[5m]) > 10
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Potential cross-tenant probing or isolation incident (>10 denials in 5m)"
+          runbook: "docs/operations/INCIDENT_RESPONSE.md#8-tenant-isolation-incident"
+
       - alert: TaskTuneMalwareScannerUnavailable
         expr: probe_success{job="tasktune-ready"} == 0 or up{job="clamav"} == 0
         for: 2m
         labels:
           severity: critical
         annotations:
-          summary: "ClamAV daemon unreachable or /api/health/ready degraded (uploads fail closed)"
-
-      - alert: TaskTuneSystemEmailDeadLetterPresent
-        expr: tasktune_system_email_deadletter_total > 0 or tasktune_system_email_oldest_pending_age_seconds > 300
-        for: 5m
-        labels:
-          severity: high
-        annotations:
-          summary: "System email outbox has DeadLetter rows or pending emails older than 5 minutes"
+          summary: "Malware scanner unreachable or /api/health/ready degraded (uploads fail closed)"

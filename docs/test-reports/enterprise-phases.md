@@ -61,3 +61,14 @@
 - Removed neon purple/rainbow inline gradients from `SubmitProgress.jsx` & `Reports.jsx` and replaced fake `"Powered by Llama 3.3 70B"` copy.
 - Authored `docs/design/{DESIGN_SYSTEM,UX_DECISIONS,VISUAL_REGRESSION_REPORT}.md`.
 - Verification: `eslint` `0/0`, `vitest` `19/19` (`62/62`), `vite build` `PASS`, `phase6-a11y-rtl-visual.spec.js` `25/25` views (`PATH_FAIL=0`, `DIR_FAIL=0`, `MAIN_FAIL=0`, `NESTED_MAIN=0`, `OVERFLOW_FAIL=0`, `UNLABELED_FAIL=0`, `CSP_FAIL=0`), full real-`workerd` Playwright suite (`11` specs, `28/28` passed incl. `phase9` fix awaiting skip-link).
+
+## Phase 7 — SaaS Lifecycle, Billing, Email & AI Verification
+- Customer lifecycle, invitations, onboarding, multi-workspace switching, suspension/reactivation, exports, entitlements, email priority outbox, and 5 guarded AI agents verified via gateway integration tests (`phase1`, `phase2`, `phase5`, `phase6`, `phase7`, `phase8`, `phase_d_billing_entitlements`, `rev4_r1_ai_registry_byok`) and real-`workerd` E2E specs (`28/28`).
+- **BLOCKED (EXTERNAL CREDENTIALS):** Live Paddle seller onboarding/checkout/webhook delivery, live Resend verified domain email sending, and live platform-managed LLM provider calls remain disabled (`BILLING_PROVIDER=disabled`, `EMAIL_PROVIDER=disabled`, `PLATFORM_AI_KEYS_ENABLED=false`, returning honest `400 AI_BYOK_REQUIRED`). Zero simulated production integrations.
+
+## Phase 8 — Observability, Monitoring Breakdown, DLQ Retry & 8 SRE Runbooks
+- Enhanced `GET /api/platform/monitoring` in `src/core/control_plane_repo.mjs` with live `dbLatencyMs`, `asyncJobsPending`, `asyncJobsDeadLetter`, and bounded `tenantBreakdown` (top 10 tenants by daily I/O, zero PII/secrets).
+- Added `GET /api/platform/jobs/dlq` (`LIMIT 50`, explicit columns) and `POST /api/platform/jobs/:id/retry` (SuperAdmin only, `companyId` + `reason >= 10 chars`, audited in `platform_audit_logs`), registered in `permission_matrix.mjs` (`plat.jobs.dlq`, `plat.jobs.retry`; platform routes `22 -> 24`).
+- Updated `deploy/monitoring/alerts.yml` (12 SLO/security/DLQ/tenant-isolation alerts).
+- Authored `docs/operations/INCIDENT_RESPONSE.md` (all 8 operational runbooks) and `docs/operations/BACKUP_AND_RECOVERY.md` (D1 Time Travel + logical export FTS5 rebuild limitation).
+- Added `tests/phase8_ops_dlq_backup.test.mjs` (monitoring breakdown, DLQ RBAC/cross-tenant mismatch/audit, and `0001-0027` SQLite backup/restore + FTS5 rebuild drill).
