@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -103,7 +104,16 @@ def check_git_state(repo_root: Path) -> list[str]:
         text=True,
         encoding="utf-8",
     ).strip()
-    if branch not in ALLOWED_BRANCHES and not branch.startswith(("feat/", "fix/")):
+    # GitHub Actions checks out pull_request merge refs in detached-HEAD mode.
+    # Permit that exact CI state, but still require the frozen baseline to be an
+    # ancestor of HEAD below; this does not weaken the ancestry or protected-file checks.
+    is_detached_github_pr = (
+        not branch
+        and os.environ.get("GITHUB_ACTIONS") == "true"
+        and os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
+        and re.fullmatch(r"refs/pull/[0-9]+/merge", os.environ.get("GITHUB_REF", "")) is not None
+    )
+    if branch not in ALLOWED_BRANCHES and not branch.startswith(("feat/", "fix/")) and not is_detached_github_pr:
         errors.append(f"Unexpected Git branch: expected one of {ALLOWED_BRANCHES}, got {branch}")
     if branch == EXPECTED_BRANCH:
         if head != EXPECTED_HEAD:
