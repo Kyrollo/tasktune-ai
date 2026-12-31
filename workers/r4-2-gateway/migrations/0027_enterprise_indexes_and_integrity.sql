@@ -250,3 +250,6 @@ WHEN NOT EXISTS (SELECT 1 FROM companies WHERE id = NEW.company_id)
 BEGIN
   SELECT RAISE(ABORT, 'FOREIGN KEY constraint failed: payroll_idempotency_keys.company_id');
 END;
+
+INSERT OR IGNORE INTO schema_migrations (version, name, checksum, applied_at)
+VALUES ('0027', '0027_enterprise_indexes_and_integrity.sql', 'enterprise-phase3-indexes-fk', '2026-12-31T00:00:00.000Z');

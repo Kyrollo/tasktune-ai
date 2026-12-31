@@ -57,6 +57,17 @@ export function validateEnvBindings(env = {}) {
   }
   const hasByokKey = typeof env.BYOK_MASTER_KEY === "string" && env.BYOK_MASTER_KEY.trim().length >= 32;
   const hasMfaKey = typeof env.MFA_ENC_KEY === "string" && env.MFA_ENC_KEY.trim().length >= 32;
+  if (isDeployedEnv(env)) {
+    if (env.JWT_SECRET && /replace|changeme|example|placeholder|test-secret/i.test(String(env.JWT_SECRET))) {
+      issues.push("JWT_SECRET contains an insecure placeholder pattern.");
+    }
+    if (env.BYOK_MASTER_KEY && !hasByokKey) {
+      issues.push("BYOK_MASTER_KEY must be at least 32 characters.");
+    }
+    if (env.MFA_ENC_KEY && !hasMfaKey) {
+      issues.push("MFA_ENC_KEY must be at least 32 characters.");
+    }
+  }
   return {
     hasD1: Boolean(env.DB),
     hasJwtSecret,

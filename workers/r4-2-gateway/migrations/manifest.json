@@ -189,8 +189,8 @@
       "version": "0027",
       "filename": "0027_enterprise_indexes_and_integrity.sql",
       "path": "workers/r4-2-gateway/migrations/0027_enterprise_indexes_and_integrity.sql",
-      "sha256": "1cebe8ab79eecae04aa529608c5720de081aa93222c66de091b6c5952999a4ed",
-      "bytes": 11180
+      "sha256": "a986be42377598eb403b8a4ba42d95f09be8454acbe3b335a0a4a5155cf8af75",
+      "bytes": 11381
     }
   ]
 }

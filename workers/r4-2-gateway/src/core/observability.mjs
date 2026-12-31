@@ -8,10 +8,11 @@ export const DEFAULT_SECURITY_HEADERS = Object.freeze({
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
   "strict-transport-security": "max-age=31536000; includeSubDomains",
   "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+  "cache-control": "no-store",
 });
 
 const SENSITIVE_KEY_RE =
-  /^(authorization|cookie|set-cookie|password|passwordhash|password_hash|currentpassword|newpassword|confirmpassword|totpsecret|totpcode|mfacode|recoverycode|apikey|api_key|api_key_encrypted|encrypted_api_key|byokkey|byok_key|x-api-key|x-goog-api-key|secret|secret_encrypted|refreshtoken|refresh_token|accesstoken|access_token|stripe-signature|x-tasktune-scan-signature|x-tasktune-email-signature|x-tasktune-signature|token|turnstiletoken|cf-turnstile-response|clientsecret|prompt|rawprompt|documentcontent|rawdocument)$/i;
+  /^(authorization|cookie|set-cookie|cf-access-jwt-assertion|password|passwordhash|password_hash|currentpassword|newpassword|confirmpassword|totpsecret|totpcode|mfacode|recoverycode|recovery_codes_json|apikey|api_key|api_key_encrypted|encrypted_api_key|byokkey|byok_key|x-api-key|x-goog-api-key|secret|secret_encrypted|refreshtoken|refresh_token|accesstoken|access_token|stripe-signature|paddle-signature|paddle_webhook_secret|resend_api_key|x-tasktune-scan-signature|x-tasktune-email-signature|x-tasktune-signature|token|resettoken|verificationtoken|turnstiletoken|cf-turnstile-response|clientsecret|prompt|rawprompt|documentcontent|rawdocument)$/i;
 
 const SECRET_VALUE_PATTERNS = [
   /Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi,
@@ -22,10 +23,14 @@ const SECRET_VALUE_PATTERNS = [
   /\bAIza[0-9A-Za-z_-]{20,}\b/g, // Google Gemini keys
   /\bxai-[A-Za-z0-9_-]{8,}\b/g, // xAI keys
   /\bwhsec_[A-Za-z0-9_-]{6,}\b/g, // Stripe webhook secrets
+  /\bpdl_(?:sdbx_)?(?:apikey|whsec|ntfset)_[A-Za-z0-9_-]{8,}\b/g, // Paddle keys & webhook secrets
+  /\bre_[A-Za-z0-9_]{12,}\b/g, // Resend API keys
+  /\bcf[a-z]?_[A-Za-z0-9_-]{16,}\b/gi, // Cloudflare API tokens
   /\bsk_(?:test|live)_[A-Za-z0-9]{8,}\b/g, // Stripe API keys
   /\benc:v[12]:[^\s"]+/g, // BYOK ciphertext envelopes
   /\bpbkdf2_sha256\$\d+\$[^\s"]+/g,
   /\$2[aby]\$\d{2}\$[./A-Za-z0-9]{20,}/g,
+  /\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/g, // MFA recovery codes
 ];
 
 function randomHex(byteLen) {

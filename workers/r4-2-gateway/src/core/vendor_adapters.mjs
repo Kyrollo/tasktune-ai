@@ -128,9 +128,78 @@ export function createObjectStorageAdapter(env = {}) {
     return { providerName: "r2_compatible", bucket: env.R2_BUCKET };
   }
   if (env?.STORAGE_ADAPTER === "in_memory") {
+    const envName = typeof env?.ENVIRONMENT === "string" ? env.ENVIRONMENT.trim().toLowerCase() : "";
+    if (envName === "staging" || envName === "production") {
+      throw new GatewayError(503, "UNSAFE_ENVIRONMENT_CONFIG", "in_memory storage adapter is forbidden in staging/production.");
+    }
     return new InMemoryObjectStorageAdapter({ region: env?.DATA_REGION || "eu" });
   }
   return new DisabledObjectStorageAdapter();
+}
+
+const ALLOWED_UPLOAD_EXT = new Set(["pdf", "png", "jpg", "jpeg", "txt", "csv", "docx", "xlsx"]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MiB
+
+/**
+ * Generates an opaque, tenant-scoped object storage key — never trusts client-supplied paths.
+ */
+export function buildTenantObjectKey(companyId, entityType, ext) {
+  const cid = Number(companyId);
+  if (!Number.isInteger(cid) || cid <= 0) {
+    throw new GatewayError(400, "INVALID_TENANT_CONTEXT", "Positive integer companyId is required.");
+  }
+  const entity = String(entityType || "attachment").trim().toLowerCase();
+  if (!/^[a-z0-9_-]{2,32}$/.test(entity)) {
+    throw new GatewayError(400, "INVALID_STORAGE_ENTITY", "Invalid storage entity type.");
+  }
+  const cleanExt = String(ext || "").trim().toLowerCase().replace(/^\./, "");
+  if (!ALLOWED_UPLOAD_EXT.has(cleanExt)) {
+    throw new GatewayError(400, "INVALID_FILE_TYPE", `Unsupported file extension: .${cleanExt}`);
+  }
+  return `tenants/${cid}/${entity}/${crypto.randomUUID()}.${cleanExt}`;
+}
+
+export function validateUploadMagicBytes(bytes, declaredExt) {
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+  if (arr.byteLength === 0 || arr.byteLength > MAX_UPLOAD_BYTES) {
+    throw new GatewayError(400, "INVALID_FILE_SIZE", `File size must be between 1 byte and ${MAX_UPLOAD_BYTES} bytes.`);
+  }
+  const ext = String(declaredExt || "").trim().toLowerCase().replace(/^\./, "");
+  if (ext === "pdf" && !(arr[0] === 0x25 && arr[1] === 0x50 && arr[2] === 0x44 && arr[3] === 0x46)) {
+    throw new GatewayError(400, "INVALID_FILE_SIGNATURE", "File content does not match PDF header.");
+  }
+  if (ext === "png" && !(arr[0] === 0x89 && arr[1] === 0x50 && arr[2] === 0x4e && arr[3] === 0x47)) {
+    throw new GatewayError(400, "INVALID_FILE_SIGNATURE", "File content does not match PNG header.");
+  }
+  if ((ext === "jpg" || ext === "jpeg") && !(arr[0] === 0xff && arr[1] === 0xd8 && arr[2] === 0xff)) {
+    throw new GatewayError(400, "INVALID_FILE_SIGNATURE", "File content does not match JPEG header.");
+  }
+  if ((ext === "docx" || ext === "xlsx") && !(arr[0] === 0x50 && arr[1] === 0x4b)) {
+    throw new GatewayError(400, "INVALID_FILE_SIGNATURE", "File content does not match Office ZIP header.");
+  }
+  return true;
+}
+
+export function createQueuePublisher(env = {}) {
+  if (env?.JOB_QUEUE && typeof env.JOB_QUEUE.send === "function") {
+    return {
+      mode: "cloudflare_queues",
+      async publish({ companyId, jobType, idempotencyKey, payload }) {
+        const cid = Number(companyId);
+        if (!Number.isInteger(cid) || cid <= 0) {
+          throw new GatewayError(400, "INVALID_TENANT_CONTEXT", "Queue messages require a valid positive companyId.");
+        }
+        await env.JOB_QUEUE.send({ companyId: cid, jobType, idempotencyKey, payload, enqueuedAt: new Date().toISOString() });
+        return { queued: true, mode: "cloudflare_queues" };
+      },
+    };
+  }
+  return {
+    mode: "d1_outbox_cron",
+    async publish() {
+      return { queued: false, mode: "d1_outbox_cron" };
+    },
+  };
 }
 
 export class NoopPrivacyAnalyticsAdapter {

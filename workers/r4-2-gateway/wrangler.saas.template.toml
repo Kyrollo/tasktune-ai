@@ -23,6 +23,9 @@ SEMANTIC_VECTOR_SEARCH_ENABLED = "false"
 ALLOW_CUSTOM_AI_BASE_URL = "false"
 ALLOW_SANDBOX_CHECKOUT = "false"
 PLATFORM_READ_ONLY = "false"
+ENABLE_STRUCTURED_LOGS = "true"
+ENABLE_SHARED_TENANT_RATE_LIMIT = "false" # Off on Free (protects 100k DO req/day); enable on Paid
+REQUIRE_CF_ACCESS_FOR_PLATFORM = "false" # Enabled in production behind Cloudflare Access
 
 [env.local]
 name = "tasktune-saas-local"
@@ -39,6 +42,9 @@ SEMANTIC_VECTOR_SEARCH_ENABLED = "false"
 ALLOW_CUSTOM_AI_BASE_URL = "false"
 ALLOW_SANDBOX_CHECKOUT = "false"
 PLATFORM_READ_ONLY = "false"
+ENABLE_STRUCTURED_LOGS = "true"
+ENABLE_SHARED_TENANT_RATE_LIMIT = "false" # Off on Free (protects 100k DO req/day); enable on Paid
+REQUIRE_CF_ACCESS_FOR_PLATFORM = "false" # Enabled in production behind Cloudflare Access
 
 # ── ZERO-BUDGET EU-27 STAGING (SEPARATE APPROVAL GATE — Phase R9 Gate 1; $0 Cloudflare Free ONLY) ──
 [env.staging]
@@ -61,6 +67,9 @@ SEMANTIC_VECTOR_SEARCH_ENABLED = "false" # D1 FTS5 lexical default; Vectorize ex
 ALLOW_CUSTOM_AI_BASE_URL = "false"      # Workspace-admin opt-in only; platform default OFF (ADR-006)
 ALLOW_SANDBOX_CHECKOUT = "false"
 PLATFORM_READ_ONLY = "false"
+ENABLE_STRUCTURED_LOGS = "true"
+ENABLE_SHARED_TENANT_RATE_LIMIT = "false" # Off on Free (protects 100k DO req/day); enable on Paid
+REQUIRE_CF_ACCESS_FOR_PLATFORM = "false" # Enabled in production behind Cloudflare Access
 
 [env.staging.assets]
 directory = "../../tasktune-frontend/dist"
@@ -122,6 +131,9 @@ SEMANTIC_VECTOR_SEARCH_ENABLED = "false"
 ALLOW_CUSTOM_AI_BASE_URL = "false"
 ALLOW_SANDBOX_CHECKOUT = "false"
 PLATFORM_READ_ONLY = "false"
+ENABLE_STRUCTURED_LOGS = "true"
+ENABLE_SHARED_TENANT_RATE_LIMIT = "false"
+REQUIRE_CF_ACCESS_FOR_PLATFORM = "true"
 
 [env.production.assets]
 directory = "../../tasktune-frontend/dist"

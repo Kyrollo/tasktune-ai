@@ -87,7 +87,7 @@ PHASE8_ADDITIONS = {
 # Explicit approved Enterprise Phase 3 additive migration (composite tenant indexes + HR/Payroll company_id FK triggers).
 ENTERPRISE_0027_ADDITIONS = {
     "workers/r4-2-gateway/migrations/0027_enterprise_indexes_and_integrity.sql":
-        "1cebe8ab79eecae04aa529608c5720de081aa93222c66de091b6c5952999a4ed",
+        "a986be42377598eb403b8a4ba42d95f09be8454acbe3b335a0a4a5155cf8af75",
 }
 HASHES = BASELINE | FROZEN_ADDITIONS | CF03_ADDITIONS | CF04_ADDITIONS | CF05_ADDITIONS | CF06_ADDITIONS | SAAS_V1_ADDITIONS | REV4_ADDITIONS | PHASE1_ADDITIONS | PHASE2_ADDITIONS | PHASE4_ADDITIONS | PHASE5_ADDITIONS | PHASE6_ADDITIONS | PHASE7_ADDITIONS | PHASE8_ADDITIONS | ENTERPRISE_0027_ADDITIONS
 FILES = sorted((ROOT / p for p in HASHES if p.endswith(".sql")), key=lambda p: p.name)

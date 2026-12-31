@@ -134,6 +134,21 @@ export class AbuseLimiterDO {
   }
 }
 
+export const DEFAULT_ABUSE_SHARDS = 16;
+
+export function shardForAbuseKey(key, shardCount = DEFAULT_ABUSE_SHARDS) {
+  const s = String(key || "default");
+  // Deterministic FNV-1a 32-bit hash for even spread across EU SQLite DO shards
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  const m = /^tenant:(\d+)/.exec(s);
+  if (m) return `tenant-rl:${m[1]}`;
+  return `abuse-shard-${h % Math.max(1, shardCount)}`;
+}
+
 export function getEuAbuseLimiterStub(env, shardKey = "global-abuse") {
   const ns = env?.ABUSE_LIMITER_DO;
   if (!ns || typeof ns.idFromName !== "function") return null;
@@ -146,11 +161,10 @@ export function getEuAbuseLimiterStub(env, shardKey = "global-abuse") {
 // Shared limiter backed by the Durable Object. Errors propagate, so protected routes fail closed.
 export function createDurableAbuseStore(env, fallback = new LocalAbuseLimiterStore()) {
   if (!env?.ABUSE_LIMITER_DO?.idFromName) return null;
-  // The stub is resolved per call, so a limiter fault cannot take down routes that do not use it.
-  const call = async (path, body) => {
+  const call = async (path, body, shardKey = "global-abuse") => {
     let res;
     try {
-      res = await getEuAbuseLimiterStub(env).fetch(`https://abuse.internal${path}`, { method: "POST", body: JSON.stringify(body) });
+      res = await getEuAbuseLimiterStub(env, shardKey).fetch(`https://abuse.internal${path}`, { method: "POST", body: JSON.stringify(body) });
     } catch {
       throw new GatewayError(503, "ABUSE_LIMITER_UNAVAILABLE", "Please try again shortly.");
     }
@@ -158,9 +172,8 @@ export function createDurableAbuseStore(env, fallback = new LocalAbuseLimiterSto
     return res.json();
   };
   return {
-    consumeRateLimit: (key, { maxRequests, windowMs }) => call("/ratelimit", { key, maxRequests, windowMs }),
-    consumeOnce: (tokenHash, ttlMs) => call("/replay", { tokenHash, ttlMs }),
-    // Login lockout is already durable in D1; these are only the in-memory fast path.
+    consumeRateLimit: (key, { maxRequests, windowMs }) => call("/ratelimit", { key, maxRequests, windowMs }, shardForAbuseKey(key)),
+    consumeOnce: (tokenHash, ttlMs) => call("/replay", { tokenHash, ttlMs }, shardForAbuseKey(`replay:${tokenHash}`)),
     getLoginFailureCount: (k) => fallback.getLoginFailureCount(k),
     recordLoginFailure: (k, o) => fallback.recordLoginFailure(k, o),
     clearLoginFailures: (k) => fallback.clearLoginFailures(k),

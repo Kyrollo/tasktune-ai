@@ -27,7 +27,7 @@
 - Verification: `r4-2-gateway` `123/123`, `pytest tasktune-agents/tests` `86/86`, frontend `eslint` `0/0`, `vite build` `PASS` (`5.27s`), `dist/assets/*.js` demo scan `0` hits.
 
 ## Phase 3 — Multi-Tenant Integrity, SQL Query Audit & Migration 0027
-- Created additive idempotent `workers/r4-2-gateway/migrations/0027_enterprise_indexes_and_integrity.sql` (`SHA-256: 1cebe8ab79eecae04aa529608c5720de081aa93222c66de091b6c5952999a4ed`): `113` total `idx_*` composite tenant-scoped indexes + `18` `BEFORE INSERT/UPDATE` tenant FK triggers enforcing `companies(id)` on all 9 HR/Payroll tables from `0024`/`0025` lacking FKs. Registered in `scripts/tests/test_r4_migrations.py` & `migrations/manifest.json` (`27` migrations).
+- Created additive idempotent `workers/r4-2-gateway/migrations/0027_enterprise_indexes_and_integrity.sql` (`SHA-256: a986be42377598eb403b8a4ba42d95f09be8454acbe3b335a0a4a5155cf8af75`, updated to also record version `'0027'` in `schema_migrations`): `113` total `idx_*` composite tenant-scoped indexes + `18` `BEFORE INSERT/UPDATE` tenant FK triggers enforcing `companies(id)` on all 9 HR/Payroll tables from `0024`/`0025` lacking FKs. Registered in `scripts/tests/test_r4_migrations.py` & `migrations/manifest.json` (`27` migrations).
 - Eliminated ALL `71` `SELECT *` queries across 10 gateway files (replaced with schema-verified explicit column lists from SQLite `PRAGMA table_info`). `0` remaining.
 - Eliminated ALL dynamic `${table}` SQL interpolations in `organization_repo.mjs` (replaced with static allowlisted SQL statements).
 - Bounded ALL remaining `.all()` SELECT queries with explicit `LIMIT` (`hr_workforce_repo.mjs`, `hr_leave_repo.mjs`, `d1_sql_repo.mjs`, `p1_identity_repo.mjs`, `p3_ai_kb_core_repo.mjs`, `region_and_free_controls.mjs`, `organization_repo.mjs`).
@@ -36,3 +36,19 @@
 - Updated `PROJECT_MASTER_REPORT.md` links for deleted `demo.py` files and `phase10_ops_load_restore.test.mjs` migration count (`26 -> 27`).
 - Added `tests/query_plan_and_integrity.test.mjs` (`EXPLAIN QUERY PLAN` on 200-tenant DB, 9 HR/Payroll triggers, cursor pagination) & `tests/isolation/adversarial_cross_tenant.test.mjs` (all 10 domains + spoofed tenant IDs + webhook spoofing + revoked session/membership + suspended writes + 60 concurrent interleaved A/B reads).
 - Verification: `r4-2-gateway` `128/128`, `pytest scripts/tests` `70/70`, `verify_d1_tenant_isolation.py` `PASS` (`82` files, `0` errors).
+
+## Phase 4 — Cloudflare Access Isolation, Sharding & Zero-Cost Capacity Prep
+- Removed public `Operator Console Login` link from `tasktune-frontend/src/pages/auth/Login.jsx`.
+- Added RS256 JWKS Cloudflare Access JWT verifier `verifyCloudflareAccessAssertion` in `src/core/platform_auth.mjs` and wired into `router.mjs` when `REQUIRE_CF_ACCESS_FOR_PLATFORM === "true"`.
+- Sharded `AbuseLimiterDO` (16 deterministic FNV-1a EU shards + optional per-tenant shard behind `ENABLE_SHARED_TENANT_RATE_LIMIT === "true"`, disabled on Free).
+- Added `src/core/db_router.mjs`, `src/core/cache_guard.mjs`, object-key/magic-byte hardening in `src/core/vendor_adapters.mjs`, and non-billable vars in `wrangler.saas.template.toml`.
+- Added `scripts/d1_capacity_benchmark.mjs` (`artifacts/perf-tmp/d1-benchmark.json`, local SQLite 200 tenants / 1,000 users / 5,000 tasks / `3.19 MB`: `54,261.1` read QPS, p95 `0.02 ms`; `236,849` write QPS, p95 `0.007 ms`; index-backed EQP).
+
+## Phase 5 — Security Hardening, Secret Scan & Local OWASP ZAP
+- Added `cache-control: no-store` to `DEFAULT_SECURITY_HEADERS` and expanded `redactSensitiveData` in `src/core/observability.mjs` (Paddle, Resend, Cloudflare, CF Access JWT, BYOK, MFA recovery codes).
+- Strengthened minimum entropy / placeholder validation for `JWT_SECRET`, `BYOK_MASTER_KEY`, and `MFA_ENC_KEY` in `src/core/env.mjs`.
+- Triaged full Git-history `gitleaks` scan (`293` commits, `76` hits): `29` SHA-256 inventory checksums, `45` synthetic test/stub/sentinel values or removed historical docs, `2` legacy `.NET` `SecretKey` hits from `3ad47d2` already removed in `0874d70` (`0` active real secrets in `HEAD`).
+- Tightened `tasktune-frontend/public/_headers` CSP to `style-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'` (verified zero runtime `<style>` injectors in `recharts`/`lucide-react`/`dompurify`; `html2canvas` PDF export flagged for Phase 6 Playwright check).
+- Local Docker OWASP ZAP baseline (`ghcr.io/zaproxy/zaproxy:stable`, `zap-baseline.py -I -m 1`) against local real `workerd` (`http://127.0.0.1:63757`): **`0` Critical / `0` High / `0` Medium / `2` Low / `2` Info (`PASS: 65`, `FAIL-NEW: 0`)** — Medium CSP `[10055]` eliminated.
+- Dependency/license checks: `check-python-vulns.py` `inspected=85, blocking=0`, `check-licenses.py --strict` `nuget=90, npm=396, python=85, violations=0`, `npm audit --omit=dev` `0` vulnerabilities.
+- Authored `docs/security/{SECURITY_ARCHITECTURE,SECURITY_CONTROLS_MATRIX,TENANT_ISOLATION_TESTS}.md`.

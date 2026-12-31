@@ -20,7 +20,7 @@ import { InMemoryRateLimiter } from "./core/rate_limit.mjs";
 import { assertBodyTenantMatches, requireRole, resolveTenantContextFromBearer } from "./core/rbac.mjs";
 import { handleP1D1Route } from "./p1_routes.mjs";
 import { handlePersistentAuthRoute, handlePlatformAuthRoute } from "./core/cf05_auth_service.mjs";
-import { resolvePlatformContextFromBearer } from "./core/platform_auth.mjs";
+import { resolvePlatformContextFromBearer, verifyCloudflareAccessAssertion } from "./core/platform_auth.mjs";
 import {
   acceptUserInvitation,
   createOnboardingWorkspace,
@@ -228,6 +228,7 @@ export function createR42Gateway(deps = {}) {
         // ── Track X1 / Phase 1: Platform Admin Auth (/api/platform/auth/*) ─
         if (path.startsWith("/api/platform/auth/")) {
           if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
+          await verifyCloudflareAccessAssertion(request, env);
           const jwtPlatAuth = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
           return await handlePlatformAuthRoute({
             request,
@@ -242,6 +243,7 @@ export function createR42Gateway(deps = {}) {
         // ── Track X1 / Phase C: Platform Control Plane (/api/platform/*) ─
         if (path.startsWith("/api/platform/")) {
           if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
+          await verifyCloudflareAccessAssertion(request, env);
           const jwtPlat = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
           const isMutation = !["GET", "HEAD", "OPTIONS"].includes(request.method);
           const platformCtx = await resolvePlatformContextFromBearer(request, jwtPlat, env.DB, { requireStepUp: isMutation, env });
@@ -423,7 +425,20 @@ export function createR42Gateway(deps = {}) {
         // With persistent auth, D1 user_sessions (checked below) is the authority; per-isolate memory is not.
         const tenant = await resolveTenantContextFromBearer(request, jwt, durableSessions ? null : sessionManager);
         resolvedCompanyId = tenant.companyId;
-        const rl = await rateLimiter.consume(`tenant:${tenant.companyId}`);
+        const rl = env?.ENABLE_SHARED_TENANT_RATE_LIMIT === "true" && abuseLimiter
+          ? await (async () => {
+              const res = await abuseLimiter.consumeRateLimit(`tenant:${tenant.companyId}`, {
+                maxRequests: Number(env?.TENANT_RATE_LIMIT_PER_MIN || 120),
+                windowMs: 60_000,
+              });
+              if (!res.allowed) {
+                throw new GatewayError(429, "RATE_LIMIT_EXCEEDED", "Tenant rate limit exceeded.", {
+                  "retry-after": String(Math.max(1, Math.ceil((res.resetAt - Date.now()) / 1000))),
+                });
+              }
+              return { allowed: true, remaining: res.remaining };
+            })()
+          : await rateLimiter.consume(`tenant:${tenant.companyId}`);
         const quotaHeaders = {};
         if (!deps.useInMemory && path !== "/api/security/roles") {
           // 1. Check persistent session revocation FIRST -> 401 SESSION_REVOKED

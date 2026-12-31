@@ -3,6 +3,116 @@
 import { GatewayError } from "./errors.mjs";
 
 const MAX_STEP_UP_AGE_SEC = 15 * 60; // 15 minutes
+const JWKS_CACHE = new Map(); // teamDomain -> { keys, expiresAt }
+
+function base64UrlToUint8Array(input) {
+  const padded = String(input || "").replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(input || "").length + 3) % 4);
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function decodeJwtPart(part) {
+  return JSON.parse(new TextDecoder().decode(base64UrlToUint8Array(part)));
+}
+
+/**
+ * Defense-in-depth Cloudflare Access JWT assertion verifier (`Cf-Access-Jwt-Assertion`).
+ * Enforced on `/api/platform/*` and `/api/platform/auth/*` when `REQUIRE_CF_ACCESS_FOR_PLATFORM === "true"`.
+ */
+export async function verifyCloudflareAccessAssertion(request, env = {}) {
+  if (String(env?.REQUIRE_CF_ACCESS_FOR_PLATFORM || "").trim().toLowerCase() !== "true") {
+    return { enforced: false, ok: true };
+  }
+  const token = (request?.headers?.get?.("cf-access-jwt-assertion") || "").trim();
+  if (!token) {
+    throw new GatewayError(403, "CF_ACCESS_REQUIRED", "Cloudflare Access assertion header is required for platform administration.");
+  }
+  if (typeof env?.CF_ACCESS_VERIFY_FN === "function") {
+    const result = await env.CF_ACCESS_VERIFY_FN(token, request, env);
+    if (!result || result.ok !== true) {
+      throw new GatewayError(403, "CF_ACCESS_INVALID", "Invalid Cloudflare Access assertion.");
+    }
+    return { enforced: true, ok: true, email: result.email || null };
+  }
+  const teamDomain = String(env?.CF_ACCESS_TEAM_DOMAIN || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  const expectedAud = String(env?.CF_ACCESS_AUD || "").trim();
+  if (!teamDomain || !expectedAud) {
+    throw new GatewayError(503, "CF_ACCESS_MISCONFIGURED", "Cloudflare Access team domain and AUD tag must be configured.");
+  }
+  const parts = token.split(".");
+  if (parts.length !== 3) {
+    throw new GatewayError(403, "CF_ACCESS_INVALID", "Malformed Cloudflare Access JWT.");
+  }
+  let header;
+  let payload;
+  try {
+    header = decodeJwtPart(parts[0]);
+    payload = decodeJwtPart(parts[1]);
+  } catch {
+    throw new GatewayError(403, "CF_ACCESS_INVALID", "Unreadable Cloudflare Access JWT.");
+  }
+  if (header?.alg !== "RS256" || typeof header?.kid !== "string" || !header.kid) {
+    throw new GatewayError(403, "CF_ACCESS_INVALID", "Unsupported Cloudflare Access JWT algorithm or missing kid.");
+  }
+  const expectedIss = `https://${teamDomain}`;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (payload?.iss !== expectedIss) {
+    throw new GatewayError(403, "CF_ACCESS_INVALID", "Cloudflare Access issuer mismatch.");
+  }
+  const audList = Array.isArray(payload?.aud) ? payload.aud : [payload?.aud];
+  if (!audList.includes(expectedAud)) {
+    throw new GatewayError(403, "CF_ACCESS_INVALID", "Cloudflare Access audience mismatch.");
+  }
+  if (typeof payload?.exp !== "number" || payload.exp <= nowSec) {
+    throw new GatewayError(403, "CF_ACCESS_EXPIRED", "Cloudflare Access assertion has expired.");
+  }
+  if (typeof payload?.nbf === "number" && payload.nbf > nowSec + 30) {
+    throw new GatewayError(403, "CF_ACCESS_INVALID", "Cloudflare Access assertion is not yet valid.");
+  }
+
+  let keys = null;
+  if (typeof env?.CF_ACCESS_JWKS_JSON === "string" && env.CF_ACCESS_JWKS_JSON.trim()) {
+    try {
+      keys = JSON.parse(env.CF_ACCESS_JWKS_JSON)?.keys || [];
+    } catch {
+      throw new GatewayError(503, "CF_ACCESS_MISCONFIGURED", "Invalid CF_ACCESS_JWKS_JSON.");
+    }
+  } else {
+    const cached = JWKS_CACHE.get(teamDomain);
+    if (cached && cached.expiresAt > Date.now()) {
+      keys = cached.keys;
+    } else {
+      const resp = await fetch(`${expectedIss}/cdn-cgi/access/certs`, { method: "GET" });
+      if (!resp.ok) {
+        throw new GatewayError(503, "CF_ACCESS_UNAVAILABLE", "Unable to fetch Cloudflare Access JWKS.");
+      }
+      const json = await resp.json();
+      keys = Array.isArray(json?.keys) ? json.keys : [];
+      JWKS_CACHE.set(teamDomain, { keys, expiresAt: Date.now() + 5 * 60_000 });
+    }
+  }
+
+  const jwk = (keys || []).find((k) => k?.kid === header.kid && k?.kty === "RSA");
+  if (!jwk) {
+    throw new GatewayError(403, "CF_ACCESS_INVALID", "Cloudflare Access signing key not found.");
+  }
+  const cryptoKey = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+  const sigBytes = base64UrlToUint8Array(parts[2]);
+  const signingInput = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
+  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", cryptoKey, sigBytes, signingInput);
+  if (!valid) {
+    throw new GatewayError(403, "CF_ACCESS_INVALID", "Cloudflare Access signature verification failed.");
+  }
+  return { enforced: true, ok: true, email: typeof payload?.email === "string" ? payload.email : null };
+}
 
 export async function resolvePlatformContextFromBearer(request, jwtService, db, { requireStepUp = false, env = {} } = {}) {
   const auth = request.headers.get("authorization") || "";

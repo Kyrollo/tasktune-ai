@@ -233,10 +233,6 @@ export default function Login() {
           <button type="button" onClick={() => navigate('/verify-email')} className="hover:text-text-primary transition-colors">
             {t('auth.verifyEmailLink', 'Verify Email')}
           </button>
-          <span>·</span>
-          <button type="button" onClick={() => navigate('/platform/login')} className="hover:text-text-primary transition-colors">
-            {t('auth.operatorLoginLink', 'Operator Console Login')}
-          </button>
         </p>
         <p className="text-center text-xs text-text-muted mt-2 flex items-center justify-center gap-3 flex-wrap">
           <button type="button" onClick={() => navigate('/terms')} className="hover:text-text-primary transition-colors">
