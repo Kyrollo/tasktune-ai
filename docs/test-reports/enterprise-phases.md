@@ -72,3 +72,15 @@
 - Updated `deploy/monitoring/alerts.yml` (12 SLO/security/DLQ/tenant-isolation alerts).
 - Authored `docs/operations/INCIDENT_RESPONSE.md` (all 8 operational runbooks) and `docs/operations/BACKUP_AND_RECOVERY.md` (D1 Time Travel + logical export FTS5 rebuild limitation).
 - Added `tests/phase8_ops_dlq_backup.test.mjs` (monitoring breakdown, DLQ RBAC/cross-tenant mismatch/audit, and `0001-0027` SQLite backup/restore + FTS5 rebuild drill).
+- Verification: `r4-2-gateway` `135/135`, `verify_d1_tenant_isolation.py` `PASS` (84 files), `verify_api_parity_inventory.py` `PASS` (`235/235`), `verify_es_governance.py` `PASS`.
+
+## Phase 9 — Local 200-Tenant Load Testing & Full 60-Minute Soak
+- Seeded `200` companies × `5` users = `1,000` users (`0001`–`0027`, `CANARY_CO_<id>`) in disposable local Wrangler D1 (`scripts/perf/seed_200_tenants_local.mjs`) and ran all 6 Docker `grafana/k6` profiles (`scripts/perf/k6-200-tenants.js`) against local real `workerd` (`818,746` total HTTP requests, **`0` cross-tenant leaks**, **`0` HTTP `500` crashes**, `6` graceful `503` write-contention responses during 60m soak = `0.00073%`).
+- `soak-60m`: `761,083` reqs (`211.4` RPS, `585 MB` rx / `291 MB` tx), `99.999%` checks passed, read `p50=182 ms / p95=2,870 ms / p99=3,807 ms`, write `p50=127 ms / p95=406 ms / p99=3,215 ms`.
+- Honest bottleneck: single-DB local SQLite D1 saturates at `~120–134` un-throttled RPS; meeting `p95 <= 500 ms` at `1,000–2,000` zero-think-time VUs requires Workers Paid + Option B (horizontal D1 sharding) or Option C (managed PostgreSQL via Hyperdrive).
+- Ephemeral JWTs and local D1 state deleted cleanly. Authored `docs/performance/{QUERY_AUDIT_REPORT,CAPACITY_PLAN,LOAD_TEST_REPORT}.md`.
+
+## Phases 10–12 — CI Gates, Remaining Docs & Full Local Verification Matrix
+- Hardened `.github/workflows/{ci-release-pipeline,quality}.yml` (`development` trigger + Phase 6 E2E + isolation/governance gates).
+- Updated `README.md`, authored `CONTRIBUTING.md`, `docs/database/{DATABASE_ARCHITECTURE,MIGRATION_STRATEGY}.md`, and `docs/release/PRODUCTION_READINESS_REPORT.md`.
+- Verified: `workers/api` + `workers/r4-1-bench` `16/16`, `workers/es2-feasibility` `5/5`, `pytest scripts/tests` `70/70`, `compileall` + `pytest tasktune-agents/tests` `86/86`, `check-python-vulns.py` `inspected=85, blocking=0`, `check-licenses.py --strict` `violations=0`, `generate-sboms.py` `source_files=757`, `npm audit --omit=dev` `0` vulns, `.NET 10` Release build `PASS` (`228/249` tests pass, `3` skipped, `18` require `TASKTUNE_SQLSERVER_TEST_CONNECTION` intentionally unset — `TaskTuneAIDatabase` untouched).
