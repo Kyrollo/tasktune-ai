@@ -1,8 +1,8 @@
 # TaskTune AI — Production Readiness Report
 
 - **Date:** `2026-12-31`
-- **Status:** **IN PROGRESS** — Final Staging deployment & `soak-60m` completion pending.
-- **Production Verdict:** **`NOT READY FOR PRODUCTION LAUNCH`** (External blockers, Workers Paid tier, and independent pentest remain required — see Section 2).
+- **Status:** **STAGING DEPLOYED & VERIFIED** (`e5e24b23-3687-403d-aa2c-4055bc406466`, migration `0027` applied to `tasktune-d1-eu-staging`, branch `development` pushed at `0e32998`).
+- **Production Verdict:** **`NOT READY FOR PRODUCTION LAUNCH`** (External blockers, Workers Paid tier, scale-out DB decision, and independent pentest remain required — see Section 2).
 
 ## 1. Completed Transformation Gates (Evidence-Based)
 
@@ -14,6 +14,16 @@
 - **Lifecycle, Observability, DLQ & Runbooks (Phases 7–8):** Fixed `tenant_daily_d1_usage` monitoring table bug & `requireAuditReason(body)` bug, added `dbLatencyMs` + `tenantBreakdown` + audited DLQ endpoints (`24` platform routes), `12` Prometheus alerts, `8` incident runbooks, verified `0001`–`0027` backup/restore + FTS5 rebuild drill (`135/135` gateway tests) (`8711aaf`).
 - **Local 200-Tenant Load Benchmarks & 60m Soak (Phase 9):** All 6 Docker `grafana/k6` profiles complete (**`818,746` total requests**, **`0` cross-tenant leaks**, **`0` HTTP `500` crashes**, `6` graceful `503` write-contention responses = `0.00073%`; `soak-60m` `761,083` reqs / `211.4` RPS / write `p95=406 ms` / read `p95=2,870 ms`). Single-DB local `workerd` throughput plateaus at `~120–134` un-throttled RPS (`docs/performance/LOAD_TEST_REPORT.md`).
 
+- **Cloudflare Staging Deploy & Post-Deploy Suite (Phase 13 — `PASS`):**
+  - Account `776f0b633de4beac53f0148f457c14ec` verified ONLY; zero paid bindings (`$0.00` Workers Free); other 4 Workers untouched (`0da49e20`, `4391368c`, `c779d3b8`, `93dff172`).
+  - Pre-`0027` D1 Time Travel bookmark: `00000099-00000000-00005152-2aea6412055ac45cd40f2125b4e17a5c`; post-`0027` bookmark: `00000099-00000006-00005152-eda754b125324d76b95e53beb114b378` (`61` queries in `18.42 ms`, `idx_count=113`, `fk_trigger_count=18`, `schema_migrations='0027'`, `2.08 MB`, row counts preserved: `companies=12, users=62, projects=24, tasks=24`).
+  - Deployed `tasktune-saas-staging` version **`e5e24b23-3687-403d-aa2c-4055bc406466`** (`1189.52 KiB` / gzip `233.33 KiB`, `1 ms` startup, `52` assets uploaded, `0` demo credential hits in `dist/`).
+  - Anonymous edge Access checks: `6/6 HTTP 302` (including preview URL).
+  - Authenticated checks: `/api/health` `200`, `/api/health/live` `200`, `/api/health/ready` `200` (`schemaVersion: "0027"`, `PBKDF2-SHA256-100000`), `/api/auth/policy-status` `200`, `unauthProjects=401`, `unauthPlatform=401`, `tenantToPlatformBlocked=403`, `projectsA.leakedB=false`, `forgedTenantCheck.leakedB=false`, `taskCreate=201` -> `taskCrossReadByB=404` -> `taskCrossDeleteByB=404` -> `taskDeleteByA=204`, `payrollPeriodsA=200`, `logoutA/B=200`, `afterLogoutA=401`. *(Note: `GET /api/projects/:id` returned `200` because composite PK `(company_id, id)` assigns `id=1` independently per company; newly created `taskId` verified `404` cross-tenant.)*
+  - Live Staging OWASP ZAP (anon & auth, `propDeleted: true`, `cookieLeaked: false`): Authenticated **`0` C / `0` H / `0` M / `2` L / `3` Info (`PASS: 64`)**; Anonymous Access screen `0` C / `0` H / `4` M / `7` L / `5` Info (`PASS: 59`).
+  - Live Staging UI/CSP audit (`5/5` views): `mainCount=1`, `nestedMain=false`, `overflow=false`, `unlabeledButtons=0`, `hasOperatorLink=false`, `hasDemoCreds=false`, `cspViolations=0`.
+  - Final remote D1 row counts restored cleanly: `companies=12, users=62, projects=24, tasks=24, schema_migrations=5`.
+
 ## 2. Production Launch Blockers & Approvals Required
 
 1. **Cloudflare Workers Paid (`$5/mo` minimum):** Required because `PBKDF2-SHA256-100000` login measures `15–22 ms` CPU on live Workers Free (`10 ms` nominal cap) and 200 companies × 5 users × 300 req/day = `300,000 req/day` (`> 100k` Free cap).
@@ -23,4 +33,4 @@
 5. **Independent External Penetration Test:** Automated ZAP/unit/E2E scans do NOT replace an independent third-party penetration test.
 6. **Legal, Privacy & Arabic Review:** Final lawyer review of Terms/Privacy/Refund/DPA, EU GDPR processor disclosures, and native Arabic review of domain terminology.
 7. **Legacy Local SQL Server Recovery:** `localhost\SQLEXPRESS` `TaskTuneAIDatabase` was overwritten previously; October 17, 2026 backup remains unverified outside this scope.
-8. **Cloudflare Staging Deploy & Post-Deploy Verification (Phase 13):** Pending completion of `soak-60m` and final `origin/development` push.
+8. **Clean-Room Production Environment:** No Production Worker or Production D1 has been created or deployed; Production requires separate secrets, domain, and clean-room EU D1.
