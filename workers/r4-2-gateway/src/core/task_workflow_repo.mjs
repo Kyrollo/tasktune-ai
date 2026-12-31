@@ -27,7 +27,8 @@ export async function submitTaskProgress(repo, taskId, body) {
   if (!Number.isInteger(pct) || pct < 0 || pct > 100) {
     throw new GatewayError(400, "VALIDATION_ERROR", "Completion percentage must be between 0 and 100.");
   }
-  if (!(await repo.getTask(taskId))) throw new GatewayError(404, "NOT_FOUND", "Task not found.");
+  const task = await repo.getTask(taskId);
+  if (!task) throw new GatewayError(404, "NOT_FOUND", "Task not found.");
 
   const notes = typeof body?.notes === "string" ? body.notes.trim().slice(0, 4000) : "";
   const blockers = typeof body?.blockers === "string" ? body.blockers.trim().slice(0, 4000) : "";
@@ -35,16 +36,91 @@ export async function submitTaskProgress(repo, taskId, body) {
   const now = new Date().toISOString();
   const auditDetail = JSON.stringify({ taskId, completionPercentage: pct, notes, blockers });
 
-  await db.batch([
+  const stmts = [
     db.prepare(`INSERT INTO task_progress_updates (company_id, id, task_id, user_id, completion_percentage, notes, blockers, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(companyId, id, taskId, tenant.userId, pct, notes, blockers, now),
     db.prepare(`INSERT INTO audit_logs (company_id, actor_user_id, action, entity_type, entity_id, correlation_id, metadata_json, created_at)
       VALUES (?, ?, 'CREATE', 'Task_Progress', ?, ?, ?, ?)`)
       .bind(companyId, tenant.userId, String(taskId), tenant.correlationId ?? "", auditDetail, now),
-  ]);
+  ];
 
-  return { message: "Progress submitted.", progressId: id, taskId, completionPercentage: pct, notes, blockers, createdAt: now };
+  // Transition task status cleanly without violating 0001 CHECK ('Open','InProgress','Blocked','Done')
+  // code 3 ('Blocked') maps to 'In Review' in the frontend alongside review_status = 'PendingReview'
+  let nextStatus = task.status;
+  let nextReviewStatus = task.review_status ?? "None";
+  if (pct >= 100) {
+    nextStatus = "Blocked";
+    nextReviewStatus = "PendingReview";
+    stmts.push(
+      db.prepare(`UPDATE tasks SET status = 'Blocked', review_status = 'PendingReview', version = version + 1, updated_at = ?
+        WHERE company_id = ? AND id = ?`).bind(now, companyId, taskId),
+    );
+  } else if (pct > 0 && task.status === "Open") {
+    nextStatus = "InProgress";
+    stmts.push(
+      db.prepare(`UPDATE tasks SET status = 'InProgress', version = version + 1, updated_at = ?
+        WHERE company_id = ? AND id = ?`).bind(now, companyId, taskId),
+    );
+  }
+
+  // Notify task creator or project manager (same company_id, excluding actor)
+  let reviewerId = task.created_by ? Number(task.created_by) : null;
+  if (!reviewerId) {
+    const proj = await db.prepare("SELECT manager_id FROM projects WHERE company_id = ? AND id = ?")
+      .bind(companyId, Number(task.project_id)).first();
+    if (proj?.manager_id) reviewerId = Number(proj.manager_id);
+  }
+  if (reviewerId && reviewerId !== Number(tenant.userId)) {
+    const notifId = await repo.allocateNotificationId();
+    const notifTitle = pct >= 100 ? "Task Ready for Review" : "Task Progress Updated";
+    const notifMsg = pct >= 100
+      ? `Task "${task.title}" reached 100% and is waiting for your review.`
+      : `Task "${task.title}" progress updated to ${pct}%.`;
+    stmts.push(
+      db.prepare(`INSERT INTO notifications
+        (company_id, id, user_id, notification_type, title, message, related_task_id, related_project_id, is_read, sent_at)
+        VALUES (?, ?, ?, 'task', ?, ?, ?, ?, 0, ?)`)
+        .bind(companyId, notifId, reviewerId, notifTitle, notifMsg, taskId, Number(task.project_id), now),
+    );
+  }
+
+  await db.batch(stmts);
+
+  return {
+    message: "Progress submitted.",
+    progressId: id,
+    taskId,
+    completionPercentage: pct,
+    notes,
+    blockers,
+    taskStatus: nextStatus,
+    reviewStatus: nextReviewStatus,
+    createdAt: now,
+  };
+}
+
+export async function applyGuidanceSubtasks(repo, taskId, body) {
+  if (!(await repo.getTask(taskId))) throw new GatewayError(404, "NOT_FOUND", "Task not found.");
+  const raw = Array.isArray(body?.subtasks) ? body.subtasks : null;
+  if (!raw || raw.length === 0 || raw.length > 50) {
+    throw new GatewayError(400, "VALIDATION_ERROR", "subtasks must be a non-empty array of up to 50 items.");
+  }
+  const items = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    const entry = raw[i];
+    const title = typeof entry === "string"
+      ? entry.trim()
+      : String(entry?.subtaskName ?? entry?.title ?? "").trim();
+    if (!title || title.length > 200) continue;
+    const description = typeof entry === "object" && entry !== null ? (entry.description ?? null) : null;
+    const created = await repo.createSubtask(taskId, { title, description, status: 0, sortOrder: i });
+    items.push(created.dto);
+  }
+  if (items.length === 0) {
+    throw new GatewayError(400, "VALIDATION_ERROR", "No valid subtask titles provided.");
+  }
+  return { items, createdCount: items.length };
 }
 
 export async function getTaskGuidance(repo, taskId) {

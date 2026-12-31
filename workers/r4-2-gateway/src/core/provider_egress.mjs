@@ -9,9 +9,9 @@ export {
   sanitizeUntrustedText,
   validateWorkersEgressUrl,
   wrapUntrusted,
-} from "../../../r4-1-bench/src/agent1_ts.mjs";
+} from "../agents/agent1_ts.mjs";
 
-import { redactSecrets } from "../../../r4-1-bench/src/agent1_ts.mjs";
+import { redactSecrets } from "../agents/agent1_ts.mjs";
 
 export async function callProviderWithRetry(
   providerReq,

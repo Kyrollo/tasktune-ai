@@ -137,9 +137,34 @@ export class AbuseLimiterDO {
 export function getEuAbuseLimiterStub(env, shardKey = "global-abuse") {
   const ns = env?.ABUSE_LIMITER_DO;
   if (!ns || typeof ns.idFromName !== "function") return null;
-  const scoped = typeof ns.jurisdiction === "function" ? ns.jurisdiction("eu") : ns;
+  // Local workerd does not implement jurisdictions. Deployed environments stay pinned to the EU.
+  const scoped = env.ENVIRONMENT !== "local" && typeof ns.jurisdiction === "function" ? ns.jurisdiction("eu") : ns;
   const id = scoped.idFromName(shardKey);
   return scoped.get(id);
+}
+
+// Shared limiter backed by the Durable Object. Errors propagate, so protected routes fail closed.
+export function createDurableAbuseStore(env, fallback = new LocalAbuseLimiterStore()) {
+  if (!env?.ABUSE_LIMITER_DO?.idFromName) return null;
+  // The stub is resolved per call, so a limiter fault cannot take down routes that do not use it.
+  const call = async (path, body) => {
+    let res;
+    try {
+      res = await getEuAbuseLimiterStub(env).fetch(`https://abuse.internal${path}`, { method: "POST", body: JSON.stringify(body) });
+    } catch {
+      throw new GatewayError(503, "ABUSE_LIMITER_UNAVAILABLE", "Please try again shortly.");
+    }
+    if (!res.ok) throw new GatewayError(503, "ABUSE_LIMITER_UNAVAILABLE", "Please try again shortly.");
+    return res.json();
+  };
+  return {
+    consumeRateLimit: (key, { maxRequests, windowMs }) => call("/ratelimit", { key, maxRequests, windowMs }),
+    consumeOnce: (tokenHash, ttlMs) => call("/replay", { tokenHash, ttlMs }),
+    // Login lockout is already durable in D1; these are only the in-memory fast path.
+    getLoginFailureCount: (k) => fallback.getLoginFailureCount(k),
+    recordLoginFailure: (k, o) => fallback.recordLoginFailure(k, o),
+    clearLoginFailures: (k) => fallback.clearLoginFailures(k),
+  };
 }
 
 export async function assertAbuseRateLimit(abuseStore, key, { maxRequests = 10, windowMs = 60_000 } = {}) {

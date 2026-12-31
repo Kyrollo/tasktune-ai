@@ -43,7 +43,7 @@ describe('Phase F SaaS UI, AuthContext & Accessibility', () => {
     expect(noMfaAdmin.requiresMfaSetup).toBe(true);
   });
 
-  it('hides excluded post-MVP HR modules and deferred v1.1 Evaluations from active nav', () => {
+  it('shows Phase 6 HR modules, Phase 7 Payroll, and Evaluations when hr.modules is enabled', () => {
     persistAuth({
       accessToken: makeJwt({ sub: 1, companyId: 1, role: 'Admin', mfa: true }),
       user: { userId: 1, companyId: 1, role: 'Admin', fullName: 'Ada' },
@@ -54,10 +54,9 @@ describe('Phase F SaaS UI, AuthContext & Accessibility', () => {
       </AuthProvider>,
     );
     const paths = screen.getByTestId('nav-paths').textContent;
-    for (const hidden of ['/leave', '/attendance', '/workforce', '/payroll', '/evaluations']) {
-      expect(paths).not.toContain(hidden);
+    for (const visible of ['/leave', '/attendance', '/workforce', '/payroll', '/evaluations', '/projects']) {
+      expect(paths).toContain(visible);
     }
-    expect(paths).toContain('/projects');
   });
 
   it('links Input and Select labels cleanly via htmlFor/id and exposes validation alerts', () => {

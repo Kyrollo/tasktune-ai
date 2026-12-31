@@ -5,6 +5,7 @@ import { Card, Badge, Button, ProgressBar, Modal } from '../../components/ui';
 import { taskService } from '../../services/taskService';
 import { projectService } from '../../services/projectService';
 import { userService } from '../../services/userService';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   Plus, Search, ListTodo, LayoutGrid, Sparkles,
   AlertTriangle, ListChecks, X, Save,
@@ -20,6 +21,8 @@ const PRIORITY_TO_BYTE = { Low: 0, Medium: 1, High: 2, Critical: 3 };
 
 export default function TasksManagement() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canManageTasks = ['Supervisor', 'Manager', 'CEO', 'Admin'].includes(user?.role);
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
   const [users, setUsers] = useState([]);
@@ -65,6 +68,7 @@ export default function TasksManagement() {
           priority: TASK_PRIORITY_MAP[t.priority] ?? 'Medium',
           status: TASK_STATUS_MAP[t.status] ?? 'Not Started',
           progress: t.completionPercentage ?? t.progress ?? 0,
+          version: t.version ?? 1,
           startDate: t.startDate ? (typeof t.startDate === 'string' ? t.startDate.slice(0, 10) : t.startDate) : '',
           dueDate: t.dueDate ? (typeof t.dueDate === 'string' ? t.dueDate.slice(0, 10) : t.dueDate) : '',
           submitMethod: t.submitMethod ?? 'File Upload',
@@ -205,6 +209,7 @@ export default function TasksManagement() {
         submitMethod: task.submitMethod || 'File Upload',
         definitionOfDone: ai.success_criteria?.completion_checklist?.join('; ') || null,
         aiRecommendation: ai,
+        expectedVersion: task.version ?? 1,
       });
 
       // Create subtasks from AI suggestions
@@ -230,6 +235,9 @@ export default function TasksManagement() {
       ));
     } catch (err) {
       console.error('Failed to save AI recommendation:', err);
+      setError(err?.response?.status === 409
+        ? 'Task was modified by another user. Please refresh and try again.'
+        : (err?.response?.data?.message || 'Failed to update task.'));
     } finally {
       setSavingAiForTask(null);
     }
@@ -303,6 +311,7 @@ export default function TasksManagement() {
           priority: TASK_PRIORITY_MAP[t.priority] ?? 'Medium',
           status: TASK_STATUS_MAP[t.status] ?? 'Not Started',
           progress: t.completionPercentage ?? t.progress ?? 0,
+          version: t.version ?? 1,
           startDate: t.startDate ? (typeof t.startDate === 'string' ? t.startDate.slice(0, 10) : t.startDate) : '',
           dueDate: t.dueDate ? (typeof t.dueDate === 'string' ? t.dueDate.slice(0, 10) : t.dueDate) : '',
           submitMethod: t.submitMethod ?? 'File Upload',
@@ -382,7 +391,9 @@ export default function TasksManagement() {
             <button onClick={() => setView('list')} className={`p-2 ${view === 'list' ? 'bg-orange text-white' : 'text-text-secondary'}`}><ListTodo size={16} /></button>
             <button onClick={() => setView('grid')} className={`p-2 ${view === 'grid' ? 'bg-orange text-white' : 'text-text-secondary'}`}><LayoutGrid size={16} /></button>
           </div>
-          <Button onClick={() => { setError(''); setShowCreate(true); }}><span className="flex items-center gap-2"><Plus size={16} /> New Task</span></Button>
+          {canManageTasks && (
+            <Button onClick={() => { setError(''); setShowCreate(true); }}><span className="flex items-center gap-2"><Plus size={16} /> New Task</span></Button>
+          )}
         </div>
       </div>
 

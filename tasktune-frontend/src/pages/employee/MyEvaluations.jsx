@@ -49,12 +49,28 @@ export default function MyEvaluations() {
   const { user } = useAuth();
   const chartTheme = useChartTheme();
   const [items, setItems] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [reviewForm, setReviewForm] = useState({ employeeUserId: '', reviewPeriod: '2026-Q4', overallScore: '85', strengths: '', improvements: '', summary: '' });
+  const [reviewMsg, setReviewMsg] = useState('');
+  const [reviewErr, setReviewErr] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const loadReviews = async () => {
+    try {
+      const res = await evaluationService.getEmployeeReviews();
+      setReviews(Array.isArray(res?.data?.items) ? res.data.items : []);
+    } catch {
+      setReviews([]);
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { data } = await evaluationService.getMyEvaluations();
+        const [{ data }] = await Promise.all([
+          evaluationService.getMyEvaluations(),
+          loadReviews(),
+        ]);
         const rawItems = Array.isArray(data) ? data : [];
         setItems(rawItems.map((item) => ({
           id: item.evaluationId ?? item.id ?? `task-${item.taskId}`,
@@ -83,7 +99,41 @@ export default function MyEvaluations() {
     fetchData();
   }, [user?.name]);
 
-  const reviewerMode = user?.role === 'CEO' || user?.role === 'Supervisor' || user?.role === 'Manager' || user?.role === 'Admin';
+  const reviewerMode = ['Supervisor', 'Manager', 'HR', 'CEO', 'Admin'].includes(user?.role);
+  const currentUserId = Number(user?.userId ?? user?.id);
+
+  const handleCreateReview = async (e) => {
+    e.preventDefault();
+    setReviewMsg('');
+    setReviewErr('');
+    try {
+      await evaluationService.createEmployeeReview({
+        employeeUserId: Number(reviewForm.employeeUserId),
+        reviewPeriod: reviewForm.reviewPeriod.trim(),
+        overallScore: Number(reviewForm.overallScore),
+        strengths: reviewForm.strengths.trim() || null,
+        improvements: reviewForm.improvements.trim() || null,
+        summary: reviewForm.summary.trim() || null,
+      });
+      setReviewForm((f) => ({ ...f, strengths: '', improvements: '', summary: '' }));
+      setReviewMsg('Periodic employee review submitted.');
+      await loadReviews();
+    } catch (err) {
+      setReviewErr(err.response?.data?.message || 'Unable to submit employee review.');
+    }
+  };
+
+  const handleAcknowledgeReview = async (reviewId) => {
+    setReviewMsg('');
+    setReviewErr('');
+    try {
+      await evaluationService.acknowledgeEmployeeReview(reviewId);
+      setReviewMsg('Review acknowledged.');
+      await loadReviews();
+    } catch (err) {
+      setReviewErr(err.response?.data?.message || 'Unable to acknowledge review.');
+    }
+  };
   const performanceTrend = buildPerformanceTrend(items.filter((item) => item.type === 'employee'));
   const pendingReviews = items.filter((item) => item.needsReview);
   const reviewedItems = items.filter((item) => !item.needsReview);
@@ -241,6 +291,50 @@ export default function MyEvaluations() {
           </Card>
         )}
       </div>
+
+      <Card className="mt-6" data-testid="employee-reviews-panel">
+        <h3 className="text-lg font-semibold text-text-primary mb-3">Employee Periodic Reviews</h3>
+        {reviewErr && <p role="alert" className="mb-3 text-sm text-danger">{reviewErr}</p>}
+        {reviewMsg && <p role="status" className="mb-3 text-sm text-success">{reviewMsg}</p>}
+        {reviewerMode && (
+          <form className="grid md:grid-cols-3 gap-3 mb-4 p-3 rounded-lg bg-bg border border-border" onSubmit={handleCreateReview}>
+            <input required type="number" min="1" placeholder="Employee User ID" data-testid="emp-review-user-input"
+              value={reviewForm.employeeUserId} onChange={(e) => setReviewForm((f) => ({ ...f, employeeUserId: e.target.value }))}
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary" />
+            <input required type="text" placeholder="Period (e.g. 2026-Q4)" data-testid="emp-review-period-input"
+              value={reviewForm.reviewPeriod} onChange={(e) => setReviewForm((f) => ({ ...f, reviewPeriod: e.target.value }))}
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary" />
+            <input required type="number" min="0" max="100" placeholder="Overall Score" data-testid="emp-review-score-input"
+              value={reviewForm.overallScore} onChange={(e) => setReviewForm((f) => ({ ...f, overallScore: e.target.value }))}
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary" />
+            <input type="text" placeholder="Summary" data-testid="emp-review-summary-input"
+              value={reviewForm.summary} onChange={(e) => setReviewForm((f) => ({ ...f, summary: e.target.value }))}
+              className="md:col-span-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary" />
+            <Button type="submit" data-testid="emp-review-submit-btn">Submit review</Button>
+          </form>
+        )}
+        <div className="space-y-3">
+          {reviews.length === 0 ? (
+            <p className="text-sm text-text-muted py-4">No periodic employee reviews yet.</p>
+          ) : reviews.map((rev) => (
+            <div key={rev.reviewId} className="p-3 rounded-lg border border-border bg-bg flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-medium text-text-primary">{rev.employeeName} · {rev.reviewPeriod}</p>
+                <p className="text-xs text-text-muted">{rev.summary || 'No summary'} · Reviewer: {rev.reviewerName}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {scoreBadge(rev.overallScore)}
+                <Badge variant={rev.status === 'acknowledged' ? 'success' : 'warning'}>{rev.status}</Badge>
+                {rev.status === 'submitted' && Number(rev.employeeUserId) === currentUserId && (
+                  <Button size="sm" data-testid={`ack-review-${rev.reviewId}`} onClick={() => handleAcknowledgeReview(rev.reviewId)}>
+                    Acknowledge
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
     </AppLayout>
   );
 }

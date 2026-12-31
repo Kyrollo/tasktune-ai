@@ -11,7 +11,7 @@ import { TASK_STATUS_LABELS, TASK_PRIORITY_LABELS } from '../../constants/enums'
 import {
   CheckCircle, Circle, Brain, Paperclip, MessageSquare,
   ArrowLeft, Upload, Download, Sparkles, Loader2, AlertTriangle,
-  ListChecks,
+  ListChecks, Clock,
   RefreshCw, Trash2, GitBranch, Plus, Edit3
 } from 'lucide-react';
 import TaskAiBlueprintEditor, { normalizeBlueprintData } from '../../components/ai/TaskAiBlueprintEditor';
@@ -65,18 +65,21 @@ export default function TaskDetails() {
     const fetchData = async () => {
       if (!id) return;
       try {
-        const [taskRes, subtaskRes, progressRes, commentsRes, attachmentsRes, depRes, capsRes] = await Promise.all([
+        const [taskRes, subtaskRes, progressRes, commentsRes, depRes, capsRes] = await Promise.all([
           taskService.getTask(id),
           taskService.getSubtasks(id),
           taskService.getProgress(id).catch(() => ({ data: [] })),
           commentService.getComments(id).catch(() => ({ data: [] })),
-          attachmentService.getAttachments(id).catch(() => ({ data: [] })),
           taskService.getDependencies(id).catch(() => ({ data: { prerequisites: [], dependents: [] } })),
           aiRegistryService.getRuntimeCapabilities().catch(() => ({ data: null })),
         ]);
+        const canLoadAttachments = capsRes?.data?.attachmentsEnabled === true;
         if (capsRes?.data && typeof capsRes.data.attachmentsEnabled === 'boolean') {
           setAttachmentsEnabled(capsRes.data.attachmentsEnabled);
         }
+        const attachmentsRes = canLoadAttachments
+          ? await attachmentService.getAttachments(id).catch(() => ({ data: [] }))
+          : { data: [] };
         const t = taskRes?.data;
         if (t) {
           setTask({

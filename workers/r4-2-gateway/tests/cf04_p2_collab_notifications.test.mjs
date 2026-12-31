@@ -154,8 +154,9 @@ test("CF-04 P2 ReportsController: generate aggregations, role scoping, manual cr
   assert.deepEqual(health, { online: false, statusCode: 503 });
   assert.equal((await send("POST", "/api/reports/ai-generate", tokens.adm, {})).status, 503);
 
-  // Validation: start > end, invalid reportType, Manager forbidden on /generate
-  assert.equal((await send("POST", "/api/reports/generate", tokens.mgr, { reportType: "performance" })).status, 403);
+  // Validation: start > end, invalid reportType, Employee forbidden on /generate, Manager allowed (Phase 4)
+  assert.equal((await send("POST", "/api/reports/generate", tokens.emp, { reportType: "performance" })).status, 403);
+  assert.equal((await send("POST", "/api/reports/generate", tokens.mgr, { reportType: "performance" })).status, 200);
   assert.equal((await send("POST", "/api/reports/generate", tokens.adm, { reportType: "unknown" })).status, 400);
   assert.equal((await send("POST", "/api/reports/generate", tokens.adm, { reportType: "performance", startDate: "2026-12-31", endDate: "2026-01-01" })).status, 400);
 
@@ -168,12 +169,12 @@ test("CF-04 P2 ReportsController: generate aggregations, role scoping, manual cr
     assert.ok(Array.isArray(body.chartData) && body.chartData.length >= 1);
   }
 
-  // Manager creates own manual report; Manager only sees own reports, not Admin's 4 generated reports
+  // Manager creates own manual report; Manager only sees own reports (1 generated + 1 manual), not Admin's 4 generated reports
   const mCreate = await send("POST", "/api/reports", tokens.mgr, { title: "Sprint 1", summary: "On track" });
   assert.equal(mCreate.status, 201);
   const mRep = await mCreate.json();
-  assert.equal((await (await send("GET", "/api/reports", tokens.mgr)).json()).totalCount, 1);
-  assert.equal((await (await send("GET", "/api/reports", tokens.adm)).json()).totalCount, 5);
+  assert.equal((await (await send("GET", "/api/reports", tokens.mgr)).json()).totalCount, 2);
+  assert.equal((await (await send("GET", "/api/reports", tokens.adm)).json()).totalCount, 6);
   assert.equal((await send("GET", `/api/reports/${mRep.reportId}`, tokens.mgr)).status, 200);
   assert.equal((await send("GET", `/api/reports/${mRep.reportId}`, tokens.oth)).status, 404);
 });

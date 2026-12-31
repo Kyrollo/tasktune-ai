@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   useTheme,
@@ -9,11 +9,12 @@ import {
 import { SUPPORTED_LANGUAGES } from '../../i18n/translations';
 import {
   Monitor, Globe, Bell, User, Palette, Laptop, Trash2,
-  Check, Sparkles, Type, SlidersHorizontal, ShieldCheck, KeyRound, Copy
+  Check, Sparkles, Type, SlidersHorizontal, ShieldCheck, KeyRound, Copy, Mail, RefreshCw
 } from 'lucide-react';
 import AppLayout from '../../layouts/AppLayout';
 import { settingsService } from '../../services/settingsService';
 import { authService } from '../../services/authService';
+import { emailService } from '../../services/emailService';
 
 export default function Settings() {
   const { user, logout } = useAuth();
@@ -44,6 +45,47 @@ export default function Settings() {
   const [saveError, setSaveError] = useState('');
   const mustReauthenticateForMfa = mfaReauthenticationRequired || Boolean(user?.requiresMfaSetup && mfaStatus.enabled);
 
+  const canManageCompanyEmail = ['Admin', 'CEO'].includes(user?.role) && !user?.isPlatformAdmin;
+  const [tenantEmail, setTenantEmail] = useState({
+    emailDomain: '',
+    replyToEmail: '',
+    defaultLocale: 'en',
+    verificationStatus: 'unconfigured',
+    verificationRecordHost: '',
+    verificationRecordValue: '',
+    verifiedAt: null,
+    lastCheckAt: null,
+    lastCheckError: null,
+    platformSenderEmail: '',
+    platformSenderName: 'TaskTune AI',
+  });
+  const [tenantEmailOutbox, setTenantEmailOutbox] = useState([]);
+  const [tenantEmailSaving, setTenantEmailSaving] = useState(false);
+  const [tenantEmailVerifying, setTenantEmailVerifying] = useState(false);
+  const [tenantEmailMsg, setTenantEmailMsg] = useState('');
+  const [tenantEmailError, setTenantEmailError] = useState('');
+  const tenantEmailDirtyRef = useRef(false);
+  const tenantEmailSaveSeqRef = useRef(0);
+
+  const loadTenantEmail = useCallback(async ({ forceSettings = false } = {}) => {
+    if (!canManageCompanyEmail) return;
+    const seqAtStart = tenantEmailSaveSeqRef.current;
+    const [cfgRes, outboxRes] = await Promise.allSettled([
+      emailService.getTenantEmailSettings(),
+      emailService.getTenantEmailOutbox({ page: 1, pageSize: 10 }),
+    ]);
+    if (
+      cfgRes.status === 'fulfilled' &&
+      cfgRes.value?.data &&
+      (forceSettings || (!tenantEmailDirtyRef.current && tenantEmailSaveSeqRef.current === seqAtStart))
+    ) {
+      setTenantEmail((prev) => ({ ...prev, ...cfgRes.value.data }));
+    }
+    if (outboxRes.status === 'fulfilled') {
+      setTenantEmailOutbox(Array.isArray(outboxRes.value?.data?.items) ? outboxRes.value.data.items : []);
+    }
+  }, [canManageCompanyEmail]);
+
   const loadSessions = useCallback(async () => {
     const [sessResult, mfaResult] = await Promise.allSettled([
       authService.getSessions(),
@@ -71,7 +113,53 @@ export default function Settings() {
       })
       .catch(() => {});
     loadSessions();
-  }, [applyServerSettings, loadSessions]);
+    if (canManageCompanyEmail) {
+      loadTenantEmail();
+    }
+  }, [applyServerSettings, loadSessions, canManageCompanyEmail, loadTenantEmail]);
+
+  const handleSaveTenantEmail = async (e) => {
+    e.preventDefault();
+    setTenantEmailError('');
+    setTenantEmailMsg('');
+    setTenantEmailSaving(true);
+    tenantEmailSaveSeqRef.current += 1;
+    try {
+      const { data } = await emailService.updateTenantEmailSettings({
+        emailDomain: tenantEmail.emailDomain.trim().toLowerCase(),
+        replyToEmail: tenantEmail.replyToEmail.trim().toLowerCase(),
+        defaultLocale: tenantEmail.defaultLocale,
+      });
+      tenantEmailDirtyRef.current = false;
+      setTenantEmail((prev) => ({ ...prev, ...data }));
+      setTenantEmailMsg(t('tenantEmail.saved'));
+    } catch (err) {
+      setTenantEmailError(err?.response?.data?.message || 'Unable to save company email settings.');
+    } finally {
+      setTenantEmailSaving(false);
+    }
+  };
+
+  const handleVerifyTenantDns = async () => {
+    setTenantEmailError('');
+    setTenantEmailMsg('');
+    setTenantEmailVerifying(true);
+    tenantEmailSaveSeqRef.current += 1;
+    try {
+      const { data } = await emailService.verifyTenantEmailDomain();
+      tenantEmailDirtyRef.current = false;
+      setTenantEmail((prev) => ({ ...prev, ...data }));
+      if (data?.verificationStatus === 'verified') {
+        setTenantEmailMsg('Domain ownership verified via DNS TXT.');
+      } else {
+        setTenantEmailError(data?.lastCheckError || 'DNS TXT verification failed.');
+      }
+    } catch (err) {
+      setTenantEmailError(err?.response?.data?.message || 'Unable to verify DNS right now.');
+    } finally {
+      setTenantEmailVerifying(false);
+    }
+  };
 
   const handleSave = async () => {
     setSaveError('');
@@ -518,6 +606,208 @@ export default function Settings() {
             </form>
           )}
         </div>
+
+        {/* Company Email Domain & Reply-To (Admin / CEO Only) */}
+        {canManageCompanyEmail && (
+          <div data-testid="tenant-email-settings" className="bg-surface border border-border rounded-xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <Mail size={18} className="text-orange shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-text-primary">{t('tenantEmail.title')}</h2>
+                  <p className="text-xs text-text-muted">{t('tenantEmail.desc')}</p>
+                </div>
+              </div>
+              <span
+                data-testid="tenant-email-status"
+                className={`px-2.5 py-1 rounded-full text-xs font-medium border capitalize ${
+                  tenantEmail.verificationStatus === 'verified'
+                    ? 'bg-success/10 text-success border-success/30'
+                    : tenantEmail.verificationStatus === 'failed'
+                      ? 'bg-danger/10 text-danger border-danger/30'
+                      : tenantEmail.verificationStatus === 'pending'
+                        ? 'bg-warning/10 text-warning border-warning/30'
+                        : 'bg-bg text-text-muted border-border'
+                }`}
+              >
+                {tenantEmail.verificationStatus}
+              </span>
+            </div>
+
+            {tenantEmailError && (
+              <div role="alert" className="p-2.5 rounded-lg bg-danger/10 border border-danger/30 text-xs text-danger">
+                {tenantEmailError}
+              </div>
+            )}
+            {tenantEmailMsg && (
+              <div role="status" className="p-2.5 rounded-lg bg-success/10 border border-success/30 text-xs text-success">
+                {tenantEmailMsg}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveTenantEmail} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label htmlFor="tenant-email-domain" className="block text-xs text-text-secondary mb-1">
+                    {t('tenantEmail.domainLabel')}
+                  </label>
+                  <input
+                    id="tenant-email-domain"
+                    type="text"
+                    value={tenantEmail.emailDomain || ''}
+                    onChange={(e) => {
+                      tenantEmailDirtyRef.current = true;
+                      setTenantEmail((prev) => ({ ...prev, emailDomain: e.target.value }));
+                    }}
+                    placeholder={t('tenantEmail.domainPlaceholder')}
+                    className="w-full bg-bg border border-border rounded-lg px-3 py-2 text-xs text-text-primary focus:outline-none focus:border-orange"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="tenant-reply-to" className="block text-xs text-text-secondary mb-1">
+                    {t('tenantEmail.replyToLabel')}
+                  </label>
+                  <input
+                    id="tenant-reply-to"
+                    type="email"
+                    value={tenantEmail.replyToEmail || ''}
+                    onChange={(e) => {
+                      tenantEmailDirtyRef.current = true;
+                      setTenantEmail((prev) => ({ ...prev, replyToEmail: e.target.value }));
+                    }}
+                    placeholder={t('tenantEmail.replyToPlaceholder')}
+                    className="w-full bg-bg border border-border rounded-lg px-3 py-2 text-xs text-text-primary focus:outline-none focus:border-orange"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="tenant-email-locale" className="block text-xs text-text-secondary mb-1">
+                    {t('tenantEmail.localeLabel')}
+                  </label>
+                  <select
+                    id="tenant-email-locale"
+                    value={tenantEmail.defaultLocale || 'en'}
+                    onChange={(e) => {
+                      tenantEmailDirtyRef.current = true;
+                      setTenantEmail((prev) => ({ ...prev, defaultLocale: e.target.value }));
+                    }}
+                    className="w-full bg-bg border border-border rounded-lg px-3 py-2 text-xs text-text-primary focus:outline-none focus:border-orange"
+                  >
+                    <option value="en">English (EN)</option>
+                    <option value="ar">العربية (AR)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-lg bg-bg border border-border text-xs">
+                <p className="text-text-muted mb-1">{t('tenantEmail.senderPreview')}</p>
+                <p className="font-mono text-text-primary break-all">
+                  {`${user?.companyName || 'Workspace'} via ${tenantEmail.platformSenderName || 'TaskTune AI'} <${tenantEmail.platformSenderEmail || 'unconfigured'}>`}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="submit"
+                  data-testid="tenant-email-save-btn"
+                  disabled={tenantEmailSaving}
+                  className="px-4 py-2 rounded-lg bg-orange hover:bg-orange-hover text-white text-xs font-medium transition-colors disabled:opacity-50"
+                >
+                  {tenantEmailSaving ? t('tenantEmail.saving') : t('tenantEmail.saveBtn')}
+                </button>
+              </div>
+            </form>
+
+            {tenantEmail.verificationRecordHost && tenantEmail.verificationRecordValue && (
+              <div data-testid="tenant-email-dns-instructions" className="p-4 rounded-xl bg-bg border border-border space-y-2.5 text-xs">
+                <p className="font-semibold text-text-primary">{t('tenantEmail.dnsHeading')}</p>
+                <p className="text-text-muted">{t('tenantEmail.dnsHint')}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono">
+                  <div className="p-2 rounded bg-surface border border-border break-all">
+                    <span className="block text-[10px] text-text-muted font-sans">Type</span>
+                    TXT
+                  </div>
+                  <div className="p-2 rounded bg-surface border border-border break-all">
+                    <span className="block text-[10px] text-text-muted font-sans">Host</span>
+                    {tenantEmail.verificationRecordHost}
+                  </div>
+                  <div className="p-2 rounded bg-surface border border-border break-all flex items-start justify-between gap-2">
+                    <span className="min-w-0 break-all">
+                      <span className="block text-[10px] text-text-muted font-sans">Value</span>
+                      {tenantEmail.verificationRecordValue}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard?.writeText(tenantEmail.verificationRecordValue)}
+                      aria-label="Copy TXT value"
+                      className="text-text-secondary hover:text-text-primary shrink-0 mt-1"
+                    >
+                      <Copy size={12} />
+                    </button>
+                  </div>
+                </div>
+                {tenantEmail.lastCheckError && (
+                  <p className="text-danger">{tenantEmail.lastCheckError}</p>
+                )}
+                <button
+                  type="button"
+                  data-testid="tenant-email-verify-dns-btn"
+                  onClick={handleVerifyTenantDns}
+                  disabled={tenantEmailVerifying}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange/15 text-orange border border-orange/30 font-medium hover:bg-orange/25 disabled:opacity-50"
+                >
+                  <RefreshCw size={12} className={tenantEmailVerifying ? 'animate-spin' : ''} />
+                  <span>{tenantEmailVerifying ? t('tenantEmail.verifying') : t('tenantEmail.verifyBtn')}</span>
+                </button>
+              </div>
+            )}
+
+            <div data-testid="tenant-email-outbox" className="pt-3 border-t border-border space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-semibold text-text-primary">{t('tenantEmail.outboxTitle')}</h3>
+                  <p className="text-[11px] text-text-muted">{t('tenantEmail.outboxHint')}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadTenantEmail}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-border text-xs text-text-secondary hover:text-text-primary"
+                >
+                  <RefreshCw size={12} /> {t('common.refresh')}
+                </button>
+              </div>
+              {tenantEmailOutbox.length === 0 ? (
+                <p className="text-xs text-text-muted">{t('tenantEmail.outboxEmpty')}</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border text-text-muted">
+                        <th className="py-2 pe-3 text-start font-medium">Template</th>
+                        <th className="py-2 pe-3 text-start font-medium">Recipient</th>
+                        <th className="py-2 pe-3 text-start font-medium">Status</th>
+                        <th className="py-2 pe-3 text-start font-medium">Attempts</th>
+                        <th className="py-2 text-start font-medium">Created</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tenantEmailOutbox.map((item) => (
+                        <tr key={item.id} className="border-b border-border/50 last:border-0">
+                          <td className="py-2 pe-3 font-mono text-text-primary">{item.templateKey}</td>
+                          <td className="py-2 pe-3 text-text-secondary break-all">{item.recipientEmail}</td>
+                          <td className="py-2 pe-3 text-text-primary">{item.status}</td>
+                          <td className="py-2 pe-3 text-text-secondary">{item.attempts}</td>
+                          <td className="py-2 text-text-muted whitespace-nowrap">
+                            {item.createdAt ? new Date(item.createdAt).toLocaleString() : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Active Sessions */}
         <div className="bg-surface border border-border rounded-xl p-5">

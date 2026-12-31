@@ -5,10 +5,11 @@ import { test, expect } from "@playwright/test";
 import { Buffer } from "node:buffer";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import process from "node:process";
 import { startSaas3TenantServer } from "./saas-3tenant-server.mjs";
 import { generateTotpCode } from "../../workers/r4-2-gateway/src/core/totp_mfa.mjs";
 
-const SHOT_DIR = "E:\\TaskTune\\backups\\TaskTune-LATEST\\reports\\e2e-screenshots";
+const SHOT_DIR = process.env.E2E_SHOT_DIR || "test-results/screenshots";
 mkdirSync(SHOT_DIR, { recursive: true });
 
 let srv;
@@ -97,6 +98,7 @@ test.describe.serial("TaskTune SaaS v1 — 3-Tenant 20 Authenticated Customer Jo
     await expect(page.getByText(/Multi-Tenant AI Work Management/i)).toBeVisible();
     await page.getByRole("link", { name: /Launch Workspace/i }).click();
     await page.waitForURL("**/onboarding");
+    await expect(page.locator('input[placeholder="Acme Robotics Inc."]')).toBeVisible({ timeout: 10000 });
     await page.getByLabel(/Company Name/i).fill("Delta Onboard Co");
     await page.getByRole("button", { name: /Continue/i }).click();
     await page.getByLabel(/First Name/i).fill("Dana");
@@ -239,7 +241,7 @@ test.describe.serial("TaskTune SaaS v1 — 3-Tenant 20 Authenticated Customer Jo
   });
 
   test("J8. Knowledge Base EN/AR docs & cross-tenant zero-leak retrieval", async () => {
-    const col = await api("/api/knowledge/collections", { method: "POST", body: { name: "Beta SOPs" }, token: tok.t2Admin });
+    const col = await api("/api/knowledge/collections", { method: "POST", body: { name: "Beta SOPs", grants: [{ granteeType: "Role", granteeId: 0, permission: "Read" }] }, token: tok.t2Admin });
     expect(col.status).toBe(201);
     expect((await api(`/api/knowledge/collections/${col.json.collectionId}/documents`, { method: "POST", body: { title: "سياسة الأمان", content: "CANARY_T2_KB سياسة التحقق بخطوتين" }, token: tok.t2Admin })).status).toBe(201);
     const own = await api("/api/knowledge/query", { method: "POST", body: { query: "CANARY_T2_KB" }, token: tok.t2Emp });
@@ -267,7 +269,9 @@ test.describe.serial("TaskTune SaaS v1 — 3-Tenant 20 Authenticated Customer Jo
   });
 
   test("J11. Dashboards, Reports & Audit CSV export", async () => {
-    expect((await api("/api/dashboards/executive", { token: tok.t2Mgr })).status).toBe(403);
+    // Phase 4 aligned executive dashboard with .NET DashboardsController & App.jsx: ["Manager", "CEO", "Admin"]
+    expect((await api("/api/dashboards/executive", { token: tok.t2Emp })).status).toBe(403);
+    expect((await api("/api/dashboards/executive", { token: tok.t2Mgr })).status).toBe(200);
     expect((await api("/api/dashboards/executive", { token: tok.t2Admin })).status).toBe(200);
     expect((await api("/api/dashboards/supervisor", { token: tok.t2Mgr })).status).toBe(200);
     expect((await api("/api/dashboards/admin", { token: tok.t2Emp })).status).toBe(403);

@@ -47,9 +47,13 @@ export const normalizeAuthUser = (u, token = getAccessToken()) => {
     claims.mfaVerified === true;
   const requiresMfaSetup =
     (isPlatformAdmin || ['HR', 'CEO', 'Admin'].includes(role)) && !mfaAuthenticated;
+  const lifecycleState = u.lifecycleState ? String(u.lifecycleState).toLowerCase() : null;
+  const isWorkspaceSuspended = !isPlatformAdmin && lifecycleState === 'suspended';
+  const canExport = typeof u.canExport === 'boolean' ? u.canExport : ['Admin', 'CEO'].includes(role);
   return {
     id: u.userId ?? u.id,
     companyId: u.companyId ?? claims.companyId ?? null,
+    companyName: u.companyName || null,
     name: u.fullName || u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'User',
     email: u.email || '',
     role,
@@ -57,6 +61,13 @@ export const normalizeAuthUser = (u, token = getAccessToken()) => {
     isPlatformAdmin,
     mfaAuthenticated,
     requiresMfaSetup,
+    lifecycleState,
+    lifecycleReason: u.lifecycleReason || null,
+    suspensionCategory: u.suspensionCategory || null,
+    subscriptionStatus: u.subscriptionStatus || null,
+    suspendedAt: u.suspendedAt || null,
+    canExport,
+    isWorkspaceSuspended,
   };
 };
 
@@ -86,6 +97,11 @@ const PAGE_NAV_MAP = {
     Admin: { label: 'Security Center', path: '/admin/security', icon: 'ShieldCheck' },
   },
   'Knowledge Base': { _default: { label: 'Knowledge Base', path: '/knowledge', icon: 'BookOpen' } },
+  Attendance: { _default: { label: 'Attendance', path: '/attendance', icon: 'Clock3' } },
+  Leave: { _default: { label: 'Leave', path: '/leave', icon: 'CalendarDays' } },
+  Workforce: { _default: { label: 'Workforce', path: '/workforce', icon: 'BriefcaseBusiness' } },
+  Payroll: { _default: { label: 'Payroll', path: '/payroll', icon: 'Wallet' } },
+  Evaluations: { _default: { label: 'Evaluations', path: '/evaluations', icon: 'Star' } },
   Settings: { _default: { label: 'Settings', path: '/settings', icon: 'Settings' } },
 };
 
@@ -118,7 +134,7 @@ const PAGE_ROUTES = {
 };
 
 const ALWAYS_ACCESSIBLE = [
-  '/notifications', '/directory', '/knowledge', '/tasks/', '/profile/',
+  '/notifications', '/directory', '/knowledge', '/evaluations', '/tasks/', '/profile/',
   '/leave', '/attendance', '/workforce', '/payroll', '/settings',
 ];
 
@@ -282,12 +298,29 @@ function readStoredUser() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => readStoredUser());
+  const [bootstrapping, setBootstrapping] = useState(() => !getAccessToken() && hasSessionHint());
   const [permissions, setPermissions] = useState([]);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const [entitlements, setEntitlements] = useState(null);
   const [workspaces, setWorkspaces] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const refreshSessionStatus = useCallback(async (fallbackUser = null) => {
+    try {
+      const { data } = await authService.getSessionStatus();
+      if (data && typeof data === 'object') {
+        const merged = normalizeAuthUser({ ...(fallbackUser || {}), ...data }, getAccessToken());
+        persistAuth({ accessToken: getAccessToken(), user: merged }, true);
+        setUser(merged);
+        return merged;
+      }
+      return fallbackUser;
+    } catch {
+      // Legacy .NET API does not implement /api/auth/session-status (404); keep existing user state.
+      return fallbackUser;
+    }
+  }, []);
 
   const refreshWorkspaces = useCallback(async () => {
     try {
@@ -347,47 +380,57 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      purgeLegacyTokens();
-      let token = getAccessToken();
-      let stored = readStoredUser();
+      try {
+        purgeLegacyTokens();
+        let token = getAccessToken();
+        let stored = readStoredUser();
 
-      if (!token && hasSessionHint()) {
-        try {
-          const refreshed = await refreshAccessToken();
-          if (cancelled) return;
-          token = refreshed.accessToken;
-          stored = normalizeAuthUser(refreshed.user || stored || {}, token);
-        } catch {
-          if (cancelled) return;
-          clearAllAuthStorage({ broadcast: false });
-          setUser(null);
-          setPermissionsLoaded(true);
-          return;
+        if (!token && hasSessionHint()) {
+          try {
+            const refreshed = await refreshAccessToken();
+            if (cancelled) return;
+            token = refreshed.accessToken;
+            stored = normalizeAuthUser(refreshed.user || stored || {}, token);
+          } catch {
+            if (cancelled) return;
+            clearAllAuthStorage({ broadcast: false });
+            setUser(null);
+            setPermissionsLoaded(true);
+            return;
+          }
         }
-      }
 
-      if (token && stored) {
-        const normalized = normalizeAuthUser(stored, token);
-        setUser(normalized);
-        if (normalized?.isPlatformAdmin) {
-          setPermissions([]);
-          setEntitlements(null);
-          setWorkspaces([]);
-          setPermissionsLoaded(true);
+        if (token && stored) {
+          const normalized = normalizeAuthUser(stored, token);
+          setUser(normalized);
+          if (normalized?.isPlatformAdmin) {
+            setPermissions([]);
+            setEntitlements(null);
+            setWorkspaces([]);
+            setPermissionsLoaded(true);
+          } else if (normalized?.isWorkspaceSuspended) {
+            setPermissions([]);
+            setEntitlements(null);
+            setWorkspaces([]);
+            setPermissionsLoaded(true);
+            refreshSessionStatus(normalized);
+          } else {
+            fetchPermissions(normalized.role);
+            refreshEntitlements();
+            refreshWorkspaces();
+          }
         } else {
-          fetchPermissions(normalized.role);
-          refreshEntitlements();
-          refreshWorkspaces();
+          setPermissionsLoaded(true);
         }
-      } else {
-        setPermissionsLoaded(true);
+      } finally {
+        if (!cancelled) setBootstrapping(false);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [fetchPermissions, refreshEntitlements, refreshWorkspaces]);
+  }, [fetchPermissions, refreshEntitlements, refreshWorkspaces, refreshSessionStatus]);
 
   const establishSession = useCallback(async (sessionData, rememberMe = true) => {
     const userData = normalizeAuthUser(sessionData?.user || sessionData, sessionData?.accessToken);
@@ -399,7 +442,13 @@ export function AuthProvider({ children }) {
       rememberMe
     );
     setUser(userData);
+    setBootstrapping(false);
     if (userData?.isPlatformAdmin) {
+      setPermissions([]);
+      setEntitlements(null);
+      setWorkspaces([]);
+      setPermissionsLoaded(true);
+    } else if (userData?.isWorkspaceSuspended) {
       setPermissions([]);
       setEntitlements(null);
       setWorkspaces([]);
@@ -427,11 +476,11 @@ export function AuthProvider({ children }) {
     );
   }, [establishSession, user]);
 
-  const login = useCallback(async (email, password, rememberMe = true, mfa = null, turnstileToken = null) => {
+  const login = useCallback(async (email, password, rememberMe = true, mfa = null, turnstileToken = null, companyId = null) => {
     setLoading(true);
     setError(null);
     try {
-      const { data } = await authService.login(email, password, mfa, rememberMe, turnstileToken);
+      const { data } = await authService.login(email, password, mfa, rememberMe, turnstileToken, companyId);
       if (data?.mfaRequired && !data?.accessToken) {
         const msg = data.message || 'MFA verification code required.';
         setError(msg);
@@ -453,20 +502,50 @@ export function AuthProvider({ children }) {
     }
   }, [establishSession]);
 
+  const platformLogin = useCallback(async (email, password, mfa = null) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const { data } = await authService.platformLogin(email, password, mfa);
+      if (data?.mfaRequired && !data?.accessToken) {
+        const msg = data.message || 'Platform administrator MFA verification is required.';
+        setError(msg);
+        const wrapped = new Error(msg);
+        wrapped.mfaRequired = true;
+        throw wrapped;
+      }
+      return await establishSession(data, false);
+    } catch (err) {
+      if (err?.mfaRequired) throw err;
+      const msg = err.response?.data?.message || 'Operator login failed. Please check your credentials and MFA code.';
+      setError(msg);
+      const wrapped = new Error(msg);
+      wrapped.mfaRequired = Boolean(err.response?.data?.mfaRequired);
+      throw wrapped;
+    } finally {
+      setLoading(false);
+    }
+  }, [establishSession]);
+
   const logout = useCallback(async () => {
     try {
-      await authService.logout();
+      if (user?.isPlatformAdmin) {
+        await authService.platformLogout();
+      } else {
+        await authService.logout();
+      }
     } catch {
       // Ignore logout transport failures and wipe local state cleanly.
     } finally {
       clearAllAuthStorage();
       setUser(null);
+      setBootstrapping(false);
       setPermissions([]);
       setEntitlements(null);
       setWorkspaces([]);
       setPermissionsLoaded(false);
     }
-  }, []);
+  }, [user]);
 
   const hasPermission = useCallback((resource, action = 'access') => {
     if (!user) return false;
@@ -489,6 +568,9 @@ export function AuthProvider({ children }) {
 
   const getNav = useCallback(() => {
     if (!user) return [];
+    if (!user.isPlatformAdmin && user.isWorkspaceSuspended) {
+      return [];
+    }
     if (user.requiresMfaSetup) {
       return [{ label: 'Account Settings', path: '/settings', icon: 'Settings' }];
     }
@@ -519,14 +601,35 @@ export function AuthProvider({ children }) {
     for (const item of forcedByRole[user.role] || []) {
       if (!nav.some((entry) => entry.path === item.path)) nav.push(item);
     }
-    // Excluded post-MVP HR routes (/leave, /attendance, /workforce, /payroll) and v1.1 /evaluations
-    // are intentionally omitted from active v1 navigation (RSK-12 & D3).
-    const hiddenPaths = new Set(['/leave', '/attendance', '/workforce', '/payroll', '/evaluations']);
-    return nav.filter((entry) => !hiddenPaths.has(entry.path));
-  }, [user, permissions]);
+    // Phase 6 & 7: Enable Attendance, Leave, Workforce, Payroll (gated by hr.modules plan feature) & Evaluations.
+    const hrEnabled = hasFeature('hr.modules');
+    const hrPhaseItems = [
+      { label: 'Evaluations', path: '/evaluations', icon: 'Star', show: true },
+      { label: 'Attendance', path: '/attendance', icon: 'Clock3', show: hrEnabled },
+      { label: 'Leave', path: '/leave', icon: 'CalendarDays', show: hrEnabled },
+      { label: 'Workforce', path: '/workforce', icon: 'BriefcaseBusiness', show: hrEnabled },
+      { label: 'Payroll', path: '/payroll', icon: 'Wallet', show: hrEnabled },
+    ];
+    for (const item of hrPhaseItems) {
+      if (item.show && !nav.some((entry) => entry.path === item.path)) {
+        nav.push({ label: item.label, path: item.path, icon: item.icon });
+      }
+    }
+    return nav;
+  }, [user, permissions, hasFeature]);
 
   const getDefaultRoute = useCallback(
-    () => (user ? (user.requiresMfaSetup ? '/settings' : user.isPlatformAdmin ? '/platform' : DEFAULT_ROUTE[user.role] || '/dashboard') : '/login'),
+    () => (
+      user
+        ? (!user.isPlatformAdmin && user.isWorkspaceSuspended
+            ? '/workspace-suspended'
+            : user.requiresMfaSetup
+              ? '/settings'
+              : user.isPlatformAdmin
+                ? '/platform'
+                : DEFAULT_ROUTE[user.role] || '/dashboard')
+        : '/login'
+    ),
     [user]
   );
 
@@ -560,7 +663,9 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
+        bootstrapping,
         login,
+        platformLogin,
         logout,
         establishSession,
         getNav,

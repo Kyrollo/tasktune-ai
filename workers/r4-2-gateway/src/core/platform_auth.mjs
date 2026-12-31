@@ -4,7 +4,7 @@ import { GatewayError } from "./errors.mjs";
 
 const MAX_STEP_UP_AGE_SEC = 15 * 60; // 15 minutes
 
-export async function resolvePlatformContextFromBearer(request, jwtService, db, { requireStepUp = false } = {}) {
+export async function resolvePlatformContextFromBearer(request, jwtService, db, { requireStepUp = false, env = {} } = {}) {
   const auth = request.headers.get("authorization") || "";
   const match = auth.match(/^Bearer\s+(.+)$/i);
   if (!match) {
@@ -37,6 +37,20 @@ export async function resolvePlatformContextFromBearer(request, jwtService, db, 
     throw new GatewayError(403, "PLATFORM_ADMIN_REQUIRED", "Invalid platform administrator claim.");
   }
 
+  const sessionId = typeof claims?.sid === "string" && claims.sid.trim() ? claims.sid.trim() : null;
+  if (!sessionId && env?.ENVIRONMENT && env.ENVIRONMENT !== "local") {
+    throw new GatewayError(401, "SESSION_REQUIRED", "A durable platform session is required.");
+  }
+  if (sessionId) {
+    const sessRow = await db
+      .prepare("SELECT id, revoked_at, expires_at FROM platform_admin_sessions WHERE id = ? AND platform_admin_id = ?")
+      .bind(sessionId, adminId)
+      .first();
+    if (!sessRow || sessRow.revoked_at !== null || sessRow.expires_at <= new Date().toISOString()) {
+      throw new GatewayError(401, "SESSION_REVOKED", "Platform session has been revoked or expired.");
+    }
+  }
+
   const adminRow = await db
     .prepare("SELECT id, email, display_name, role, mfa_enabled, is_active FROM platform_admins WHERE id = ?")
     .bind(adminId)
@@ -50,6 +64,7 @@ export async function resolvePlatformContextFromBearer(request, jwtService, db, 
     email: adminRow.email,
     displayName: adminRow.display_name,
     role: adminRow.role,
+    sessionId,
     mfaVerified: true,
     mfaVerifiedAt: Number(claims?.mfaVerifiedAt || 0),
   });

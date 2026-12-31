@@ -141,7 +141,7 @@ test("Daily limits reset at UTC rollover, shed AI, keep health available", async
   db.exec("INSERT INTO daily_request_usage VALUES(1,'2001-01-01',100),(2,date('now'),96)");
   const agent = "agents/agent1_chatbot/invoke";
   const live = await send("POST", agent);
-  assert.equal((await live.json()).error, "AI_RESERVATION_UNAVAILABLE");
+  assert.equal((await live.json()).error, "AI_BYOK_REQUIRED"); // Phase 8 replaced AI_RESERVATION_UNAVAILABLE stub with real BYOK enforcement.
   db.exec("UPDATE daily_request_usage SET requests=69 WHERE company_id=1");
   assert.equal((await send("GET","notifications")).headers.get("x-tasktune-quota-status"), "quota-warn-70");
   db.exec("UPDATE daily_request_usage SET requests=84 WHERE company_id=1");

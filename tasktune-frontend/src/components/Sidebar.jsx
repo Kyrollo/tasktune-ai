@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -5,13 +6,13 @@ import {
   LayoutDashboard, Star, Building2, Bell, CheckSquare, ListTodo, BriefcaseBusiness,
   FolderKanban, BarChart3, Brain, Shield, ShieldCheck, Users, FileText,
   MessageSquare, ChevronLeft, ChevronRight, LogOut, Zap, Settings,
-  CreditCard, BookOpen, CalendarDays, Clock3, X
+  CreditCard, BookOpen, CalendarDays, Clock3, Wallet, X
 } from 'lucide-react';
 
 const iconMap = {
   LayoutDashboard, Star, Building2, Bell, CheckSquare, ListTodo, BriefcaseBusiness,
   FolderKanban, BarChart3, Brain, Shield, ShieldCheck, Users, FileText,
-  MessageSquare, Settings, CreditCard, BookOpen, CalendarDays, Clock3,
+  MessageSquare, Settings, CreditCard, BookOpen, CalendarDays, Clock3, Wallet,
 };
 
 export default function Sidebar({ collapsed = false, onToggleCollapse, mobileOpen = false, onCloseMobile }) {
@@ -19,6 +20,15 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, mobileOpe
   const { isRtl, t } = useTheme();
   const navigate = useNavigate();
   const navItems = getNav();
+
+  useEffect(() => {
+    if (!mobileOpen || !onCloseMobile) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
 
   const handleLogout = async () => {
     await logout();
@@ -35,9 +45,14 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, mobileOpe
         />
       )}
       <aside
-        className={`fixed top-0 start-0 h-screen bg-surface border-e border-border flex flex-col z-40 transition-all duration-300 ${
+        aria-label={t('Primary navigation', 'Primary navigation')}
+        className={`fixed top-0 start-0 lg:sticky lg:top-0 lg:shrink-0 h-screen bg-surface border-e border-border flex-col z-40 transition-all duration-300 ${
           collapsed ? 'lg:w-[72px]' : 'lg:w-[260px]'
-        } w-[260px] ${mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0'}`}
+        } w-[260px] ${
+          mobileOpen
+            ? 'flex translate-x-0'
+            : `hidden lg:flex ${isRtl ? 'translate-x-full' : '-translate-x-full'} lg:translate-x-0`
+        }`}
       >
         <div className="h-16 flex items-center justify-between gap-3 px-5 border-b border-border shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -58,7 +73,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, mobileOpe
           )}
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-4 px-3">
+        <nav aria-label={t('Primary navigation', 'Primary navigation')} className="flex-1 overflow-y-auto py-4 px-3">
           <div className="space-y-1">
             {navItems.map((item) => {
               const Icon = iconMap[item.icon] || LayoutDashboard;

@@ -232,7 +232,8 @@ test("Phase D Billing (9 routes) & Stripe Test-Mode Webhook Matrix (local determ
   const plansRes = await send("GET", "/api/billing/plans", undefined, tokens.min);
   assert.equal(plansRes.status, 200);
   const plansBody = await plansRes.json();
-  assert.ok(plansBody.items.some((p) => p.code === "max" && p.monthlyPriceCents === 29900 && p.isPlaceholderPricing === true));
+  assert.ok(plansBody.items.some((p) => p.code === "max" && p.monthlyPriceCents === 29900 && p.isPlaceholderPricing === false));
+  assert.ok(plansBody.items.some((p) => p.code === "starter" && p.monthlyPriceCents === 0 && p.isPlaceholderPricing === true));
 
   // Route 3: PUT /api/billing/customer
   const cusRes = await send("PUT", "/api/billing/customer", { billingEmail: "billing@min.test", companyLegalName: "MinCorp LLC", taxId: "EG-12345" }, tokens.min);
@@ -373,18 +374,27 @@ test("Phase D Billing (9 routes) & Stripe Test-Mode Webhook Matrix (local determ
   assert.equal(whRef2.status, 200);
   assert.equal(db.prepare("SELECT COUNT(*) AS cnt FROM billing_refunds WHERE external_refund_id = 're_wh_uniq_1'").get().cnt, 1);
 
-  // customer.subscription.deleted -> suspended
-  const subDel = await sendWebhook({ id: "evt_del_1", type: "customer.subscription.deleted", created: baseNow + 80, data: { object: { subscription: "sub_test_min_001" } } });
-  assert.equal(subDel.status, 200);
-  assert.equal(db.prepare("SELECT state FROM tenant_lifecycle WHERE company_id = 1").get().state, "suspended");
-
-  // Route 2: GET /api/billing/summary
+  // Route 2: GET /api/billing/summary while active (BEFORE suspension freezes billing reads!)
   const sumRes = await send("GET", "/api/billing/summary", undefined, tokens.min);
   assert.equal(sumRes.status, 200);
   const sum = await sumRes.json();
   assert.equal(sum.providerMode, "stripe_test");
   assert.equal(sum.invoices.length, 2);
   assert.equal(sum.subscription.planCode, "max");
+
+  // customer.subscription.deleted -> suspended (export-only freeze: billing & reads denied with 403 TENANT_SUSPENDED!)
+  const subDel = await sendWebhook({ id: "evt_del_1", type: "customer.subscription.deleted", created: baseNow + 80, data: { object: { subscription: "sub_test_min_001" } } });
+  assert.equal(subDel.status, 200);
+  assert.equal(db.prepare("SELECT state FROM tenant_lifecycle WHERE company_id = 1").get().state, "suspended");
+  const suspSum = await send("GET", "/api/billing/summary", undefined, tokens.min);
+  assert.equal(suspSum.status, 403);
+  assert.equal((await suspSum.json()).error, "TENANT_SUSPENDED");
+  const suspChk = await send("POST", "/api/billing/checkout-session", { planCode: "max" }, tokens.min);
+  assert.equal(suspChk.status, 403);
+  assert.equal((await suspChk.json()).error, "TENANT_SUSPENDED");
+  const suspRead = await send("GET", "/api/projects", undefined, tokens.min);
+  assert.equal(suspRead.status, 403);
+  assert.equal((await suspRead.json()).error, "TENANT_SUSPENDED");
 
   // Sandbox direct completion works ONLY when explicitly enabled
   const sbxChk = await (await send("POST", "/api/billing/checkout-session", { planCode: "max" }, tokens.def, {}, { BILLING_PROVIDER: "sandbox", ALLOW_SANDBOX_CHECKOUT: "true" })).json();

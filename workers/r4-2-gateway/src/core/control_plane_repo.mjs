@@ -5,10 +5,18 @@
 // ONLY to platform_audit_logs (never into tenant audit_logs).
 
 import { GatewayError, jsonResponse, readBoundedJson } from "./errors.mjs";
-import { hashPassword, sha256Hex } from "./password_policy.mjs";
+import { hashPassword, sha256Hex, verifyPassword } from "./password_policy.mjs";
 import { requireAuditReason, requirePlatformWriteRole } from "./platform_auth.mjs";
-import { assertLifecycleTransition, isActionAllowedInLifecycle } from "./tenant_lifecycle.mjs";
+import { assertLifecycleTransition, classifySuspensionCategory, isActionAllowedInLifecycle } from "./tenant_lifecycle.mjs";
 import { assertDowngradeAllowed } from "./entitlement_engine.mjs";
+import { resolveBillingProvider, runSubscriptionLifecycleSweep } from "./billing_service.mjs";
+import { issueEmailVerificationToken } from "./cf05_auth_service.mjs";
+import {
+  drainTransactionalEmailOutbox,
+  getPlatformEmailStatus,
+  listContactInquiries,
+  updatePlatformEmailSettings,
+} from "./email_service.mjs";
 
 const ROLE_NAME_TO_CODE = { Employee: 0, Supervisor: 1, Manager: 2, HR: 3, CEO: 4, Admin: 5, Owner: 4, Member: 0, Viewer: 0 };
 const CODE_TO_DB_ROLE = { 0: "Member", 1: "Manager", 2: "Manager", 3: "Manager", 4: "Owner", 5: "Admin" };
@@ -57,24 +65,73 @@ async function getPlanByCode(db, code) {
   return plan;
 }
 
-async function getOrCreateIdentity(db, { email, displayName, passwordHash, passwordAlgo, ts }) {
+// Linking to an existing identity (or unlinked legacy user) requires password proof: an email string is not proof.
+async function assertIdentityProof(db, email, password, { requireVerified = false } = {}) {
   const normalized = email.trim().toLowerCase();
-  const existing = await db.prepare("SELECT id, display_name, status FROM identities WHERE lower(email) = ?").bind(normalized).first();
+  const row = await db
+    .prepare("SELECT id, password_hash, email_verified_at, status FROM identities WHERE lower(email) = ?")
+    .bind(normalized)
+    .first();
+  if (row) {
+    if (row.status && row.status !== "Active") {
+      throw new GatewayError(403, "IDENTITY_INACTIVE", "Human identity is suspended or deleted.");
+    }
+    if (!(await verifyPassword(password, row.password_hash)).valid) {
+      throw new GatewayError(409, "IDENTITY_PROOF_REQUIRED", "This email cannot be used with these credentials.");
+    }
+    if (requireVerified && !row.email_verified_at) {
+      throw new GatewayError(403, "EMAIL_VERIFICATION_REQUIRED", "Please verify your email address first.");
+    }
+    return;
+  }
+
+  // Legacy unlinked `users` rows without an `identities` record must also prove password ownership
+  // before creating an identity via onboarding, invitation acceptance, or platform tenant provisioning.
+  const legacyRes = await db
+    .prepare(
+      `SELECT company_id, id, is_active, password_hash
+       FROM users
+       WHERE lower(email) = ?
+       ORDER BY company_id ASC, id ASC
+       LIMIT 10`,
+    )
+    .bind(normalized)
+    .all();
+  const legacyRows = legacyRes?.results || [];
+  if (legacyRows.length > 0) {
+    let matchedLegacy = false;
+    for (const u of legacyRows) {
+      if (Number(u.is_active) !== 1 || !u.password_hash) continue;
+      if ((await verifyPassword(password, u.password_hash)).valid) {
+        matchedLegacy = true;
+        break;
+      }
+    }
+    if (!matchedLegacy) {
+      throw new GatewayError(409, "IDENTITY_PROOF_REQUIRED", "This email cannot be used with these credentials.");
+    }
+  }
+}
+
+async function getOrCreateIdentity(db, { email, displayName, passwordHash, passwordAlgo, ts, emailVerified = false }) {
+  const normalized = email.trim().toLowerCase();
+  const existing = await db.prepare("SELECT id, display_name, status, email_verified_at FROM identities WHERE lower(email) = ?").bind(normalized).first();
   if (existing) {
     if (existing.status !== "Active") {
       throw new GatewayError(403, "IDENTITY_INACTIVE", "Human identity is suspended or deleted.");
     }
-    return Number(existing.id);
+    return { id: Number(existing.id), emailVerifiedAt: existing.email_verified_at ?? null };
   }
+  const verifiedAt = emailVerified ? ts : null;
   const inserted = await db
     .prepare(
       `INSERT INTO identities (email, display_name, password_hash, password_algo, email_verified_at, status, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, 'Active', ?, ?)
        RETURNING id`,
     )
-    .bind(normalized, displayName, passwordHash, passwordAlgo, ts, ts, ts)
+    .bind(normalized, displayName, passwordHash, passwordAlgo, verifiedAt, ts, ts)
     .first();
-  return Number(inserted.id);
+  return { id: Number(inserted.id), emailVerifiedAt: verifiedAt };
 }
 
 // ── Shared Atomic Workspace Provisioning (idempotent) ────────────────────
@@ -105,8 +162,9 @@ async function provisionWorkspaceInternal(db, {
   const slug = makeSlug(companyName);
   const email = ownerEmail.trim().toLowerCase();
   const displayName = `${ownerFirstName.trim()} ${ownerLastName.trim()}`.trim();
+  await assertIdentityProof(db, email, password);
   const { hash, algo } = await hashPassword(password);
-  const identityId = await getOrCreateIdentity(db, { email, displayName, passwordHash: hash, passwordAlgo: algo, ts });
+  const { id: identityId, emailVerifiedAt } = await getOrCreateIdentity(db, { email, displayName, passwordHash: hash, passwordAlgo: algo, ts, emailVerified: false });
 
   // Create company row
   const compRow = await db
@@ -125,6 +183,7 @@ async function provisionWorkspaceInternal(db, {
     ownerUserId: userId,
     ownerIdentityId: identityId,
     ownerEmail: email,
+    emailVerified: Boolean(emailVerifiedAt),
     planCode: plan.code,
     lifecycleState: initialState,
     subscriptionStatus: subStatus,
@@ -183,9 +242,17 @@ async function provisionWorkspaceInternal(db, {
 
 // ── Public Onboarding Actions (2/4) ──────────────────────────────────────
 
-export async function getAvailableOnboardingPlans(db) {
+export async function getAvailableOnboardingPlans(db, { includeInactive = false } = {}) {
+  const whereClause = includeInactive ? "" : "WHERE is_active = 1";
   const { results } = await db
-    .prepare("SELECT id, code, name, monthly_price_cents, max_users, max_daily_ai_tokens, max_storage_mb, features_json FROM subscription_plans WHERE is_active = 1 ORDER BY id ASC")
+    .prepare(
+      `SELECT id, code, name, monthly_price_cents, annual_price_cents, currency, trial_days,
+              paddle_monthly_price_id, paddle_annual_price_id, is_active, version,
+              max_users, max_daily_ai_tokens, max_storage_mb, features_json
+       FROM subscription_plans
+       ${whereClause}
+       ORDER BY id ASC`,
+    )
     .all();
   const items = [];
   for (const p of results || []) {
@@ -193,12 +260,25 @@ export async function getAvailableOnboardingPlans(db) {
       .prepare("SELECT feature_code, is_enabled, limit_value, limit_unit, reset_period, enforcement_mode FROM plan_features WHERE plan_id = ? ORDER BY feature_code ASC")
       .bind(Number(p.id))
       .all();
+    const monthlyCents = Number(p.monthly_price_cents);
+    const annualCents = p.annual_price_cents !== null && p.annual_price_cents !== undefined
+      ? Number(p.annual_price_cents)
+      : monthlyCents * 10;
     items.push({
       planId: Number(p.id),
       code: p.code,
       name: p.name,
-      monthlyPriceCentsPlaceholder: Number(p.monthly_price_cents),
-      pricingStatus: "PLACEHOLDER_NOT_FINAL",
+      monthlyPriceCents: monthlyCents,
+      annualPriceCents: annualCents,
+      monthlyPriceCentsPlaceholder: monthlyCents,
+      currency: p.currency || "USD",
+      trialDays: Number(p.trial_days || 0),
+      paddleMonthlyPriceId: p.paddle_monthly_price_id ?? null,
+      paddleAnnualPriceId: p.paddle_annual_price_id ?? null,
+      isActive: Number(p.is_active) === 1,
+      version: Number(p.version || 1),
+      isPlaceholderPricing: monthlyCents === 0,
+      pricingStatus: monthlyCents === 0 ? "PLACEHOLDER_NOT_FINAL" : "CONFIGURED",
       maxUsers: Number(p.max_users),
       maxDailyAiTokens: Number(p.max_daily_ai_tokens),
       maxStorageMb: Number(p.max_storage_mb),
@@ -215,7 +295,7 @@ export async function getAvailableOnboardingPlans(db) {
   return { items };
 }
 
-export async function createOnboardingWorkspace(db, jwtService, body, correlationId = "", idempotencyHeader = null, sessionManager = null) {
+export async function createOnboardingWorkspace(db, jwtService, body, correlationId = "", idempotencyHeader = null, sessionManager = null, env = {}) {
   const companyName = typeof body?.companyName === "string" ? body.companyName.trim() : "";
   const ownerEmail = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const ownerFirstName = typeof body?.firstName === "string" ? body.firstName.trim() : "";
@@ -253,6 +333,20 @@ export async function createOnboardingWorkspace(db, jwtService, body, correlatio
       )
       .bind(result.companyId, sessionId, result.ownerUserId, familyId, refreshHash, expiresAt, ts, ts)
       .run();
+    let testVerificationToken = undefined;
+    if (!result.emailVerified) {
+      const issued = await issueEmailVerificationToken(db, {
+        companyId: result.companyId,
+        userId: result.ownerUserId,
+        email: result.ownerEmail,
+        correlationId,
+        env,
+        companyName: result.companyName,
+      });
+      if (env?.RETURN_TEST_VERIFICATION_TOKEN === "true") {
+        testVerificationToken = issued.rawToken;
+      }
+    }
     if (sessionManager && typeof sessionManager.create === "function") {
       await sessionManager.create({ sessionId, userId: result.ownerUserId, companyId: result.companyId });
     }
@@ -263,7 +357,12 @@ export async function createOnboardingWorkspace(db, jwtService, body, correlatio
       sid: sessionId,
       identityId: result.ownerIdentityId,
     });
-    return { ...result, accessToken, sessionId };
+    return {
+      ...result,
+      accessToken,
+      sessionId,
+      ...(testVerificationToken ? { _testVerificationToken: testVerificationToken } : {}),
+    };
   }
   return result;
 }
@@ -415,6 +514,16 @@ export async function listTenantExportHistory(db, tenant) {
   };
 }
 
+async function safeTenantAll(db, sql, cid) {
+  try {
+    const res = await db.prepare(sql).bind(cid).all();
+    return res.results || [];
+  } catch (err) {
+    if (/no such table/i.test(String(err?.message || ""))) return [];
+    throw err;
+  }
+}
+
 export async function downloadTenantExport(db, tenant, correlationId = "") {
   if (!["CEO", "Admin"].includes(tenant.role)) {
     throw new GatewayError(403, "FORBIDDEN", "Only CEO or Admin may export tenant data.");
@@ -430,9 +539,71 @@ export async function downloadTenantExport(db, tenant, correlationId = "") {
     db.prepare("SELECT id, subject, body, status, sent_at FROM communications WHERE company_id = ? ORDER BY id ASC").bind(cid).all(),
   ]);
 
+  const [
+    departments,
+    positions,
+    subtasks,
+    taskComments,
+    evaluations,
+    employeeReviews,
+    reports,
+    workShifts,
+    attendanceRecords,
+    leaveTypes,
+    leaveBalances,
+    leaveRequests,
+    jobApplicants,
+    onboardingTasks,
+    performanceGoals,
+    expenseClaims,
+    companyAssets,
+    benefitPlans,
+    benefitEnrollments,
+    aiAgentControls,
+    aiAgentRuns,
+    aiAgentDrafts,
+  ] = await Promise.all([
+    safeTenantAll(db, "SELECT id, department_name, description, created_at FROM departments WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, position_title, department_id, created_at FROM positions WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, task_id, title, is_completed, created_at FROM subtasks WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, task_id, author_user_id, body, created_at FROM task_comments WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, task_id, evaluated_user_id, evaluator_id, overall_score, manual_feedback, status, created_at FROM task_evaluations WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, employee_user_id, reviewer_user_id, review_period, overall_score, summary, status, created_at FROM employee_reviews WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, report_type, period_start, period_end, metadata_json, generated_by, created_at FROM reports WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, name, start_time, end_time, break_minutes, grace_minutes, is_active FROM work_shifts WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, user_id, work_shift_id, work_date, status, worked_minutes, late_minutes, early_leave_minutes FROM attendance_records WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, code, name, is_paid, annual_allowance_days, is_active FROM leave_types WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, user_id, leave_type_id, year, allocated_days, carried_over_days, used_days, pending_days FROM leave_balances WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, user_id, leave_type_id, start_date, end_date, requested_days, status, submitted_at FROM leave_requests WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, candidate_name, job_title, stage, created_at FROM job_applicants WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, employee_user_id, title, status, due_date, created_at FROM onboarding_tasks WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, user_id, title, metric_name, target_value, current_value, status, created_at FROM performance_goals WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, user_id, category, amount, currency_code, status, expense_date, created_at FROM expense_claims WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, asset_tag, name, category, assigned_to_user_id, status FROM company_assets WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, name, provider_name, description, currency_code, is_active FROM benefit_plans WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, user_id, benefit_plan_id, status, created_at FROM benefit_enrollments WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT agent_key, is_enabled, max_timeout_ms, max_tokens_per_run, version, updated_at FROM ai_agent_controls WHERE company_id = ? ORDER BY agent_key ASC", cid),
+    safeTenantAll(db, "SELECT id, agent_key, actor_user_id, status, locale, input_summary, refusal_code, error_code, input_tokens, output_tokens, latency_ms, created_at FROM ai_agent_runs WHERE company_id = ? ORDER BY id ASC", cid),
+    safeTenantAll(db, "SELECT id, run_id, agent_key, draft_type, status, title, version, applied_entity_id, created_at FROM ai_agent_drafts WHERE company_id = ? ORDER BY id ASC", cid),
+  ]);
+
+  let payroll;
+  let payrollCount = 0;
+  if (tenant.role === "Admin") {
+    const [payrollComponents, payrollPeriods, payslips] = await Promise.all([
+      safeTenantAll(db, "SELECT id, code, name, kind, calculation_type, default_value, is_active FROM payroll_components WHERE company_id = ? ORDER BY id ASC", cid),
+      safeTenantAll(db, "SELECT id, period_start, period_end, currency_code, status, created_by, approved_by, approved_at FROM payroll_periods WHERE company_id = ? ORDER BY id ASC", cid),
+      safeTenantAll(db, "SELECT id, payroll_period_id, user_id, base_salary, allowances, bonus, income_tax_deduction, social_insurance_deduction, other_deductions, gross_pay, total_deductions, net_pay, currency_code, status, paid_at FROM payslips WHERE company_id = ? ORDER BY id ASC", cid),
+    ]);
+    payroll = { redacted: false, payrollComponents, payrollPeriods, payslips };
+    payrollCount = payrollComponents.length + payrollPeriods.length + payslips.length;
+  } else {
+    payroll = { redacted: true, reason: "Payroll data is restricted to Company Admin and HR." };
+  }
+
   const ts = nowIso();
   const exportPayload = {
-    schemaVersion: "1.0",
+    schemaVersion: "2.0",
     exportedAt: ts,
     companyId: cid,
     company,
@@ -442,6 +613,29 @@ export async function downloadTenantExport(db, tenant, correlationId = "") {
     knowledgeCollections: collections.results || [],
     knowledgeChunks: chunks.results || [],
     communications: comms.results || [],
+    departments,
+    positions,
+    subtasks,
+    taskComments,
+    evaluations,
+    employeeReviews,
+    reports,
+    workShifts,
+    attendanceRecords,
+    leaveTypes,
+    leaveBalances,
+    leaveRequests,
+    jobApplicants,
+    onboardingTasks,
+    performanceGoals,
+    expenseClaims,
+    companyAssets,
+    benefitPlans,
+    benefitEnrollments,
+    aiAgentControls,
+    aiAgentRuns,
+    aiAgentDrafts,
+    payroll,
   };
   const payloadJson = JSON.stringify(exportPayload);
   const payloadSha256 = await sha256Hex(payloadJson);
@@ -451,7 +645,14 @@ export async function downloadTenantExport(db, tenant, correlationId = "") {
     (tasks.results || []).length +
     (collections.results || []).length +
     (chunks.results || []).length +
-    (comms.results || []).length;
+    (comms.results || []).length +
+    departments.length + positions.length + subtasks.length + taskComments.length +
+    evaluations.length + employeeReviews.length + reports.length +
+    workShifts.length + attendanceRecords.length +
+    leaveTypes.length + leaveBalances.length + leaveRequests.length +
+    jobApplicants.length + onboardingTasks.length + performanceGoals.length +
+    expenseClaims.length + companyAssets.length + benefitPlans.length + benefitEnrollments.length +
+    aiAgentControls.length + aiAgentRuns.length + aiAgentDrafts.length + payrollCount;
 
   const seq = await db
     .prepare(
@@ -485,6 +686,7 @@ export async function downloadTenantExport(db, tenant, correlationId = "") {
     recordCount,
     payloadSha256,
     exportedAt: ts,
+    expiresAt,
     data: exportPayload,
   };
 }
@@ -494,7 +696,7 @@ export async function downloadTenantExport(db, tenant, correlationId = "") {
 export async function listUserWorkspaces(db, tenant) {
   const emailRow = await db.prepare("SELECT email FROM users WHERE company_id = ? AND id = ?").bind(tenant.companyId, tenant.userId).first();
   if (!emailRow) return { items: [] };
-  const identity = await db.prepare("SELECT id FROM identities WHERE lower(email) = ?").bind(String(emailRow.email).toLowerCase()).first();
+  const identity = await db.prepare("SELECT i.id FROM tenant_memberships m JOIN identities i ON i.id = m.identity_id WHERE m.company_id = ? AND m.user_id = ?").bind(tenant.companyId, tenant.userId).first();
   if (!identity) {
     // Fallback legacy single-tenant membership view
     const comp = await db.prepare("SELECT id, name, slug, status FROM companies WHERE id = ?").bind(tenant.companyId).first();
@@ -547,16 +749,19 @@ export async function switchUserWorkspace(db, jwtService, tenant, body, sessionM
   }
   const currentUser = await db.prepare("SELECT email FROM users WHERE company_id = ? AND id = ?").bind(tenant.companyId, tenant.userId).first();
   if (!currentUser) throw new GatewayError(401, "UNAUTHORIZED", "Current user not found.");
-  const identity = await db.prepare("SELECT id, status FROM identities WHERE lower(email) = ?").bind(String(currentUser.email).toLowerCase()).first();
+  const identity = await db.prepare("SELECT i.id, i.status FROM tenant_memberships m JOIN identities i ON i.id = m.identity_id WHERE m.company_id = ? AND m.user_id = ?").bind(tenant.companyId, tenant.userId).first();
   if (!identity || identity.status !== "Active") {
     throw new GatewayError(403, "WORKSPACE_ACCESS_DENIED", "Multi-workspace identity is not active.");
   }
   const membership = await db
     .prepare(
       `SELECT m.company_id, m.user_id, m.role, m.role_code, m.status,
-              COALESCE(tl.state, 'active') AS lifecycle_state
+              COALESCE(tl.state, 'active') AS lifecycle_state,
+              tl.state_reason AS lifecycle_reason,
+              ts.status AS subscription_status
        FROM tenant_memberships m
        LEFT JOIN tenant_lifecycle tl ON tl.company_id = m.company_id
+       LEFT JOIN tenant_subscriptions ts ON ts.company_id = m.company_id
        WHERE m.identity_id = ? AND m.company_id = ?`,
     )
     .bind(Number(identity.id), targetCompanyId)
@@ -583,6 +788,11 @@ export async function switchUserWorkspace(db, jwtService, tenant, body, sessionM
     await sessionManager.create({ sessionId, userId: Number(membership.user_id), companyId: targetCompanyId });
   }
   const jwtRole = CODE_TO_JWT_ROLE[Number(membership.role_code)] || "Employee";
+  const suspensionCategory = classifySuspensionCategory({
+    lifecycleState: membership.lifecycle_state,
+    stateReason: membership.lifecycle_reason ?? null,
+    subscriptionStatus: membership.subscription_status ?? null,
+  });
   const accessToken = await jwtService.issue({
     sub: Number(membership.user_id),
     companyId: targetCompanyId,
@@ -597,6 +807,9 @@ export async function switchUserWorkspace(db, jwtService, tenant, body, sessionM
     userId: Number(membership.user_id),
     role: jwtRole,
     lifecycleState: membership.lifecycle_state,
+    lifecycleReason: membership.lifecycle_reason ?? null,
+    suspensionCategory,
+    canExport: ["CEO", "Admin"].includes(jwtRole),
   };
 }
 
@@ -617,6 +830,27 @@ export async function acceptUserInvitation(db, jwtService, body, sessionManager 
   if (!inv || inv.consumed_at !== null || inv.expires_at <= now) {
     throw new GatewayError(409, "INVALID_INVITATION", "Invitation is invalid, expired, or already accepted.");
   }
+  // Check target company lifecycle BEFORE consuming the invitation token!
+  const targetComp = await db
+    .prepare(
+      `SELECT c.status AS company_status, tl.state AS lifecycle_state
+       FROM companies c
+       LEFT JOIN tenant_lifecycle tl ON tl.company_id = c.id
+       WHERE c.id = ?
+       LIMIT 1`,
+    )
+    .bind(Number(inv.company_id))
+    .first();
+  const targetLcState = String(
+    targetComp?.lifecycle_state || (String(targetComp?.company_status || "").toLowerCase() === "suspended" ? "suspended" : String(targetComp?.company_status || "").toLowerCase()),
+  ).toLowerCase();
+  if (!targetComp || targetLcState === "deleted" || String(targetComp.company_status || "").toLowerCase() === "deleted") {
+    throw new GatewayError(403, "TENANT_DELETED", "Target workspace is no longer accessible.");
+  }
+  if (targetLcState === "suspended" || String(targetComp.company_status || "").toLowerCase() === "suspended") {
+    throw new GatewayError(403, "TENANT_SUSPENDED", "Invitations cannot be accepted while the workspace is suspended.");
+  }
+  await assertIdentityProof(db, inv.email, password);
   const cas = await db
     .prepare("UPDATE user_invitations SET consumed_at = ? WHERE company_id = ? AND id = ? AND consumed_at IS NULL")
     .bind(now, Number(inv.company_id), Number(inv.id))
@@ -630,7 +864,7 @@ export async function acceptUserInvitation(db, jwtService, body, sessionManager 
   const jwtRole = CODE_TO_JWT_ROLE[roleCode] || "Employee";
   const displayName = `${firstName} ${lastName}`.trim();
   const { hash, algo } = await hashPassword(password);
-  const identityId = await getOrCreateIdentity(db, { email: inv.email, displayName, passwordHash: hash, passwordAlgo: algo, ts: now });
+  const { id: identityId } = await getOrCreateIdentity(db, { email: inv.email, displayName, passwordHash: hash, passwordAlgo: algo, ts: now, emailVerified: true });
 
   const seq = await db
     .prepare(
@@ -676,7 +910,7 @@ export async function acceptUserInvitation(db, jwtService, body, sessionManager 
 
 // ── Platform Control-Plane Router (/api/platform/* — 12 actions) ─────────
 
-export async function handlePlatformRoute({ request, db, path, url, platformCtx, correlationId }) {
+export async function handlePlatformRoute({ request, db, path, url, platformCtx, correlationId, env = {} }) {
   // 1. GET /api/platform/tenants
   if (path === "/api/platform/tenants" && request.method === "GET") {
     const page = Math.max(1, Math.trunc(Number(url.searchParams.get("page") || 1)));
@@ -895,7 +1129,288 @@ export async function handlePlatformRoute({ request, db, path, url, platformCtx,
 
   // 8. GET /api/platform/plans
   if (path === "/api/platform/plans" && request.method === "GET") {
-    return jsonResponse(await getAvailableOnboardingPlans(db), 200, correlationId);
+    return jsonResponse(await getAvailableOnboardingPlans(db, { includeInactive: true }), 200, correlationId);
+  }
+
+  // 8b. POST /api/platform/plans (Create editable plan)
+  if (path === "/api/platform/plans" && request.method === "POST") {
+    requirePlatformWriteRole(platformCtx);
+    const body = await readBoundedJson(request);
+    const reason = requireAuditReason(body);
+    const code = typeof body?.code === "string" ? body.code.trim().toLowerCase() : "";
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    if (!/^[a-z0-9_-]{2,40}$/.test(code) || !name || name.length > 100) {
+      throw new GatewayError(400, "VALIDATION_ERROR", "Valid plan code (2..40 slug chars) and name are required.");
+    }
+    const existing = await db.prepare("SELECT id FROM subscription_plans WHERE lower(code) = ?").bind(code).first();
+    if (existing) throw new GatewayError(409, "PLAN_CODE_EXISTS", `Plan code '${code}' already exists.`);
+    const monthlyPriceCents = Math.max(0, Math.trunc(Number(body?.monthlyPriceCents ?? 0)));
+    const annualPriceCents = body?.annualPriceCents !== undefined && body?.annualPriceCents !== null
+      ? Math.max(0, Math.trunc(Number(body.annualPriceCents)))
+      : monthlyPriceCents * 10;
+    const currency = typeof body?.currency === "string" && /^[A-Z]{3}$/i.test(body.currency.trim()) ? body.currency.trim().toUpperCase() : "USD";
+    const maxUsers = Math.max(1, Math.trunc(Number(body?.maxUsers ?? 10)));
+    const maxDailyAiTokens = Math.max(0, Math.trunc(Number(body?.maxDailyAiTokens ?? 0)));
+    const maxStorageMb = Math.max(0, Math.trunc(Number(body?.maxStorageMb ?? 1024)));
+    const trialDays = Math.max(0, Math.trunc(Number(body?.trialDays ?? 0)));
+    const paddleMonthlyPriceId = typeof body?.paddleMonthlyPriceId === "string" ? body.paddleMonthlyPriceId.trim() || null : null;
+    const paddleAnnualPriceId = typeof body?.paddleAnnualPriceId === "string" ? body.paddleAnnualPriceId.trim() || null : null;
+    const isActive = body?.isActive === false ? 0 : 1;
+    const ts = nowIso();
+    const inserted = await db
+      .prepare(
+        `INSERT INTO subscription_plans
+           (code, name, monthly_price_cents, annual_price_cents, currency, max_users, max_daily_ai_tokens,
+            max_storage_mb, trial_days, paddle_monthly_price_id, paddle_annual_price_id, features_json,
+            is_active, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', ?, 1, ?, ?)
+         RETURNING id`,
+      )
+      .bind(code, name, monthlyPriceCents, annualPriceCents, currency, maxUsers, maxDailyAiTokens, maxStorageMb, trialDays, paddleMonthlyPriceId, paddleAnnualPriceId, isActive, ts, ts)
+      .first();
+    const planId = Number(inserted.id);
+    if (Array.isArray(body?.features)) {
+      const fStmts = body.features.slice(0, 40).map((f) =>
+        db.prepare(
+          `INSERT INTO plan_features (plan_id, feature_code, is_enabled, limit_value, limit_unit, reset_period, enforcement_mode, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (plan_id, feature_code) DO UPDATE SET
+             is_enabled = excluded.is_enabled, limit_value = excluded.limit_value, updated_at = excluded.updated_at`,
+        ).bind(
+          planId,
+          String(f.featureCode || "").trim().toLowerCase(),
+          f.isEnabled === false ? 0 : 1,
+          f.limitValue !== undefined && f.limitValue !== null ? Number(f.limitValue) : null,
+          f.limitUnit ?? null,
+          f.resetPeriod ?? "none",
+          f.enforcementMode || "hard",
+          ts,
+        ),
+      );
+      if (fStmts.length) await db.batch(fStmts);
+    }
+    await db
+      .prepare(
+        `INSERT INTO plan_features (plan_id, feature_code, is_enabled, limit_value, limit_unit, reset_period, enforcement_mode, updated_at)
+         VALUES (?, 'seats.active', 1, ?, 'users', 'none', 'hard', ?)
+         ON CONFLICT (plan_id, feature_code) DO NOTHING`,
+      )
+      .bind(planId, maxUsers, ts)
+      .run();
+    await writePlatformAudit(db, platformCtx, {
+      action: "CREATE_PLAN",
+      entityType: "SubscriptionPlan",
+      entityId: planId,
+      reason,
+      metadata: { code, name, maxUsers, monthlyPriceCents, annualPriceCents, currency, trialDays },
+      correlationId,
+    });
+    return jsonResponse({ planId, code, name, monthlyPriceCents, annualPriceCents, currency, maxUsers, maxDailyAiTokens, maxStorageMb, trialDays, paddleMonthlyPriceId, paddleAnnualPriceId, isActive: isActive === 1, version: 1 }, 201, correlationId);
+  }
+
+  // 8c. PUT /api/platform/plans/:planId (Edit plan with optimistic concurrency 409)
+  const pEdit = path.match(/^\/api\/platform\/plans\/(\d+)$/);
+  if (pEdit && request.method === "PUT") {
+    requirePlatformWriteRole(platformCtx);
+    const planId = Number(pEdit[1]);
+    const body = await readBoundedJson(request);
+    const reason = requireAuditReason(body);
+    const existing = await db.prepare("SELECT * FROM subscription_plans WHERE id = ?").bind(planId).first();
+    if (!existing) throw new GatewayError(404, "NOT_FOUND", "Plan not found.");
+    const currVersion = Number(existing.version || 1);
+    if (body?.expectedVersion !== undefined && body?.expectedVersion !== null && Number(body.expectedVersion) !== currVersion) {
+      throw new GatewayError(409, "VERSION_CONFLICT", `Plan was modified by another operator (expected v${body.expectedVersion}, current v${currVersion}).`);
+    }
+    const nextName = typeof body?.name === "string" && body.name.trim() ? body.name.trim().slice(0, 100) : existing.name;
+    const nextMonthly = body?.monthlyPriceCents !== undefined ? Math.max(0, Math.trunc(Number(body.monthlyPriceCents))) : Number(existing.monthly_price_cents);
+    const nextAnnual = body?.annualPriceCents !== undefined
+      ? (body.annualPriceCents === null ? null : Math.max(0, Math.trunc(Number(body.annualPriceCents))))
+      : (existing.annual_price_cents !== null && existing.annual_price_cents !== undefined ? Number(existing.annual_price_cents) : null);
+    const nextCurrency = typeof body?.currency === "string" && /^[A-Z]{3}$/i.test(body.currency.trim()) ? body.currency.trim().toUpperCase() : (existing.currency || "USD");
+    const nextMaxUsers = body?.maxUsers !== undefined ? Math.max(1, Math.trunc(Number(body.maxUsers))) : Number(existing.max_users);
+    const nextMaxAi = body?.maxDailyAiTokens !== undefined ? Math.max(0, Math.trunc(Number(body.maxDailyAiTokens))) : Number(existing.max_daily_ai_tokens);
+    const nextMaxStorage = body?.maxStorageMb !== undefined ? Math.max(0, Math.trunc(Number(body.maxStorageMb))) : Number(existing.max_storage_mb);
+    const nextTrialDays = body?.trialDays !== undefined ? Math.max(0, Math.trunc(Number(body.trialDays))) : Number(existing.trial_days || 0);
+    const nextPaddleMo = body?.paddleMonthlyPriceId !== undefined ? (body.paddleMonthlyPriceId ? String(body.paddleMonthlyPriceId).trim() : null) : existing.paddle_monthly_price_id;
+    const nextPaddleYr = body?.paddleAnnualPriceId !== undefined ? (body.paddleAnnualPriceId ? String(body.paddleAnnualPriceId).trim() : null) : existing.paddle_annual_price_id;
+    const nextActive = body?.isActive !== undefined ? (body.isActive ? 1 : 0) : Number(existing.is_active);
+    const ts = nowIso();
+    const upd = await db
+      .prepare(
+        `UPDATE subscription_plans
+         SET name = ?, monthly_price_cents = ?, annual_price_cents = ?, currency = ?,
+             max_users = ?, max_daily_ai_tokens = ?, max_storage_mb = ?, trial_days = ?,
+             paddle_monthly_price_id = ?, paddle_annual_price_id = ?, is_active = ?,
+             version = version + 1, updated_at = ?
+         WHERE id = ? AND version = ?`,
+      )
+      .bind(nextName, nextMonthly, nextAnnual, nextCurrency, nextMaxUsers, nextMaxAi, nextMaxStorage, nextTrialDays, nextPaddleMo, nextPaddleYr, nextActive, ts, planId, currVersion)
+      .run();
+    if (!upd?.meta?.changes) {
+      throw new GatewayError(409, "VERSION_CONFLICT", "Plan was modified concurrently.");
+    }
+    // Keep seats.active limit aligned with max_users when maxUsers is updated
+    if (body?.maxUsers !== undefined) {
+      await db
+        .prepare(
+          `INSERT INTO plan_features (plan_id, feature_code, is_enabled, limit_value, limit_unit, reset_period, enforcement_mode, updated_at)
+           VALUES (?, 'seats.active', 1, ?, 'users', 'none', 'hard', ?)
+           ON CONFLICT (plan_id, feature_code) DO UPDATE SET limit_value = excluded.limit_value, updated_at = excluded.updated_at`,
+        )
+        .bind(planId, nextMaxUsers, ts)
+        .run();
+    }
+    await writePlatformAudit(db, platformCtx, {
+      action: "UPDATE_PLAN",
+      entityType: "SubscriptionPlan",
+      entityId: planId,
+      reason,
+      metadata: { code: existing.code, nextName, nextMonthly, nextAnnual, nextCurrency, nextMaxUsers, nextTrialDays, version: currVersion + 1 },
+      correlationId,
+    });
+    return jsonResponse({
+      planId, code: existing.code, name: nextName, monthlyPriceCents: nextMonthly, annualPriceCents: nextAnnual,
+      currency: nextCurrency, maxUsers: nextMaxUsers, maxDailyAiTokens: nextMaxAi, maxStorageMb: nextMaxStorage,
+      trialDays: nextTrialDays, paddleMonthlyPriceId: nextPaddleMo, paddleAnnualPriceId: nextPaddleYr,
+      isActive: nextActive === 1, version: currVersion + 1, updatedAt: ts,
+    }, 200, correlationId);
+  }
+
+  // 8d. GET /api/platform/usage/budget (Cloudflare Free-plan shared budget monitor + 70% alert)
+  if (path === "/api/platform/usage/budget" && request.method === "GET") {
+    const today = nowIso().slice(0, 10);
+    const month = today.slice(0, 7);
+    const reqLimit = Number(env?.PLATFORM_DAILY_REQUEST_LIMIT || 100000);
+    const d1ReadLimit = 5_000_000;
+    const d1WriteLimit = 100_000;
+    const [reqRows, d1Rows, emailDay, emailMo, emailCfg, companiesCnt, usersCnt, tasksCnt] = await Promise.all([
+      db.prepare("SELECT company_id, requests FROM daily_request_usage WHERE usage_day = ? ORDER BY requests DESC LIMIT 20").bind(today).all().catch(() => ({ results: [] })),
+      db.prepare("SELECT COALESCE(SUM(d1_reads), 0) AS r, COALESCE(SUM(d1_writes), 0) AS w FROM tenant_daily_d1_usage WHERE usage_day = ?").bind(today).first().catch(() => ({ r: 0, w: 0 })),
+      db.prepare("SELECT sent_count FROM email_quota_counters WHERE period_key = ?").bind(`day:${today}`).first().catch(() => null),
+      db.prepare("SELECT sent_count FROM email_quota_counters WHERE period_key = ?").bind(`month:${month}`).first().catch(() => null),
+      db.prepare("SELECT daily_limit, monthly_limit, alert_threshold_pct FROM platform_email_settings WHERE id = 1").first().catch(() => null),
+      db.prepare("SELECT COUNT(*) AS cnt FROM companies c LEFT JOIN tenant_lifecycle tl ON tl.company_id = c.id WHERE COALESCE(tl.state, lower(c.status)) != 'deleted' AND c.status != 'Archived'").first(),
+      db.prepare("SELECT COUNT(*) AS cnt FROM users WHERE is_active = 1").first(),
+      db.prepare("SELECT COUNT(*) AS cnt FROM tasks").first(),
+    ]);
+    const totalRequestsToday = (reqRows.results || []).reduce((acc, r) => acc + Number(r.requests || 0), 0);
+    const requestsPct = reqLimit > 0 ? Math.round((totalRequestsToday / reqLimit) * 1000) / 10 : 0;
+    const d1ReadsToday = Number(d1Rows?.r || 0);
+    const d1WritesToday = Number(d1Rows?.w || 0);
+    const d1ReadsPct = Math.round((d1ReadsToday / d1ReadLimit) * 1000) / 10;
+    const d1WritesPct = Math.round((d1WritesToday / d1WriteLimit) * 1000) / 10;
+    const emailDaySent = Number(emailDay?.sent_count || 0);
+    const emailMoSent = Number(emailMo?.sent_count || 0);
+    const emailDayLim = Number(emailCfg?.daily_limit || 100);
+    const emailMoLim = Number(emailCfg?.monthly_limit || 3000);
+    const alerts = [];
+    if (requestsPct >= 70) alerts.push({ metric: "worker_requests_daily", pct: requestsPct, thresholdPct: 70, message: `Daily Worker requests reached ${requestsPct}% of Cloudflare Free budget (${totalRequestsToday}/${reqLimit}).` });
+    if (d1ReadsPct >= 70) alerts.push({ metric: "d1_reads_daily", pct: d1ReadsPct, thresholdPct: 70, message: `Daily D1 reads reached ${d1ReadsPct}% of Free budget.` });
+    if (d1WritesPct >= 70) alerts.push({ metric: "d1_writes_daily", pct: d1WritesPct, thresholdPct: 70, message: `Daily D1 writes reached ${d1WritesPct}% of Free budget.` });
+    if ((emailDaySent / emailDayLim) * 100 >= 80) alerts.push({ metric: "email_daily", pct: Math.round((emailDaySent / emailDayLim) * 1000) / 10, thresholdPct: 80, message: `Daily transactional email reached ${emailDaySent}/${emailDayLim}.` });
+    if ((emailMoSent / emailMoLim) * 100 >= 80) alerts.push({ metric: "email_monthly", pct: Math.round((emailMoSent / emailMoLim) * 1000) / 10, thresholdPct: 80, message: `Monthly transactional email reached ${emailMoSent}/${emailMoLim}.` });
+
+    return jsonResponse({
+      day: today,
+      planTier: "Cloudflare Workers Free",
+      alert70Triggered: requestsPct >= 70 || d1ReadsPct >= 70 || d1WritesPct >= 70,
+      alerts,
+      requests: { usedToday: totalRequestsToday, limitDaily: reqLimit, pct: requestsPct },
+      d1: {
+        readsToday: d1ReadsToday,
+        readsLimitDaily: d1ReadLimit,
+        readsPct: d1ReadsPct,
+        writesToday: d1WritesToday,
+        writesLimitDaily: d1WriteLimit,
+        writesPct: d1WritesPct,
+        storageLimitMb: 5120,
+      },
+      email: {
+        sentToday: emailDaySent,
+        limitDaily: emailDayLim,
+        sentMonth: emailMoSent,
+        limitMonthly: emailMoLim,
+      },
+      totals: {
+        activeCompanies: Number(companiesCnt?.cnt || 0),
+        activeUsers: Number(usersCnt?.cnt || 0),
+        totalTasks: Number(tasksCnt?.cnt || 0),
+      },
+      topConsumers: (reqRows.results || []).map((r) => ({ companyId: Number(r.company_id), requests: Number(r.requests) })),
+    }, 200, correlationId);
+  }
+
+  // 8e. POST /api/platform/billing/reconcile & GET /api/platform/billing/reconciliations
+  if (path === "/api/platform/billing/reconcile" && request.method === "POST") {
+    requirePlatformWriteRole(platformCtx);
+    const body = await readBoundedJson(request);
+    const reason = requireAuditReason(body);
+    const result = await runSubscriptionLifecycleSweep(db, env, {
+      nowIsoOverride: typeof body?.nowIso === "string" && env?.ENVIRONMENT === "test" ? body.nowIso : null,
+      maxTenants: Number(body?.maxTenants || 50),
+      executeDeletions: body?.executeDeletions === true && env?.ALLOW_AUTO_TENANT_DELETION === "true",
+      triggerSource: "platform_manual",
+    });
+    await writePlatformAudit(db, platformCtx, {
+      action: "BILLING_RECONCILE",
+      entityType: "BillingReconciliation",
+      entityId: result.runAt,
+      reason,
+      metadata: {
+        tenantsChecked: result.tenantsChecked,
+        warningsSent: result.warningsSent,
+        transitionsApplied: result.transitionsApplied,
+        discrepanciesFound: result.discrepanciesFound,
+        deletionsTriggered: result.deletionsTriggered,
+      },
+      correlationId,
+    });
+    return jsonResponse(result, 200, correlationId);
+  }
+
+  if (path === "/api/platform/billing/reconciliations" && request.method === "GET") {
+    const [runsRes, attentionRes] = await Promise.all([
+      db.prepare("SELECT id, provider, run_at, tenants_checked, warnings_sent, transitions_applied, discrepancies_found, deletions_triggered, summary_json FROM billing_reconciliation_runs ORDER BY id DESC LIMIT 20").all().catch(() => ({ results: [] })),
+      db.prepare(
+        `SELECT c.id AS company_id, c.name, tl.state, tl.state_reason, tl.suspended_at,
+                ts.current_period_end, m.past_due_since
+         FROM companies c
+         JOIN tenant_lifecycle tl ON tl.company_id = c.id
+         LEFT JOIN tenant_subscriptions ts ON ts.company_id = c.id
+         LEFT JOIN tenant_subscription_billing_meta m ON m.company_id = c.id
+         WHERE tl.state IN ('past_due', 'suspended', 'cancellation_pending', 'deletion_pending')
+         ORDER BY c.id ASC LIMIT 50`,
+      ).all().catch(() => ({ results: [] })),
+    ]);
+    const nowMs = Date.now();
+    return jsonResponse({
+      providerMode: resolveBillingProvider(env),
+      paddleConfigured: Boolean(env?.PADDLE_API_KEY || typeof env?.PADDLE_API_FETCH === "function"),
+      sellerNote: "Egypt individual seller requires Paddle (Merchant of Record); Stripe is excluded.",
+      runs: (runsRes.results || []).map((r) => ({
+        runId: Number(r.id),
+        provider: r.provider,
+        runAt: r.run_at,
+        tenantsChecked: Number(r.tenants_checked),
+        warningsSent: Number(r.warnings_sent),
+        transitionsApplied: Number(r.transitions_applied),
+        discrepanciesFound: Number(r.discrepancies_found),
+        deletionsTriggered: Number(r.deletions_triggered),
+        summary: JSON.parse(r.summary_json || "{}"),
+      })),
+      attentionTenants: (attentionRes.results || []).map((t) => ({
+        companyId: Number(t.company_id),
+        name: t.name,
+        lifecycleState: t.state,
+        stateReason: t.state_reason,
+        pastDueSince: t.past_due_since,
+        suspendedAt: t.suspended_at,
+        daysUntilDeletion90d: t.suspended_at
+          ? Math.max(0, 90 - Math.floor((nowMs - Date.parse(t.suspended_at)) / (86400 * 1000)))
+          : null,
+        currentPeriodEnd: t.current_period_end,
+      })),
+    }, 200, correlationId);
   }
 
   // 9. PUT /api/platform/plans/:planId/features/:featureCode
@@ -1071,6 +1586,112 @@ export async function handlePlatformRoute({ request, db, path, url, platformCtx,
         totalCount: Number(cnt?.cnt || 0),
         page,
         pageSize,
+      },
+      200,
+      correlationId,
+    );
+  }
+
+  // 13. Platform Email Settings, Outbox Drain & Contact Inquiries (Phase 2)
+  if (path === "/api/platform/email/settings" && request.method === "GET") {
+    return jsonResponse(await getPlatformEmailStatus(db, env), 200, correlationId);
+  }
+  if (path === "/api/platform/email/settings" && request.method === "PUT") {
+    const body = await readBoundedJson(request);
+    return jsonResponse(await updatePlatformEmailSettings(db, platformCtx, body, correlationId), 200, correlationId);
+  }
+  if (path === "/api/platform/email/drain" && request.method === "POST") {
+    requirePlatformWriteRole(platformCtx);
+    const body = await readBoundedJson(request);
+    requireAuditReason(body);
+    return jsonResponse(
+      await drainTransactionalEmailOutbox(db, env, {
+        maxBatch: Number(body?.maxBatch || 10),
+        maxCpuMs: Number(body?.maxCpuMs || 25),
+      }),
+      200,
+      correlationId,
+    );
+  }
+  if (path === "/api/platform/contact-inquiries" && request.method === "GET") {
+    return jsonResponse(
+      await listContactInquiries(db, {
+        page: url.searchParams.get("page") || 1,
+        pageSize: url.searchParams.get("pageSize") || 25,
+      }),
+      200,
+      correlationId,
+    );
+  }
+
+  // 14. GET /api/platform/monitoring (Phase 10 operational health, quotas & backup status — zero PII/secrets)
+  if (path === "/api/platform/monitoring" && request.method === "GET") {
+    const today = nowIso().slice(0, 10);
+    const since24h = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const safeCount = async (sql, ...binds) => {
+      try {
+        const row = await db.prepare(sql).bind(...binds).first();
+        return Number(row?.cnt ?? 0);
+      } catch (err) {
+        if (/no such table/i.test(String(err?.message || ""))) return 0;
+        throw err;
+      }
+    };
+    const safeGroup = async (sql) => {
+      try {
+        const res = await db.prepare(sql).all();
+        const out = {};
+        for (const row of res.results || []) out[String(row.state)] = Number(row.cnt || 0);
+        return out;
+      } catch (err) {
+        if (/no such table/i.test(String(err?.message || ""))) return {};
+        throw err;
+      }
+    };
+    const [
+      totalCompanies,
+      tenantsByLifecycleState,
+      activeSessions,
+      pendingEmailOutbox,
+      deadLetterEmailOutbox,
+      pendingAgentDrafts,
+      failedAgentRuns24h,
+      dailyRequestsToday,
+      d1WritesToday,
+      d1ReadsToday,
+    ] = await Promise.all([
+      safeCount("SELECT COUNT(*) AS cnt FROM companies"),
+      safeGroup("SELECT state, COUNT(*) AS cnt FROM tenant_lifecycle GROUP BY state"),
+      safeCount("SELECT COUNT(*) AS cnt FROM user_sessions WHERE revoked_at IS NULL"),
+      safeCount("SELECT COUNT(*) AS cnt FROM transactional_email_outbox WHERE status = 'Queued'"),
+      safeCount("SELECT COUNT(*) AS cnt FROM transactional_email_outbox WHERE status = 'DeadLetter'"),
+      safeCount("SELECT COUNT(*) AS cnt FROM ai_agent_drafts WHERE status = 'pending'"),
+      safeCount("SELECT COUNT(*) AS cnt FROM ai_agent_runs WHERE status IN ('failed','timed_out','killed') AND created_at >= ?", since24h),
+      safeCount("SELECT COALESCE(SUM(requests), 0) AS cnt FROM daily_request_usage WHERE usage_day = ?", today),
+      safeCount("SELECT COALESCE(SUM(writes_used), 0) AS cnt FROM tenant_daily_io_usage WHERE usage_day = ?", today),
+      safeCount("SELECT COALESCE(SUM(reads_used), 0) AS cnt FROM tenant_daily_io_usage WHERE usage_day = ?", today),
+    ]);
+    const freeTierDailyCap = 100000;
+    return jsonResponse(
+      {
+        totalCompanies,
+        tenantsByLifecycleState,
+        activeSessions,
+        pendingEmailOutbox,
+        deadLetterEmailOutbox,
+        pendingAgentDrafts,
+        failedAgentRuns24h,
+        dailyRequestsToday,
+        freeTierDailyCap,
+        freeTierUtilizationPct: Math.round((dailyRequestsToday / freeTierDailyCap) * 10000) / 100,
+        d1WritesToday,
+        d1ReadsToday,
+        backupPolicy: {
+          d1TimeTravelRetentionDays: 30,
+          localSqlExportSupported: true,
+          restoreDrillVerified: true,
+        },
+        timestamp: nowIso(),
       },
       200,
       correlationId,

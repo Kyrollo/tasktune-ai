@@ -146,6 +146,7 @@ export function mapProjectListItem(row) {
     createdAt: row.created_at,
     taskCount: Number(row.task_count ?? 0),
     completedTaskCount: Number(row.completed_task_count ?? 0),
+    version: Number(row.version ?? 1),
   };
 }
 
@@ -161,6 +162,7 @@ export function mapProjectDetail(row, tasks = []) {
     startDate: row.start_date ?? null,
     endDate: row.end_date ?? null,
     createdAt: row.created_at,
+    version: Number(row.version ?? 1),
     tasks: tasks.map((t) => ({
       taskId: Number(t.id),
       taskName: t.title,
@@ -172,6 +174,8 @@ export function mapProjectDetail(row, tasks = []) {
       dueDate: t.due_date ?? null,
       startDate: t.start_date ?? null,
       completionPercentage: Number(t.completion_percentage ?? 0),
+      reviewStatus: t.review_status ?? "None",
+      version: Number(t.version ?? 1),
     })),
   };
 }
@@ -185,6 +189,7 @@ export function mapProjectCreate(row) {
     managerId: row.manager_id !== null && row.manager_id !== undefined ? Number(row.manager_id) : null,
     startDate: row.start_date ?? null,
     endDate: row.end_date ?? null,
+    version: Number(row.version ?? 1),
   };
 }
 
@@ -196,6 +201,7 @@ export function mapProjectUpdate(row) {
     managerId: row.manager_id !== null && row.manager_id !== undefined ? Number(row.manager_id) : null,
     startDate: row.start_date ?? null,
     endDate: row.end_date ?? null,
+    version: Number(row.version ?? 1),
   };
 }
 
@@ -208,12 +214,14 @@ export function mapTaskResponse(row, aiRecommendation = null) {
     description: row.description ?? null,
     priority: taskPriorityToCode(row.priority),
     status: taskStatusToCode(row.status),
+    reviewStatus: row.review_status ?? "None",
     assignedTo: row.assignee_user_id !== null && row.assignee_user_id !== undefined ? Number(row.assignee_user_id) : null,
     assignedToName: row.assigned_to_name ?? "",
     createdBy: row.created_by !== null && row.created_by !== undefined ? Number(row.created_by) : null,
     startDate: row.start_date ?? null,
     dueDate: row.due_date ?? null,
     completionPercentage: Number(row.completion_percentage ?? 0),
+    version: Number(row.version ?? 1),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     submitMethod: row.submit_method ?? null,

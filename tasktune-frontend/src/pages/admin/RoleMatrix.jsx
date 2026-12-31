@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import AppLayout from '../../layouts/AppLayout';
-import { Card, Button } from '../../components/ui';
+import { Card, Button, Badge } from '../../components/ui';
 import api from '../../services/api';
-import { Shield, Save, Check, Minus } from 'lucide-react';
+import { useTheme } from '../../contexts/ThemeContext';
+import { Shield, Save, Check, Minus, Lock, Search } from 'lucide-react';
 
 const ROLE_MAP = [
   { byte: 0, name: 'Employee' },
@@ -87,7 +88,11 @@ function matrixToPermissions(matrix) {
 }
 
 export default function RoleMatrix() {
+  const { t } = useTheme();
   const [matrix, setMatrix] = useState(() => buildMatrix([]));
+  const [serverMatrix, setServerMatrix] = useState(null);
+  const [routeSearch, setRouteSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -96,9 +101,18 @@ export default function RoleMatrix() {
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await api.get('/role-permissions');
-        const items = Array.isArray(data) ? data : data?.items || [];
-        setMatrix(buildMatrix(items));
+        const [permRes, matrixRes] = await Promise.allSettled([
+          api.get('/role-permissions'),
+          api.get('/security/permission-matrix'),
+        ]);
+        if (permRes.status === 'fulfilled') {
+          const data = permRes.value?.data;
+          const items = Array.isArray(data) ? data : data?.items || [];
+          setMatrix(buildMatrix(items));
+        }
+        if (matrixRes.status === 'fulfilled' && matrixRes.value?.data) {
+          setServerMatrix(matrixRes.value.data);
+        }
       } catch (err) {
         console.error('Failed to load permissions:', err);
       } finally {
@@ -106,6 +120,22 @@ export default function RoleMatrix() {
       }
     })();
   }, []);
+
+  const filteredServerRoutes = useMemo(() => {
+    const routes = serverMatrix?.routes || [];
+    const term = routeSearch.trim().toLowerCase();
+    return routes.filter((route) => {
+      const roleMatch = roleFilter === 'ALL' || (route.allowedRoles || []).includes(roleFilter);
+      if (!roleMatch) return false;
+      if (!term) return true;
+      return (
+        String(route.pathTemplate || '').toLowerCase().includes(term) ||
+        String(route.resource || '').toLowerCase().includes(term) ||
+        String(route.action || '').toLowerCase().includes(term) ||
+        String(route.method || '').toLowerCase().includes(term)
+      );
+    });
+  }, [serverMatrix, routeSearch, roleFilter]);
 
   const toggle = (roleName, page) => {
     if (roleName === 'Admin' && ANTI_LOCKOUT_PAGES.has(page)) {
@@ -199,7 +229,7 @@ export default function RoleMatrix() {
         </div>
       </Card>
 
-      <div className="mt-4 flex items-center gap-6">
+      <div className="mt-4 flex flex-wrap items-center gap-6">
         <div className="flex items-center gap-2">
           <div className="w-9 h-9 rounded-lg bg-success/20 flex items-center justify-center text-success"><Check size={16} strokeWidth={3} /></div>
           <span className="text-sm text-text-secondary">Full Access</span>
@@ -209,6 +239,90 @@ export default function RoleMatrix() {
           <span className="text-sm text-text-secondary">No Access</span>
         </div>
       </div>
+
+      {serverMatrix && (
+        <Card data-testid="server-permission-matrix" className="mt-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2 min-w-0">
+              <Lock size={18} className="text-orange mt-0.5 shrink-0" />
+              <div className="min-w-0">
+                <h3 className="text-base font-semibold text-text-primary">{t('roleMatrix.serverTitle')}</h3>
+                <p className="text-xs text-text-muted">{t('roleMatrix.serverDesc')}</p>
+              </div>
+            </div>
+            <Badge variant="info">
+              {filteredServerRoutes.length} {t('roleMatrix.routesShown')}
+            </Badge>
+          </div>
+
+          <div
+            data-testid="payroll-salary-policy"
+            className="rounded-lg border border-orange/30 bg-orange/10 p-3 text-xs space-y-1"
+          >
+            <p className="font-semibold text-orange">{t('roleMatrix.payrollPolicyTitle')}</p>
+            <p className="text-text-secondary">{t('roleMatrix.payrollPolicyDesc')}</p>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {(serverMatrix.payrollSalaryPolicy?.companyWideRoles || []).map((r) => (
+                <Badge key={r} variant="success">{r} (company)</Badge>
+              ))}
+              <Badge variant="warning">Employee (self payslips only)</Badge>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_220px] gap-3">
+            <div className="relative">
+              <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-text-muted" />
+              <input
+                data-testid="permission-matrix-search"
+                type="text"
+                value={routeSearch}
+                onChange={(e) => setRouteSearch(e.target.value)}
+                placeholder={t('roleMatrix.searchPlaceholder')}
+                className="w-full rounded-lg border border-border bg-bg ps-9 pe-3 py-2 text-xs text-text-primary outline-none focus:border-orange"
+              />
+            </div>
+            <select
+              data-testid="permission-matrix-role-filter"
+              aria-label={t('roleMatrix.allRoles')}
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-xs text-text-primary outline-none focus:border-orange"
+            >
+              <option value="ALL">{t('roleMatrix.allRoles')}</option>
+              {[...(serverMatrix.roles || []), ...(serverMatrix.platformRoles || [])].map((roleName) => (
+                <option key={roleName} value={roleName}>{roleName}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="overflow-x-auto max-h-96 overflow-y-auto border border-border rounded-lg">
+            <table className="w-full text-xs">
+              <thead className="sticky top-0 bg-surface border-b border-border">
+                <tr className="text-text-muted">
+                  <th className="py-2.5 px-3 text-start font-medium">{t('roleMatrix.colMethod')}</th>
+                  <th className="py-2.5 px-3 text-start font-medium">{t('roleMatrix.colRoute')}</th>
+                  <th className="py-2.5 px-3 text-start font-medium">{t('roleMatrix.colScope')}</th>
+                  <th className="py-2.5 px-3 text-start font-medium">{t('roleMatrix.colAllowed')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredServerRoutes.map((route) => (
+                  <tr key={route.id} className="border-b border-border/50 last:border-0">
+                    <td className="py-2 px-3 font-mono font-semibold text-orange whitespace-nowrap">{route.method}</td>
+                    <td className="py-2 px-3 font-mono text-text-primary break-all">{route.pathTemplate}</td>
+                    <td className="py-2 px-3 whitespace-nowrap">
+                      <Badge>{route.scope}</Badge>
+                    </td>
+                    <td className="py-2 px-3 text-text-secondary">
+                      {(route.allowedRoles || []).join(', ')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
     </AppLayout>
   );
 }

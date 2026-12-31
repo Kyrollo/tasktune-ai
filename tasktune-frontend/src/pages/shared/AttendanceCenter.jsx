@@ -82,6 +82,13 @@ export default function AttendanceCenter() {
   const [team, setTeam] = useState({ items: [], summary: {} });
   const [shifts, setShifts] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [corrections, setCorrections] = useState([]);
+  const [correctionForm, setCorrectionForm] = useState({
+    attendanceRecordId: '',
+    requestedCheckInUtc: '',
+    requestedCheckOutUtc: '',
+    reason: '',
+  });
   const [range, setRange] = useState(shiftRange);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -113,6 +120,7 @@ export default function AttendanceCenter() {
     const jobs = [
       attendanceService.getToday(),
       attendanceService.getMyTimesheet(range.from, range.to),
+      attendanceService.getCorrections().catch(() => ({ data: { items: [] } })),
     ];
     if (canReview) {
       jobs.push(attendanceService.getTeamAttendance(range.from, range.to));
@@ -124,8 +132,9 @@ export default function AttendanceCenter() {
       const results = await Promise.all(jobs);
       setToday(results[0].data);
       setTimesheet(results[1].data || { items: [], summary: {} });
+      setCorrections(results[2]?.data?.items || []);
 
-      let cursor = 2;
+      let cursor = 3;
       if (canReview) {
         setTeam(results[cursor++].data || { items: [], summary: {} });
         const directory = results[cursor++].data;
@@ -264,6 +273,43 @@ export default function AttendanceCenter() {
       await load(true);
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to assign this shift.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submitCorrection = async (event) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError('');
+    setSuccess('');
+    try {
+      await attendanceService.createCorrection({
+        attendanceRecordId: Number(correctionForm.attendanceRecordId),
+        requestedCheckInUtc: new Date(correctionForm.requestedCheckInUtc).toISOString(),
+        requestedCheckOutUtc: correctionForm.requestedCheckOutUtc ? new Date(correctionForm.requestedCheckOutUtc).toISOString() : null,
+        reason: correctionForm.reason.trim(),
+      });
+      setCorrectionForm({ attendanceRecordId: '', requestedCheckInUtc: '', requestedCheckOutUtc: '', reason: '' });
+      setSuccess('Attendance correction request submitted for approval.');
+      await load(true);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to submit correction request.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const decideCorrection = async (correctionId, approve) => {
+    setSubmitting(true);
+    setError('');
+    setSuccess('');
+    try {
+      await attendanceService.decideCorrection(correctionId, { approve });
+      setSuccess(approve ? 'Attendance correction approved and record updated.' : 'Attendance correction rejected.');
+      await load(true);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to decide correction request.');
     } finally {
       setSubmitting(false);
     }
@@ -588,6 +634,91 @@ export default function AttendanceCenter() {
           )}
         </Card>
       )}
+
+      <Card className="mt-5" data-testid="attendance-corrections-panel">
+        <h3 className="text-base font-semibold text-text-primary mb-3">Attendance Corrections &amp; Approvals</h3>
+        <div className="grid lg:grid-cols-2 gap-5">
+          <form className="space-y-3" onSubmit={submitCorrection}>
+            <p className="text-xs text-text-muted">Request a time correction for one of your attendance records.</p>
+            <select
+              required
+              aria-label="Attendance record"
+              data-testid="correction-record-select"
+              value={correctionForm.attendanceRecordId}
+              onChange={(event) => setCorrectionForm((c) => ({ ...c, attendanceRecordId: event.target.value }))}
+              className="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm text-text-primary"
+            >
+              <option value="">Select attendance record…</option>
+              {(timesheet.items || []).map((rec) => (
+                <option key={rec.attendanceRecordId} value={rec.attendanceRecordId}>
+                  #{rec.attendanceRecordId} · {rec.workDate} ({rec.status})
+                </option>
+              ))}
+            </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="text-xs text-text-muted">
+                Requested check-in
+                <input
+                  required
+                  type="datetime-local"
+                  data-testid="correction-checkin-input"
+                  value={correctionForm.requestedCheckInUtc}
+                  onChange={(event) => setCorrectionForm((c) => ({ ...c, requestedCheckInUtc: event.target.value }))}
+                  className="mt-1 w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm text-text-primary"
+                />
+              </label>
+              <label className="text-xs text-text-muted">
+                Requested check-out
+                <input
+                  type="datetime-local"
+                  data-testid="correction-checkout-input"
+                  value={correctionForm.requestedCheckOutUtc}
+                  onChange={(event) => setCorrectionForm((c) => ({ ...c, requestedCheckOutUtc: event.target.value }))}
+                  className="mt-1 w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm text-text-primary"
+                />
+              </label>
+            </div>
+            <input
+              required
+              type="text"
+              placeholder="Reason for correction"
+              data-testid="correction-reason-input"
+              value={correctionForm.reason}
+              onChange={(event) => setCorrectionForm((c) => ({ ...c, reason: event.target.value }))}
+              className="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm text-text-primary"
+            />
+            <Button type="submit" disabled={submitting} data-testid="correction-submit-btn">
+              Submit correction request
+            </Button>
+          </form>
+
+          <div className="space-y-2">
+            {corrections.length === 0 ? (
+              <p className="text-sm text-text-muted py-4">No attendance correction requests yet.</p>
+            ) : corrections.map((corr) => (
+              <div key={corr.correctionId} className="p-3 rounded-lg border border-border bg-bg flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-text-primary">
+                    {corr.employeeName || `User #${corr.userId}`} · {corr.workDate}
+                  </p>
+                  <p className="text-xs text-text-muted truncate">{corr.reason}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={corr.status === 'approved' ? 'success' : corr.status === 'rejected' ? 'danger' : 'warning'}>
+                    {corr.status}
+                  </Badge>
+                  {canReview && corr.status === 'pending' && Number(corr.userId) !== Number(user?.userId ?? user?.id) && (
+                    <>
+                      <Button size="sm" disabled={submitting} data-testid={`approve-correction-${corr.correctionId}`} onClick={() => decideCorrection(corr.correctionId, true)}>Approve</Button>
+                      <Button size="sm" variant="secondary" disabled={submitting} data-testid={`reject-correction-${corr.correctionId}`} onClick={() => decideCorrection(corr.correctionId, false)}>Reject</Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Card>
     </AppLayout>
   );
 }

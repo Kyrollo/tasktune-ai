@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Bell, Search, Menu, Globe } from 'lucide-react';
+import { Bell, Search, Menu, Globe, MessageCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
@@ -23,7 +23,7 @@ function flattenSearchResults(data) {
   return [...tasks, ...projects, ...users];
 }
 
-export default function TopHeader({ title, onOpenMobileMenu }) {
+export default function TopHeader({ title, onOpenMobileMenu, chatOpen = false, onToggleChat }) {
   const { user, workspaces = [], switchWorkspace } = useAuth();
   const { t, language, setLanguage } = useTheme();
   const isAr = language === 'ar';
@@ -82,8 +82,8 @@ export default function TopHeader({ title, onOpenMobileMenu }) {
   };
 
   return (
-    <header className="h-16 bg-surface border-b border-border flex items-center justify-between px-4 sm:px-6 shrink-0">
-      <div className="flex items-center gap-3 min-w-0">
+    <header className="h-16 bg-surface border-b border-border flex items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6 shrink-0 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         {onOpenMobileMenu && (
           <button
             type="button"
@@ -97,7 +97,7 @@ export default function TopHeader({ title, onOpenMobileMenu }) {
         <h1 className="text-lg sm:text-xl font-semibold text-text-primary truncate">{t(title, title)}</h1>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-4">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <button
           type="button"
           data-testid="lang-toggle"
@@ -114,7 +114,7 @@ export default function TopHeader({ title, onOpenMobileMenu }) {
             aria-label={t('Switch workspace', 'Switch workspace')}
             value={String(user.companyId ?? workspaces[0]?.companyId ?? '')}
             onChange={handleWorkspaceChange}
-            className="hidden sm:block max-w-[180px] bg-bg border border-border rounded-lg px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-orange"
+            className="hidden md:block max-w-[135px] xl:max-w-[180px] truncate bg-bg border border-border rounded-lg px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:border-orange"
           >
             {workspaces.map((ws) => (
               <option key={ws.companyId} value={String(ws.companyId)}>
@@ -129,7 +129,7 @@ export default function TopHeader({ title, onOpenMobileMenu }) {
           </span>
         ) : (
           <>
-            <div className="relative hidden md:block">
+            <div className="relative hidden xl:block">
               <Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-text-muted" />
               <input
                 type="text"
@@ -138,7 +138,7 @@ export default function TopHeader({ title, onOpenMobileMenu }) {
                 onChange={(e) => handleSearch(e.target.value)}
                 onBlur={() => setTimeout(() => setShowResults(false), 200)}
                 onFocus={() => searchQuery.trim().length >= 2 && setShowResults(true)}
-                className="bg-bg border border-border rounded-lg ps-9 pe-4 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange w-72 transition-colors"
+                className="bg-bg border border-border rounded-lg ps-9 pe-4 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange w-56 2xl:w-72 transition-colors"
               />
               {showResults && searchResults.length > 0 && (
                 <div className="absolute top-full start-0 end-0 mt-1 bg-surface border border-border rounded-lg shadow-lg z-50 max-h-72 overflow-y-auto">
@@ -171,6 +171,24 @@ export default function TopHeader({ title, onOpenMobileMenu }) {
                 </span>
               )}
             </button>
+
+            {onToggleChat && (
+              <button
+                type="button"
+                data-testid="chatbot-toggle-btn"
+                onClick={onToggleChat}
+                aria-label={t('Open chatbot', 'Open chatbot')}
+                aria-expanded={Boolean(chatOpen)}
+                className={`relative p-2 rounded-lg transition-colors ${
+                  chatOpen
+                    ? 'bg-orange text-white'
+                    : 'text-orange bg-orange/10 hover:bg-orange/20'
+                }`}
+              >
+                <MessageCircle size={19} />
+                <span className="absolute -top-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-info border border-surface" />
+              </button>
+            )}
           </>
         )}
 
@@ -183,9 +201,9 @@ export default function TopHeader({ title, onOpenMobileMenu }) {
             <div className="w-8 h-8 rounded-full bg-orange/20 flex items-center justify-center text-orange text-sm font-medium">
               {user.name.charAt(0)}
             </div>
-            <div className="hidden md:block">
-              <p className="text-sm font-medium text-text-primary">{user.name}</p>
-              <p className="text-xs text-text-muted">{user.isPlatformAdmin ? 'Platform Owner' : user.role}</p>
+            <div className="hidden xl:block max-w-[130px]">
+              <p className="text-sm font-medium text-text-primary truncate">{user.name}</p>
+              <p className="text-xs text-text-muted truncate">{user.isPlatformAdmin ? 'Platform Owner' : user.role}</p>
             </div>
           </button>
         )}

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AIControlPanel from '../pages/admin/AIControlPanel';
+import { ThemeProvider } from '../contexts/ThemeContext';
 import api from '../services/api';
 import { billingService } from '../services/billingService';
 
@@ -166,9 +167,11 @@ describe('AIControlPanel screen', () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter>
-        <AIControlPanel />
-      </MemoryRouter>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <AIControlPanel />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
 
     const providerSelect = await screen.findByLabelText(/Provider/i, { selector: '#provider-chat_assistant' });
@@ -233,9 +236,11 @@ describe('AIControlPanel screen', () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter>
-        <AIControlPanel />
-      </MemoryRouter>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <AIControlPanel />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
 
     const labelInput = await screen.findByLabelText(/TaskTune AI Assistant API key label/i);
@@ -312,9 +317,11 @@ describe('AIControlPanel screen', () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter>
-        <AIControlPanel />
-      </MemoryRouter>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <AIControlPanel />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
 
     const providerSelect = await screen.findByLabelText(/Provider/i, { selector: '#provider-chat_assistant' });
@@ -328,5 +335,22 @@ describe('AIControlPanel screen', () => {
     for (let i = 1; i <= 12; i += 1) {
       expect(modelSelect.querySelector(`option[value="custom-model-${i}"]`)).not.toBeNull();
     }
+  });
+
+  it('renders Arabic localized titles and card descriptions when language is ar', async () => {
+    localStorage.setItem('tasktune-preferences', JSON.stringify({ language: 'ar', theme: 'midnight' }));
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AIControlPanel />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(await screen.findByText(/سجل مزودي الذكاء الاصطناعي/i)).toBeInTheDocument();
+    expect(screen.getByText(/إعدادات الذكاء الاصطناعي في تاسك تيون/i)).toBeInTheDocument();
+    expect(screen.getByText(/نماذج الوكلاء ومجموعة مفاتيح الطوارئ/i)).toBeInTheDocument();
+    expect(screen.getByText(/توصيات الذكاء الاصطناعي وإرشادات التنفيذ/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Provider-Agnostic BYOK AI Registry/i)).not.toBeInTheDocument();
   });
 });

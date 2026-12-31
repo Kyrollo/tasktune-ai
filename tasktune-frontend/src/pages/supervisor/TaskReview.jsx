@@ -24,6 +24,7 @@ export default function TaskReview() {
   const [showBug, setShowBug] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [progress, setProgress] = useState([]);
   const [attachments, setAttachments] = useState([]);
   const [evaluations, setEvaluations] = useState([]);
@@ -64,7 +65,7 @@ export default function TaskReview() {
       if (!id) return;
       try {
         const { data } = await taskService.getProgress(id);
-        setProgress(Array.isArray(data) ? data : []);
+        setProgress(Array.isArray(data) ? data : (data?.items ?? []));
       } catch {
         setProgress([]);
       }
@@ -136,6 +137,7 @@ export default function TaskReview() {
   const submitReview = async (decision) => {
     if (!task || !id) return;
     setSubmitting(true);
+    setSubmitError('');
     try {
       const evaluatedUserId =
         (typeof task.assigneeIds?.[0] === 'object'
@@ -171,6 +173,7 @@ export default function TaskReview() {
       setSubmitted(true);
     } catch (err) {
       console.error('Failed to submit evaluation:', err);
+      setSubmitError(err?.response?.data?.message || 'Failed to submit evaluation.');
     } finally {
       setSubmitting(false);
     }
@@ -358,6 +361,11 @@ export default function TaskReview() {
             )}
 
             {/* Actions */}
+            {submitError && (
+              <div data-testid="review-submit-error" className="p-3 rounded-lg bg-danger/10 border border-danger/30 text-sm text-danger">
+                {submitError}
+              </div>
+            )}
             <div className="flex items-center gap-3">
               <Button onClick={handleApprove} disabled={submitting}>
                 <span className="flex items-center gap-2"><CheckCircle size={16} /> {submitting ? 'Submitting...' : 'Approve'}</span>
@@ -429,8 +437,8 @@ export default function TaskReview() {
                         <span className="text-xs text-text-muted">
                           {(e.submittedAt || e.SubmittedAt) ? new Date(e.submittedAt || e.SubmittedAt).toLocaleDateString() : ''}
                         </span>
-                        <Badge variant={(e.status ?? e.Status) === 1 ? 'success' : 'warning'}>
-                          {(e.status ?? e.Status) === 1 ? 'Approved' : 'Rework'}
+                        <Badge variant={e.decision === 'ReworkRequested' ? 'warning' : 'success'}>
+                          {e.decision === 'ReworkRequested' ? 'Rework' : 'Approved'}
                         </Badge>
                       </div>
                       <p className="text-sm text-text-secondary">{e.manualFeedback || e.ManualFeedback || `Overall: ${e.overallScore ?? e.OverallScore}/100`}</p>

@@ -7,6 +7,7 @@
 
 import { GatewayError } from "./errors.mjs";
 import { redactSecrets } from "./provider_egress.mjs";
+import { enqueueTransactionalEmail, resolveAppBaseUrl, resolveRequestLocale } from "./email_service.mjs";
 
 const ROLE_NAMES = ["Employee", "Supervisor", "Manager", "HR", "CEO", "Admin"];
 const ROLE_CODE_TO_D1_ROLE = ["Member", "Member", "Manager", "Member", "Owner", "Admin"];
@@ -467,7 +468,7 @@ export async function listInvitations(repo) {
   };
 }
 
-export async function createInvitation(repo, body, correlationId = "") {
+export async function createInvitation(repo, body, correlationId = "", { env = null, request = null } = {}) {
   const role = Number(body?.role);
   if (!Number.isInteger(role) || role < 0 || role > 5) {
     throw new GatewayError(400, "VALIDATION_ERROR", "Invalid role.");
@@ -511,7 +512,29 @@ export async function createInvitation(repo, body, correlationId = "") {
       metadata: { email, role, departmentId, positionId },
     }),
   ]);
-  return { message: "Invitation email sent. The link is valid for 48 hours and can only be used once." };
+  let emailDelivery = null;
+  if (env) {
+    emailDelivery = await enqueueTransactionalEmail(repo.db, env, {
+      companyId: repo.companyId,
+      templateKey: "invitation",
+      recipientEmail: email,
+      locale: resolveRequestLocale(request, body),
+      vars: { baseUrl: resolveAppBaseUrl(request, env), token: rawToken, roleCode: role, roleName: ROLE_NAMES[role] || "Employee" },
+      idempotencyKey: `invite:${repo.companyId}:${id}`,
+      correlationId,
+      dispatchNow: true,
+    });
+  }
+  const deliveryStatus = emailDelivery?.status || "Queued";
+  return {
+    message:
+      deliveryStatus === "Sent"
+        ? "Invitation email sent. The link is valid for 48 hours and can only be used once."
+        : "Invitation queued. Live email delivery is pending configuration; the link is valid for 48 hours and can only be used once.",
+    deliveryStatus,
+    invitationId: id,
+    ...(env?.RETURN_TEST_INVITE_TOKEN === "true" ? { _testInvitationToken: rawToken } : {}),
+  };
 }
 
 export async function revokeInvitation(repo, tokenId, correlationId = "") {

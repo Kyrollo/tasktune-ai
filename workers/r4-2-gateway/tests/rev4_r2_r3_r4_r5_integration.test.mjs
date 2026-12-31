@@ -114,7 +114,10 @@ async function setup(t, extraEnv = {}) {
 test("R2: Collection embedding profiles, 409 mismatch guard, shadow re-index, D1 FTS5 rebuild, ACL revocation & EN/AR lexical baseline", async (t) => {
   const { db, makeAdapter, send, tokens } = await setup(t);
 
-  const colA = await (await send("POST", "/api/knowledge/collections", tokens.adminA, { name: "EU Compliance" })).json();
+  const colA = await (await send("POST", "/api/knowledge/collections", tokens.adminA, {
+    name: "EU Compliance",
+    grants: [{ granteeType: "Role", granteeId: 0, permission: "Read" }],
+  })).json();
   const colB = await (await send("POST", "/api/knowledge/collections", tokens.adminB, { name: "Beta Private" })).json();
 
   // Default profile is EU D1 FTS5 lexical with vector_store=disabled
@@ -191,7 +194,8 @@ test("R2: Collection embedding profiles, 409 mismatch guard, shadow re-index, D1
   assert.equal(arQ.results.length, 1);
 
   // ACL restriction: restrict collection strictly to Admin (user_id=1) -> Employee (user_id=2) gets 0 chunks!
-  db.exec(`INSERT INTO knowledge_access_grants (company_id, id, collection_id, user_id, permission, granted_by, created_at) VALUES (1, 1, ${colA.collectionId}, 1, 'read', 1, '2026-12-30T00:00:00.000Z')`);
+  db.exec(`DELETE FROM knowledge_access_grants WHERE company_id = 1 AND collection_id = ${colA.collectionId};
+           INSERT INTO knowledge_access_grants (company_id, id, collection_id, user_id, permission, granted_by, created_at) VALUES (1, 10, ${colA.collectionId}, 1, 'read', 1, '2026-12-30T00:00:00.000Z')`);
   const afterAclRevoke = await (await send("POST", "/api/knowledge/query", tokens.empA, { query: "GDPR AES encryption" })).json();
   assert.equal(afterAclRevoke.results.length, 0);
   // Admin still sees it

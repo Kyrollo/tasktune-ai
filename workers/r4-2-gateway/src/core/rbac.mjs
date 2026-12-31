@@ -43,6 +43,9 @@ export async function resolveTenantContextFromBearer(request, jwtService, sessio
   const token = auth.slice(7).trim();
   if (!token) throw new GatewayError(401, "MISSING_BEARER_TOKEN", "Bearer token is empty.");
   const claims = await jwtService.verify(token);
+  if (claims?.scope === "platform_admin") {
+    throw new GatewayError(401, "PLATFORM_TOKEN_FORBIDDEN", "Platform administrator tokens cannot access tenant data-plane routes.");
+  }
   const tenant = createTenantContext({
     userId: claims.sub,
     companyId: claims.companyId,

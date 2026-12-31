@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ProviderRegistryPanel from '../components/ai/ProviderRegistryPanel';
+import { ThemeProvider } from '../contexts/ThemeContext';
 import TurnstileWidget from '../components/TurnstileWidget';
 import UsageAndBilling from '../pages/admin/UsageAndBilling';
 import { aiRegistryService } from '../services/aiRegistryService';
@@ -103,7 +104,11 @@ describe('Revision 4 Phase R6 Frontend Alignment', () => {
     });
 
     const user = userEvent.setup();
-    render(<ProviderRegistryPanel isAdmin />);
+    render(
+      <ThemeProvider>
+        <ProviderRegistryPanel isAdmin />
+      </ThemeProvider>,
+    );
 
     expect(await screen.findByTestId('byok-billing-disclosure')).toHaveTextContent(/bill the owner of the selected API credential/i);
     expect(screen.getByTestId('active-credential-source-badge')).toHaveTextContent(/Workspace Credential/i);

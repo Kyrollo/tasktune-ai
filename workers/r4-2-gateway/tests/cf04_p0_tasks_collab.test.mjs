@@ -140,7 +140,7 @@ test("CF-04 P0 ProjectsController: exact .NET DTOs, pagination, Employee scope, 
   assert.equal(pCreateRes.status, 201);
   const pCreated = await pCreateRes.json();
   assert.equal(pCreateRes.headers.get("location"), `/api/projects/${pCreated.projectId}`);
-  assert.deepEqual(Object.keys(pCreated).sort(), ["companyId", "endDate", "managerId", "projectId", "projectName", "startDate", "status"]);
+  assert.deepEqual(Object.keys(pCreated).sort(), ["companyId", "endDate", "managerId", "projectId", "projectName", "startDate", "status", "version"]);
   assert.equal(pCreated.status, 1);
 
   // PUT /api/projects/{id} — CAS conflict 409, valid update, exact DTO
@@ -154,7 +154,7 @@ test("CF-04 P0 ProjectsController: exact .NET DTOs, pagination, Employee scope, 
   });
   assert.equal(pUpd.status, 200);
   const pUpdJson = await pUpd.json();
-  assert.deepEqual(Object.keys(pUpdJson).sort(), ["endDate", "managerId", "projectId", "projectName", "startDate", "status"]);
+  assert.deepEqual(Object.keys(pUpdJson).sort(), ["endDate", "managerId", "projectId", "projectName", "startDate", "status", "version"]);
   assert.equal(pUpdJson.status, 2);
   assert.equal((await send("PUT", `/api/projects/${pCreated.projectId}`, admJwt, { projectName: "Stale", expectedVersion: 1 })).status, 409);
 

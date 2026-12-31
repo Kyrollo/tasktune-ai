@@ -54,7 +54,7 @@ const STATE_ACTION_POLICY = Object.freeze({
     login: true, read: true, write: false, ai: false, upload: false, export: true, billing_pay: true, jobs: false, reactivate: true,
   }),
   suspended: Object.freeze({
-    login: true, read: true, write: false, ai: false, upload: false, export: true, billing_pay: true, jobs: false, reactivate: true,
+    login: true, read: false, write: false, ai: false, upload: false, export: true, billing_pay: false, jobs: false, reactivate: true,
   }),
   cancellation_pending: Object.freeze({
     login: true, read: true, write: false, ai: false, upload: false, export: true, billing_pay: true, jobs: false, reactivate: true,
@@ -84,11 +84,32 @@ export function isActionAllowedInLifecycle(state, actionClass) {
   return Boolean(policy[actionClass]);
 }
 
+export function classifySuspensionCategory({ lifecycleState, stateReason = null, subscriptionStatus = null } = {}) {
+  if (String(lifecycleState || "").toLowerCase() !== "suspended") return null;
+  // Normalize underscores/hyphens so snake_case reasons like `subscription_deleted` match word boundaries.
+  const reason = String(stateReason || "").replace(/[_-]+/g, " ").trim();
+  if (/\b(security|abuse|fraud|compromise|phishing|malware|attack|breach|violation|spam)\b/i.test(reason)) {
+    return "security";
+  }
+  if (/\b(subscription|billing|payment|non payment|unpaid|invoice|past due|cancel|cancelled|canceled|expired|renewal|renew|trial|chargeback)\b/i.test(reason)) {
+    return "subscription";
+  }
+  if (/\b(admin|administrative|compliance|legal|court|manual|governance|audit|review|investigation)\b/i.test(reason)) {
+    return "administrative";
+  }
+  const sub = String(subscriptionStatus || "").trim().toLowerCase();
+  if (["pastdue", "past_due", "canceled", "cancelled", "expired", "unpaid"].includes(sub)) {
+    return "subscription";
+  }
+  return "administrative";
+}
+
 export function classifyDataPlaneAction(method, path) {
   const m = String(method || "GET").toUpperCase();
   const p = String(path || "").toLowerCase();
   if (p.startsWith("/api/tenant-export")) return "export";
   if (p.startsWith("/api/billing")) return "billing_pay";
+  if (p.startsWith("/api/jobs")) return "jobs";
   if (p.startsWith("/api/auth/workspaces") || p.startsWith("/api/auth/switch-workspace")) return "login";
   if (p.startsWith("/api/tenant/entitlements") || p.startsWith("/api/tenant/usage") || p.startsWith("/api/onboarding/state")) return "read";
   if (

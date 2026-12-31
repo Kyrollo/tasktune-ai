@@ -1,0 +1,42 @@
+# Local-only Playwright E2E Wrangler config (ZERO secrets, ZERO remote resources)
+name = "tasktune-local-e2e"
+main = "src/index.mjs"
+compatibility_date = "2026-04-01"
+workers_dev = false
+
+[vars]
+ENVIRONMENT = "local"
+DATA_REGION = "eu"
+ENABLE_PERSISTENT_AUTH = "true"
+ENABLE_ATTACHMENTS = "false"
+BILLING_PROVIDER = "disabled"
+EMAIL_PROVIDER = "disabled"
+TURNSTILE_MODE = "disabled"
+PLATFORM_AI_KEYS_ENABLED = "false"
+SEMANTIC_VECTOR_SEARCH_ENABLED = "false"
+ALLOW_CUSTOM_AI_BASE_URL = "false"
+ALLOW_SANDBOX_CHECKOUT = "false"
+PLATFORM_READ_ONLY = "false"
+RETURN_TEST_VERIFICATION_TOKEN = "true"
+RETURN_TEST_RESET_TOKEN = "true"
+ENFORCE_DAILY_QUOTA = "false"
+RATE_LIMIT_LOGIN_MAX = "100"
+RATE_LIMIT_ONBOARDING_MAX = "50"
+
+[assets]
+directory = "../../tasktune-frontend/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tasktune-local-e2e-db"
+database_id = "00000000-0000-0000-0000-000000000001"
+
+[[durable_objects.bindings]]
+name = "ABUSE_LIMITER_DO"
+class_name = "AbuseLimiterDO"
+
+[[migrations]]
+tag = "v1-abuse-limiter-sqlite"
+new_sqlite_classes = ["AbuseLimiterDO"]

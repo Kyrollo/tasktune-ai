@@ -9,7 +9,7 @@ export const reportService = {
   checkAgentHealth: async () => {
     try {
       const { data } = await api.get('/reports/ai-health');
-      return data?.status === 'ok' || data?.healthy === true;
+      return Boolean(data?.online === true || data?.status === 'ok' || data?.healthy === true);
     } catch {
       return false;
     }

@@ -36,7 +36,7 @@ async function setup(t) {
       (1, 'Acme', 'acme', '${now}', '${now}'),
       (2, 'Other', 'other', '${now}', '${now}');
     INSERT INTO subscription_plans(id, code, name, monthly_price_cents, max_users, max_daily_ai_tokens, max_storage_mb, created_at) VALUES
-      (1, 'starter', 'Starter', 0, 10, 3000, 512, '${now}');
+      (1, 'cf06_starter', 'Starter', 0, 10, 3000, 512, '${now}');
     INSERT INTO tenant_subscriptions(company_id, plan_id, status, current_period_start, current_period_end, updated_at) VALUES
       (1, 1, 'Active', '2026-12-01', '2026-12-31', '${now}');
     INSERT INTO users(company_id, id, email, display_name, role, role_code, is_active, password_hash, created_at, updated_at) VALUES

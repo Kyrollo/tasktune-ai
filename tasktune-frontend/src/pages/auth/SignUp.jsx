@@ -424,7 +424,7 @@ export default function SignUp() {
   };
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center px-4 py-8">
+    <main className="min-h-screen bg-bg flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-lg">
         {/* Logo */}
         <div className="text-center mb-8">
@@ -452,6 +452,6 @@ export default function SignUp() {
         </p>
         <p className="text-center text-xs text-text-muted mt-3">&copy; 2026 TaskTune AI</p>
       </div>
-    </div>
+    </main>
   );
 }

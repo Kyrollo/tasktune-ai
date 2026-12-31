@@ -36,6 +36,13 @@ GATEWAY_RAW_DB_ALLOWLIST = {
     "byok_vault.mjs",
     "rag_profiles.mjs",
     "region_and_free_controls.mjs",
+    "email_service.mjs",
+    "evaluations_repo.mjs",
+    "hr_attendance_repo.mjs",
+    "hr_leave_repo.mjs",
+    "hr_workforce_repo.mjs",
+    "hr_payroll_repo.mjs",
+    "ai_agents_runtime.mjs",
 }
 SECRET_COLUMN_ALLOWLIST = {
     "cf05_auth_service.mjs",

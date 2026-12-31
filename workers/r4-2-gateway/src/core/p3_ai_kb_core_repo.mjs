@@ -12,6 +12,72 @@
 import { GatewayError } from "./errors.mjs";
 import { SUPPORTED_PROVIDERS, validateWorkersEgressUrl } from "./provider_egress.mjs";
 import { encryptByokSecret, resolveByokKeyring } from "./byok_crypto.mjs";
+import { rebuildKnowledgeFts5 } from "./rag/rag_profiles.mjs";
+
+const KB_ROLE_LIST = Object.freeze([
+  { roleId: 0, roleName: "Employee" },
+  { roleId: 1, roleName: "Supervisor" },
+  { roleId: 2, roleName: "Manager" },
+  { roleId: 3, roleName: "HR" },
+  { roleId: 4, roleName: "CEO" },
+  { roleId: 5, roleName: "Admin" },
+]);
+const KB_ROLE_NAME_TO_ID = Object.freeze({
+  Employee: 0, Member: 0, Supervisor: 1, Manager: 2, HR: 3, CEO: 4, Admin: 5,
+});
+
+function isKbPrivileged(role) {
+  return role === "Admin" || role === "CEO" || role === "HR";
+}
+
+function normalizeKbGrants(rawGrants) {
+  if (!Array.isArray(rawGrants)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const g of rawGrants) {
+    if (!g || typeof g !== "object") continue;
+    const rawType = String(g.granteeType ?? g.targetType ?? "").trim().toLowerCase();
+    const rawId = g.granteeId ?? g.targetId;
+    const id = Number(rawId);
+    if (!Number.isInteger(id) || id < 0) continue;
+    const permRaw = String(g.permission ?? g.accessLevel ?? "read").trim().toLowerCase();
+    const permission = permRaw === "manage" ? "manage" : "read";
+    let key = null;
+    if (rawType === "user" && id >= 1) key = `u:${id}`;
+    else if (rawType === "role" && id >= 0 && id <= 5) key = `r:${id}`;
+    else if (rawType === "department" && id >= 1) key = `d:${id}`;
+    else if (rawType === "position" && id >= 1) key = `p:${id}`;
+    else continue;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ type: rawType, id, permission });
+  }
+  return out;
+}
+
+function formatGrantRow(r) {
+  let granteeType = "Role";
+  let granteeId = 0;
+  if (r.user_id !== null && r.user_id !== undefined) { granteeType = "User"; granteeId = Number(r.user_id); }
+  else if (r.role_id !== null && r.role_id !== undefined) { granteeType = "Role"; granteeId = Number(r.role_id); }
+  else if (r.department_id !== null && r.department_id !== undefined) { granteeType = "Department"; granteeId = Number(r.department_id); }
+  else if (r.position_id !== null && r.position_id !== undefined) { granteeType = "Position"; granteeId = Number(r.position_id); }
+  return {
+    grantId: Number(r.id),
+    granteeType,
+    granteeId,
+    permission: r.permission === "manage" ? "Manage" : "Read",
+  };
+}
+
+async function tryRebuildFts5(db) {
+  try {
+    await rebuildKnowledgeFts5(db);
+  } catch (err) {
+    const msg = String(err?.message || "");
+    if (!/no such table.*knowledge_chunks_fts/i.test(msg)) throw err;
+  }
+}
 
 function assertSafeBaseUrl(baseUrl) {
   try {
@@ -136,31 +202,121 @@ export async function getKbAssignees(repo) {
     users: (usersRes.results || []).map((u) => ({ userId: Number(u.id), fullName: u.display_name, email: u.email })),
     departments: (deptsRes.results || []).map((d) => ({ departmentId: Number(d.id), departmentName: d.department_name })),
     positions: (posRes.results || []).map((p) => ({ positionId: Number(p.id), positionTitle: p.position_title })),
+    roles: KB_ROLE_LIST.map((r) => ({ ...r })),
   };
 }
 
-export async function listKbCollections(repo) {
-  const { results } = await repo.db
-    .prepare(
-      `SELECT c.id, c.name, c.description, c.max_chunks, c.created_at, c.updated_at,
-              (SELECT COUNT(*) FROM knowledge_chunks k WHERE k.company_id = c.company_id AND k.collection_id = c.id) AS chunk_count
-       FROM knowledge_collections c
-       WHERE c.company_id = ?
-       ORDER BY c.name ASC, c.id ASC`,
-    )
-    .bind(repo.companyId)
+async function _getUserOrgIds(repo) {
+  const res = await repo.db
+    .prepare("SELECT department_id, position_id FROM user_org_assignments WHERE company_id = ? AND user_id = ?")
+    .bind(repo.companyId, repo.tenant.userId)
     .all();
-  return {
-    items: (results || []).map((c) => ({
-      collectionId: Number(c.id),
+  const deptIds = new Set();
+  const posIds = new Set();
+  for (const r of res.results || []) {
+    if (r.department_id !== null && r.department_id !== undefined) deptIds.add(Number(r.department_id));
+    if (r.position_id !== null && r.position_id !== undefined) posIds.add(Number(r.position_id));
+  }
+  return { deptIds, posIds };
+}
+
+function _grantMatchesUser(grantRow, userId, roleId, deptIds, posIds) {
+  if (grantRow.user_id !== null && grantRow.user_id !== undefined && Number(grantRow.user_id) === userId) return true;
+  if (grantRow.role_id !== null && grantRow.role_id !== undefined && Number(grantRow.role_id) === roleId) return true;
+  if (grantRow.department_id !== null && grantRow.department_id !== undefined && deptIds.has(Number(grantRow.department_id))) return true;
+  if (grantRow.position_id !== null && grantRow.position_id !== undefined && posIds.has(Number(grantRow.position_id))) return true;
+  return false;
+}
+
+export async function listKbCollections(repo) {
+  const privileged = isKbPrivileged(repo.tenant.role);
+  const [{ results }, grantsRes, org] = await Promise.all([
+    repo.db
+      .prepare(
+        `SELECT c.id, c.name, c.description, c.max_chunks, c.created_at, c.updated_at,
+                (SELECT COUNT(*) FROM knowledge_chunks k WHERE k.company_id = c.company_id AND k.collection_id = c.id) AS chunk_count,
+                (SELECT COALESCE(SUM(LENGTH(k.content)), 0) FROM knowledge_chunks k WHERE k.company_id = c.company_id AND k.collection_id = c.id) AS total_bytes
+         FROM knowledge_collections c
+         WHERE c.company_id = ?
+         ORDER BY c.name ASC, c.id ASC`,
+      )
+      .bind(repo.companyId)
+      .all(),
+    repo.db
+      .prepare(
+        `SELECT id, collection_id, user_id, role_id, department_id, position_id, permission
+         FROM knowledge_access_grants
+         WHERE company_id = ?`,
+      )
+      .bind(repo.companyId)
+      .all(),
+    privileged ? Promise.resolve({ deptIds: new Set(), posIds: new Set() }) : _getUserOrgIds(repo),
+  ]);
+
+  const roleId = KB_ROLE_NAME_TO_ID[repo.tenant.role] ?? 0;
+  const userId = Number(repo.tenant.userId);
+  const grantsByCol = new Map();
+  for (const g of grantsRes.results || []) {
+    const cid = Number(g.collection_id);
+    if (!grantsByCol.has(cid)) grantsByCol.set(cid, []);
+    grantsByCol.get(cid).push(g);
+  }
+
+  const items = [];
+  for (const c of results || []) {
+    const colId = Number(c.id);
+    const colGrants = grantsByCol.get(colId) || [];
+    let canManage = privileged;
+    if (!privileged) {
+      const matched = colGrants.filter((g) => _grantMatchesUser(g, userId, roleId, org.deptIds, org.posIds));
+      if (matched.length === 0) continue;
+      canManage = matched.some((g) => g.permission === "manage");
+    }
+    const chunkCount = Number(c.chunk_count ?? 0);
+    items.push({
+      collectionId: colId,
       name: c.name,
       description: c.description ?? null,
       maxChunks: Number(c.max_chunks),
-      chunkCount: Number(c.chunk_count ?? 0),
+      documentCount: chunkCount,
+      chunkCount,
+      totalBytes: Number(c.total_bytes ?? 0),
+      canManage,
+      grants: privileged ? colGrants.map(formatGrantRow) : [],
       createdAt: c.created_at,
       updatedAt: c.updated_at,
-    })),
-  };
+    });
+  }
+
+  return { canCreate: privileged, items };
+}
+
+async function _buildGrantInsertStmts(repo, collectionId, grants, ts) {
+  const stmts = [];
+  for (const g of grants) {
+    const gid = await repo.allocateId("knowledge_access_grants");
+    stmts.push(
+      repo.db
+        .prepare(
+          `INSERT INTO knowledge_access_grants
+             (company_id, id, collection_id, user_id, role_id, department_id, position_id, permission, granted_by, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          repo.companyId,
+          gid,
+          Number(collectionId),
+          g.type === "user" ? g.id : null,
+          g.type === "role" ? g.id : null,
+          g.type === "department" ? g.id : null,
+          g.type === "position" ? g.id : null,
+          g.permission,
+          repo.tenant.userId,
+          ts,
+        ),
+    );
+  }
+  return stmts;
 }
 
 export async function createKbCollection(repo, body, correlationId = "") {
@@ -170,8 +326,10 @@ export async function createKbCollection(repo, body, correlationId = "") {
   }
   const maxChunks = Math.min(Math.max(Number(body?.maxChunks || 500), 1), 5000);
   const description = typeof body?.description === "string" ? body.description : "";
+  const grants = normalizeKbGrants(body?.grants);
   const id = await repo.allocateId("knowledge_collections");
   const ts = nowIso();
+  const grantStmts = await _buildGrantInsertStmts(repo, id, grants, ts);
   await repo.db.batch([
     repo.db
       .prepare(
@@ -179,6 +337,7 @@ export async function createKbCollection(repo, body, correlationId = "") {
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(repo.companyId, id, name, description, maxChunks, ts, ts),
+    ...grantStmts,
     repo.audit.prepareInsert({
       companyId: repo.companyId,
       actorUserId: repo.tenant.userId,
@@ -188,7 +347,23 @@ export async function createKbCollection(repo, body, correlationId = "") {
       correlationId,
     }),
   ]);
-  return { collectionId: id, name, description, maxChunks, chunkCount: 0, createdAt: ts, updatedAt: ts };
+  return {
+    collectionId: id,
+    name,
+    description,
+    maxChunks,
+    documentCount: 0,
+    chunkCount: 0,
+    totalBytes: 0,
+    canManage: true,
+    grants: grants.map((g) => ({
+      granteeType: g.type.charAt(0).toUpperCase() + g.type.slice(1),
+      granteeId: g.id,
+      permission: g.permission === "manage" ? "Manage" : "Read",
+    })),
+    createdAt: ts,
+    updatedAt: ts,
+  };
 }
 
 export async function updateKbCollection(repo, collectionId, body, correlationId = "") {
@@ -202,10 +377,21 @@ export async function updateKbCollection(repo, collectionId, body, correlationId
     throw new GatewayError(400, "VALIDATION_ERROR", "Collection name (1..150 chars) is required.");
   }
   const ts = nowIso();
-  await repo.db.batch([
+  const stmts = [
     repo.db
       .prepare("UPDATE knowledge_collections SET name = ?, description = ?, updated_at = ? WHERE company_id = ? AND id = ?")
       .bind(name, body?.description !== undefined ? body.description : existing.description, ts, repo.companyId, Number(collectionId)),
+  ];
+  if (Array.isArray(body?.grants)) {
+    const grants = normalizeKbGrants(body.grants);
+    stmts.push(
+      repo.db
+        .prepare("DELETE FROM knowledge_access_grants WHERE company_id = ? AND collection_id = ?")
+        .bind(repo.companyId, Number(collectionId)),
+    );
+    stmts.push(...(await _buildGrantInsertStmts(repo, Number(collectionId), grants, ts)));
+  }
+  stmts.push(
     repo.audit.prepareInsert({
       companyId: repo.companyId,
       actorUserId: repo.tenant.userId,
@@ -214,7 +400,8 @@ export async function updateKbCollection(repo, collectionId, body, correlationId
       entityId: collectionId,
       correlationId,
     }),
-  ]);
+  );
+  await repo.db.batch(stmts);
   return { collectionId: Number(collectionId), name, description: body?.description !== undefined ? body.description : existing.description, maxChunks: Number(existing.max_chunks), createdAt: existing.created_at, updatedAt: ts };
 }
 
@@ -224,6 +411,7 @@ export async function deleteKbCollection(repo, collectionId, correlationId = "")
     .bind(repo.companyId, Number(collectionId))
     .run();
   if (!res?.meta?.changes) throw new GatewayError(404, "NOT_FOUND", "Collection not found.");
+  await tryRebuildFts5(repo.db);
   await repo.audit.log({
     companyId: repo.companyId,
     actorUserId: repo.tenant.userId,
@@ -241,6 +429,18 @@ export async function listKbDocuments(repo, collectionId) {
     .bind(repo.companyId, Number(collectionId))
     .first();
   if (!col) throw new GatewayError(404, "NOT_FOUND", "Collection not found.");
+  if (!isKbPrivileged(repo.tenant.role)) {
+    const [grantsRes, org] = await Promise.all([
+      repo.db
+        .prepare("SELECT user_id, role_id, department_id, position_id FROM knowledge_access_grants WHERE company_id = ? AND collection_id = ?")
+        .bind(repo.companyId, Number(collectionId))
+        .all(),
+      _getUserOrgIds(repo),
+    ]);
+    const roleId = KB_ROLE_NAME_TO_ID[repo.tenant.role] ?? 0;
+    const allowed = (grantsRes.results || []).some((g) => _grantMatchesUser(g, Number(repo.tenant.userId), roleId, org.deptIds, org.posIds));
+    if (!allowed) throw new GatewayError(404, "NOT_FOUND", "Collection not found.");
+  }
   const { results } = await repo.db
     .prepare(
       `SELECT id, collection_id, source_title, language, content, vector_synced, created_at
@@ -251,15 +451,24 @@ export async function listKbDocuments(repo, collectionId) {
     .bind(repo.companyId, Number(collectionId))
     .all();
   return {
-    items: (results || []).map((r) => ({
-      documentId: Number(r.id),
-      collectionId: Number(r.collection_id),
-      title: r.source_title,
-      language: r.language,
-      contentPreview: String(r.content || "").slice(0, 200),
-      vectorSynced: Number(r.vector_synced) === 1,
-      createdAt: r.created_at,
-    })),
+    items: (results || []).map((r) => {
+      const text = String(r.content || "");
+      return {
+        documentId: Number(r.id),
+        collectionId: Number(r.collection_id),
+        title: r.source_title,
+        fileName: r.source_title,
+        sizeBytes: new TextEncoder().encode(text).byteLength,
+        pageCount: 1,
+        chunkCount: 1,
+        embeddingModel: "d1_fts5_lexical",
+        status: "Ready",
+        language: r.language,
+        contentPreview: text.slice(0, 200),
+        vectorSynced: Number(r.vector_synced) === 1,
+        createdAt: r.created_at,
+      };
+    }),
   };
 }
 
@@ -275,6 +484,7 @@ export async function uploadKbDocument(repo, collectionId, body, correlationId =
     throw new GatewayError(400, "VALIDATION_ERROR", "Document title and content (1..100000 chars) are required.");
   }
   const language = ["en", "ar", "mixed"].includes(body?.language) ? body.language : (/[\u0600-\u06FF]/.test(content) ? "ar" : "en");
+  const sizeBytes = Number.isFinite(Number(body?.sizeBytes)) ? Number(body.sizeBytes) : new TextEncoder().encode(content).byteLength;
   const id = await repo.allocateId("knowledge_chunks");
   const ts = nowIso();
   await repo.db.batch([
@@ -291,10 +501,24 @@ export async function uploadKbDocument(repo, collectionId, body, correlationId =
       entityType: "KnowledgeDocument",
       entityId: id,
       correlationId,
-      metadata: { collectionId: Number(collectionId), language },
+      metadata: { collectionId: Number(collectionId), language, sizeBytes },
     }),
   ]);
-  return { documentId: id, collectionId: Number(collectionId), title, language, vectorSynced: false, createdAt: ts };
+  await tryRebuildFts5(repo.db);
+  return {
+    documentId: id,
+    collectionId: Number(collectionId),
+    title,
+    fileName: title,
+    sizeBytes,
+    pageCount: 1,
+    chunkCount: 1,
+    embeddingModel: "d1_fts5_lexical",
+    status: "Ready",
+    language,
+    vectorSynced: false,
+    createdAt: ts,
+  };
 }
 
 export async function deleteKbDocument(repo, documentId, correlationId = "") {
@@ -303,6 +527,7 @@ export async function deleteKbDocument(repo, documentId, correlationId = "") {
     .bind(repo.companyId, Number(documentId))
     .run();
   if (!res?.meta?.changes) throw new GatewayError(404, "NOT_FOUND", "Document not found.");
+  await tryRebuildFts5(repo.db);
   await repo.audit.log({
     companyId: repo.companyId,
     actorUserId: repo.tenant.userId,
@@ -589,23 +814,197 @@ export async function closeReportingLine(repo, reportingLineId, body, correlatio
 // ── DashboardsController (5/5) & SearchController (1/1) ──────────────────
 
 export async function getDashboardSummary(repo, kind) {
-  const [projCnt, taskStats, userCnt] = await Promise.all([
-    repo.db.prepare("SELECT COUNT(*) AS cnt FROM projects WHERE company_id = ?").bind(repo.companyId).first(),
+  const today = nowIso().slice(0, 10);
+  const [projStats, taskStats, userStats, overdueRow] = await Promise.all([
+    repo.db.prepare("SELECT status, COUNT(*) AS cnt FROM projects WHERE company_id = ? GROUP BY status").bind(repo.companyId).all(),
     repo.db.prepare("SELECT status, COUNT(*) AS cnt FROM tasks WHERE company_id = ? GROUP BY status").bind(repo.companyId).all(),
-    repo.db.prepare("SELECT COUNT(*) AS cnt FROM users WHERE company_id = ? AND is_active = 1").bind(repo.companyId).first(),
+    repo.db.prepare("SELECT is_active, COUNT(*) AS cnt FROM users WHERE company_id = ? GROUP BY is_active").bind(repo.companyId).all(),
+    repo.db.prepare("SELECT COUNT(*) AS cnt FROM tasks WHERE company_id = ? AND status != 'Done' AND due_date IS NOT NULL AND due_date < ?").bind(repo.companyId, today).first(),
   ]);
+  const projByStatus = { Active: 0, Completed: 0, Archived: 0 };
+  for (const r of projStats.results || []) projByStatus[r.status] = Number(r.cnt);
+  const totalProjects = Object.values(projByStatus).reduce((a, b) => a + b, 0);
+
   const byStatus = { Open: 0, InProgress: 0, Done: 0, Blocked: 0 };
   for (const r of taskStats.results || []) byStatus[r.status] = Number(r.cnt);
   const totalTasks = Object.values(byStatus).reduce((a, b) => a + b, 0);
-  return {
+
+  let activeUsers = 0;
+  let inactiveUsers = 0;
+  for (const r of userStats.results || []) {
+    if (Number(r.is_active) === 1) activeUsers = Number(r.cnt);
+    else inactiveUsers += Number(r.cnt);
+  }
+  const base = {
     dashboard: kind,
     companyId: repo.companyId,
-    totalProjects: Number(projCnt?.cnt || 0),
+    totalProjects,
+    activeProjects: projByStatus.Active,
+    completedProjects: projByStatus.Completed,
     totalTasks,
     completedTasks: byStatus.Done,
     inProgressTasks: byStatus.InProgress,
     blockedTasks: byStatus.Blocked,
-    activeUsers: Number(userCnt?.cnt || 0),
+    overdueTasks: Number(overdueRow?.cnt || 0),
+    activeUsers,
+    totalUsers: activeUsers + inactiveUsers,
+  };
+
+  if (kind === "employee") {
+    const scope = repo.taskScope();
+    const scopedRes = await repo.db
+      .prepare(
+        `SELECT status, due_date FROM tasks WHERE company_id = ? AND ${scope.sql}`,
+      )
+      .bind(repo.companyId, ...scope.binds)
+      .all();
+    const s = { Open: 0, InProgress: 0, Done: 0, Blocked: 0 };
+    let overdue = 0;
+    for (const r of scopedRes.results || []) {
+      s[r.status] = (s[r.status] || 0) + 1;
+      if (r.status !== "Done" && r.due_date && String(r.due_date).slice(0, 10) < today) overdue += 1;
+    }
+    return {
+      ...base,
+      totalTasks: s.Open + s.InProgress + s.Done + s.Blocked,
+      activeTasks: s.InProgress,
+      completedTasks: s.Done,
+      inReviewTasks: s.Blocked,
+      overdueTasks: overdue,
+      taskStatusDistribution: [
+        { name: "Not Started", value: s.Open },
+        { name: "In Progress", value: s.InProgress },
+        { name: "In Review", value: s.Blocked },
+        { name: "Completed", value: s.Done },
+      ],
+      completionTrend: [],
+    };
+  }
+
+  if (kind === "supervisor") {
+    const scope = repo.taskScope();
+    const [scopedStats, teamRow] = await Promise.all([
+      repo.db
+        .prepare(
+          `SELECT status, review_status, due_date, assignee_user_id FROM tasks WHERE company_id = ? AND ${scope.sql}`,
+        )
+        .bind(repo.companyId, ...scope.binds)
+        .all(),
+      repo.db
+        .prepare(
+          `SELECT COUNT(DISTINCT b.user_id) AS cnt FROM user_org_assignments a
+           JOIN user_org_assignments b ON a.company_id = b.company_id AND a.department_id = b.department_id
+           WHERE a.company_id = ? AND a.user_id = ?`,
+        )
+        .bind(repo.companyId, repo.tenant.userId)
+        .first(),
+    ]);
+    const rows = scopedStats.results || [];
+    let pendingReviews = 0;
+    let overdue = 0;
+    const assignees = new Set();
+    for (const r of rows) {
+      if (r.status === "Blocked" || r.review_status === "PendingReview") pendingReviews += 1;
+      if (r.status !== "Done" && r.due_date && String(r.due_date).slice(0, 10) < today) overdue += 1;
+      if (r.assignee_user_id) assignees.add(Number(r.assignee_user_id));
+    }
+    return {
+      ...base,
+      totalTeamTasks: rows.length,
+      pendingReviews,
+      teamMembers: Math.max(Number(teamRow?.cnt || 0), assignees.size),
+      overdueTasks: overdue,
+      weeklyWorkload: [],
+    };
+  }
+
+  if (kind === "hr") {
+    const [evalAvgRow, deptRes, lowRes] = await Promise.all([
+      repo.db.prepare("SELECT AVG(overall_score) AS avg_score FROM task_evaluations WHERE company_id = ?").bind(repo.companyId).first(),
+      repo.db
+        .prepare(
+          `SELECT d.department_name AS name, COUNT(DISTINCT oa.user_id) AS value
+           FROM departments d
+           LEFT JOIN user_org_assignments oa ON oa.company_id = d.company_id AND oa.department_id = d.id
+           WHERE d.company_id = ?
+           GROUP BY d.id, d.department_name
+           ORDER BY d.department_name ASC`,
+        )
+        .bind(repo.companyId)
+        .all(),
+      repo.db
+        .prepare(
+          `SELECT e.evaluated_user_id AS userId, COALESCE(u.display_name, '') AS fullName,
+                  ROUND(AVG(e.overall_score), 1) AS overallScore
+           FROM task_evaluations e
+           LEFT JOIN users u ON u.company_id = e.company_id AND u.id = e.evaluated_user_id
+           WHERE e.company_id = ?
+           GROUP BY e.evaluated_user_id, u.display_name
+           HAVING AVG(e.overall_score) < 60
+           ORDER BY overallScore ASC
+           LIMIT 20`,
+        )
+        .bind(repo.companyId)
+        .all(),
+    ]);
+    return {
+      ...base,
+      totalEmployees: activeUsers,
+      inactiveEmployees: inactiveUsers,
+      averageScore: evalAvgRow?.avg_score !== null && evalAvgRow?.avg_score !== undefined ? Math.round(Number(evalAvgRow.avg_score) * 10) / 10 : 0,
+      departmentEngagement: (deptRes.results || []).map((d) => ({ name: d.name, engagement: Number(d.value), count: Number(d.value) })),
+      engagementHeatmap: [],
+      lowPerformersList: (lowRes.results || []).map((r) => ({ userId: Number(r.userId), fullName: r.fullName, overallScore: Number(r.overallScore) })),
+    };
+  }
+
+  // executive / admin
+  const [deptPerfRes, topRes] = await Promise.all([
+    repo.db
+      .prepare(
+        `SELECT d.department_name AS name,
+                ROUND(COALESCE(AVG(e.overall_score), 0), 1) AS score
+         FROM departments d
+         LEFT JOIN user_org_assignments oa ON oa.company_id = d.company_id AND oa.department_id = d.id
+         LEFT JOIN task_evaluations e ON e.company_id = d.company_id AND e.evaluated_user_id = oa.user_id
+         WHERE d.company_id = ?
+         GROUP BY d.id, d.department_name
+         ORDER BY d.department_name ASC`,
+      )
+      .bind(repo.companyId)
+      .all(),
+    repo.db
+      .prepare(
+        `SELECT e.evaluated_user_id AS userId, COALESCE(u.display_name, '') AS fullName,
+                COALESCE(u.role_code, 0) AS role,
+                COALESCE(d.department_name, 'Unassigned') AS department,
+                ROUND(AVG(e.overall_score), 1) AS overallScore
+         FROM task_evaluations e
+         LEFT JOIN users u ON u.company_id = e.company_id AND u.id = e.evaluated_user_id
+         LEFT JOIN user_org_assignments oa ON oa.company_id = e.company_id AND oa.user_id = e.evaluated_user_id
+         LEFT JOIN departments d ON d.company_id = oa.company_id AND d.id = oa.department_id
+         WHERE e.company_id = ?
+         GROUP BY e.evaluated_user_id, u.display_name, u.role_code, d.department_name
+         ORDER BY overallScore DESC
+         LIMIT 5`,
+      )
+      .bind(repo.companyId)
+      .all(),
+  ]);
+
+  const overdueCount = Number(overdueRow?.cnt || 0);
+  return {
+    ...base,
+    departments: (deptPerfRes.results || []).map((d) => ({ name: d.name, score: Number(d.score || 0) })),
+    topPerformers: (topRes.results || []).map((r) => ({
+      userId: Number(r.userId),
+      fullName: r.fullName,
+      department: r.department,
+      role: Number(r.role ?? 0),
+      overallScore: Number(r.overallScore ?? 0),
+    })),
+    performanceTrend: [],
+    riskAlerts: overdueCount > 0 ? [{ type: "overdue", message: `${overdueCount} overdue task${overdueCount !== 1 ? "s" : ""}`, detail: "Tasks past deadline" }] : [],
   };
 }
 

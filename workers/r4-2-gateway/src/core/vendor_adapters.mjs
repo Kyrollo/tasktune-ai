@@ -13,6 +13,7 @@ import { BILLING_DISCLOSURE_TEXT } from "./ai/capabilities.mjs";
 
 export function resolveEmailProviderMode(env = {}) {
   const configured = typeof env?.EMAIL_PROVIDER === "string" ? env.EMAIL_PROVIDER.trim().toLowerCase() : "";
+  if (configured === "resend") return "resend";
   if (configured === "local_fake") return "local_fake";
   return "disabled";
 }
@@ -147,9 +148,13 @@ export function getRuntimeCapabilitiesSnapshot(env = {}) {
     aiBillingModel: "byok",
     aiBillingDisclosure: BILLING_DISCLOSURE_TEXT,
     billingProvider: billingMode,
-    billingCheckoutEnabled: billingMode === "stripe_test" || (billingMode === "sandbox" && env?.ALLOW_SANDBOX_CHECKOUT === "true"),
+    billingCheckoutEnabled:
+      billingMode === "stripe_test" ||
+      billingMode === "paddle_sandbox" ||
+      billingMode === "paddle_live" ||
+      (billingMode === "sandbox" && env?.ALLOW_SANDBOX_CHECKOUT === "true"),
     emailProvider: resolveEmailProviderMode(env),
-    liveEmailEnabled: false,
+    liveEmailEnabled: resolveEmailProviderMode(env) === "resend" && Boolean(env?.RESEND_API_KEY && String(env.RESEND_API_KEY).trim().length > 0),
     attachmentsEnabled: env?.ENABLE_ATTACHMENTS === "true",
     malwareScannerMode: resolveScannerMode({ MALWARE_SCANNER_PROVIDER: env?.MALWARE_SCANNER_PROVIDER }),
     semanticVectorSearchEnabled: env?.SEMANTIC_VECTOR_SEARCH_ENABLED === "true",

@@ -4,6 +4,7 @@ import { Card, StatCard, Badge } from '../../components/ui';
 import { dashboardService } from '../../services/dashboardService';
 import { projectService } from '../../services/projectService';
 import { userService } from '../../services/userService';
+import { useAuth } from '../../contexts/AuthContext';
 import { TrendingUp, FolderKanban, AlertTriangle, Users, Brain } from 'lucide-react';
 import { BarChart, Bar, LabelList, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Legend } from 'recharts';
 import { useChartTheme, ThemedTooltip, ThemedLegend } from '../../components/charts/ThemedCharts';
@@ -12,6 +13,7 @@ const STATUS_MAP = { 0: 'Planning', 1: 'Active', 2: 'Completed' };
 const ROLE_NAMES = { 0: 'Employee', 1: 'Supervisor', 2: 'Manager', 3: 'HR', 4: 'CEO', 5: 'Admin' };
 
 export default function ExecutiveDashboard() {
+  const { user } = useAuth();
   const chartTheme = useChartTheme();
   const [stats, setStats] = useState(null);
   const [projects, setProjects] = useState([]);
@@ -29,11 +31,16 @@ export default function ExecutiveDashboard() {
           projectService.getProjects(1, 200),
         ]);
 
-        // Fetch users
+        // Fetch users (Admin/CEO/HR use /users; Manager uses /users/assignable)
         let allUsers = [];
         try {
-          const usersRes = await userService.getUsers(1, 200);
-          allUsers = usersRes?.data?.items ?? usersRes?.data?.Items ?? [];
+          if (['Admin', 'CEO', 'HR'].includes(user?.role)) {
+            const usersRes = await userService.getUsers(1, 200);
+            allUsers = usersRes?.data?.items ?? usersRes?.data?.Items ?? [];
+          } else {
+            const assignRes = await userService.getAssignableUsers();
+            allUsers = assignRes?.data?.items ?? assignRes?.data?.Items ?? [];
+          }
         } catch {
           console.warn('Could not load users for dashboard');
         }
@@ -83,7 +90,7 @@ export default function ExecutiveDashboard() {
       }
     };
     fetchData();
-  }, []);
+  }, [user?.role]);
 
   const totalTasks = stats?.totalTasks ?? 0;
   const completedTasks = stats?.completedTasks ?? 0;

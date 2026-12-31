@@ -1,9 +1,10 @@
 {
   "algorithm": "sha256(sorted(path UTF-8 + NUL + raw file SHA-256 digest))",
-  "source_snapshot_sha256": "ee7949d7d85ceb194765b7c9a761ceecfb7340276449b82502b2fe983767cdb9",
-  "source_file_count": 671,
+  "source_snapshot_sha256": "2fa21edea27d34b3373b3027e9cb817e5a44908848cc7a50409f1ea52e482d2d",
+  "source_file_count": 973,
   "excluded_prefixes": [
     "docs/",
+    "scripts/data/",
     ".git/",
     "node_modules/",
     ".venv-remediation/",
@@ -28,7 +29,7 @@
     },
     {
       "path": ".github/workflows/ci-release-pipeline.yml",
-      "sha256": "b67fa051f6272689c119923d4182231c5d18bad53e2c3597ad653462d49d9a1f"
+      "sha256": "34a79d8963c9258166ee5ab8d87b3a77adf084829d2d57397a852765f6088098"
     },
     {
       "path": ".github/workflows/dependency-scan.yml",
@@ -40,7 +41,7 @@
     },
     {
       "path": ".github/workflows/license-policy.yml",
-      "sha256": "e64e1db42dcfff2e910987040850a69385b41ad761aa8d23b849408539feafc0"
+      "sha256": "82d95e54bcfee358bc418da4301f6e81e45a90752838c01003542c958b662569"
     },
     {
       "path": ".github/workflows/quality.yml",
@@ -59,12 +60,956 @@
       "sha256": "31785d5e71484429e69edad30a0ac36208241d1dba37a9effd360de338d20552"
     },
     {
-      "path": "README.md",
-      "sha256": "e087d95f55dd38b2e88a14241f9e43cdd0becaf9f96ab36c60fdb3349845bca5"
+      "path": "PROJECT_MASTER_REPORT.md",
+      "sha256": "597abd006f2ffbbd274e99d7d3b756e562a0bc9a5e1a1211c6b6c92e7a7543ea"
     },
     {
-      "path": "SETUP_GUIDE.md",
-      "sha256": "b2bb3f4500505c21b89c970c1b48ad264340f7eead12b3090fdd916d054fbf74"
+      "path": "README.md",
+      "sha256": "49621a462a20ccf7d49721a2790cdfc2874eb7a28ed5f85576d8881cf4f8593e"
+    },
+    {
+      "path": "TASKTUNE_AGENT_PLAN.md",
+      "sha256": "50c82922aa82b32a288370d559d5e53cbf2c7e7f240a57b04c3bbc057b379b5b"
+    },
+    {
+      "path": "TASKTUNE_COMPLETION_PROMPT.md",
+      "sha256": "e47a7f34670b2dde95701a9f532c4975dfcbf0a305f884d963d255303062fea6"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/DEMO_VIDEO_INDEX.md",
+      "sha256": "aa7082f3e712d568a41eb1d0229d3d4f121810418c73fe46826003bd6ed2e316"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/DEPLOYMENT_EVIDENCE.md",
+      "sha256": "c1e352564efbb6ec6e948cc3d0475dc6cdce836fbfb1540412f07447957a11ec"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/FINAL_RELEASE_REPORT.md",
+      "sha256": "ea8955edc8d9d419d0f0a5d2dc9f101fc871387c2f0b047a08ce490116534900"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/INTERACTIVE_CONTROLS_REPORT.md",
+      "sha256": "b5803c87d0728c3a37795963a03edd38a76f6a4ab594d2d45471e980d0af8a82"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/PAGE_INVENTORY.md",
+      "sha256": "2821a58603f921921f73335685a50a816871c637ffeefd1c68e403e416f1dea9"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/PERFORMANCE_REPORT.md",
+      "sha256": "36aa401c9a3c501d8f77b04b730bf0cebb88c8267b54356c688ea29fffca5d44"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/REMAINING_BLOCKERS.md",
+      "sha256": "005c6135584203a389131d286d697be9d4712aae30d15a7d64fcd9c883f70266"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/SCREENSHOT_GALLERY.html",
+      "sha256": "5efae8e8afd7d05086f24397d07c712a6036c2264bec42a9d54d940a01cede41"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/SCREENSHOT_INDEX.md",
+      "sha256": "b084f3bc6585130e314e17c6c6d4d020f5b1524d02d2d4632d2d5dac70a9e8c4"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/SECURITY_REPORT.md",
+      "sha256": "7571d291a8249daf1bff9e3e2548f93d082f409f4081717f251853511766ee70"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/TEST_COVERAGE_REPORT.md",
+      "sha256": "887f71fa78b039b1b2a0caff3460b78ff7db0636da8c67a3b7791392b3a43bb6"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/VISUAL_QA_REPORT.md",
+      "sha256": "f8bd99810547272f6729283f3cfc1b898618e43c6c27acb5692db550bd7b02c7"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/demo-1-general-walkthrough.mp4",
+      "sha256": "14bb9f60d7b9f1499f8e9d2caebdf91f5a0d31b11edae69cd9e217885a36fd51"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/demo-2-tenant-user-journey.mp4",
+      "sha256": "20c1fb6e486fd532754bf12c83a0af3547e568812d444534b1b6aba84073fd66"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/demo-3-tenant-admin-journey.mp4",
+      "sha256": "12de298845e85ef8828232a0a597aeb311d87fbd2a4e12186ae241ab70022deb"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/demo-4-platform-admin-journey.mp4",
+      "sha256": "3f4a5253de446217cb630f9f380f8effa2ea68a3afa0bb89bead68ba2ec7a5ee"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/demo-5-subscription-and-suspension.mp4",
+      "sha256": "fd2f595b0c6a2295cd9eb5fa3bda3156611f73ceefd6f53558e993b0b5473221"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/demo-6-responsive-walkthrough.mp4",
+      "sha256": "8af553f3361eddca4bd147a2b4f024a70f74a1933ed778dcb0f816844c7c691c"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/demo-1-general-walkthrough.webm",
+      "sha256": "98a1a0e062b4de5429c8766e0abcc0d5735d1ff6f3bd93b921715e6e34fcfb84"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/demo-2-tenant-user-journey.webm",
+      "sha256": "68071c87399e2dae20c2716b7b7080e34ba786a2f8bc5682d84ca30f494e558c"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/demo-3-tenant-admin-journey.webm",
+      "sha256": "2250504048b753ef60d8664d0ac55a64666d2feb9b575ccbef2183ca8d949099"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/demo-4-platform-admin-journey.webm",
+      "sha256": "cfbdac552019c9df965f66b1e2987c7727f53048a4fd50e59680779fd0802bff"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/demo-5-subscription-and-suspension.webm",
+      "sha256": "50255669b9ee143b00894af9dd2e25d7ee53d2b2840ae251001a5b44fec9bfb4"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/demo-6-responsive-walkthrough.webm",
+      "sha256": "3d0186d9c609550bdb348d4d52bbe03d39623068785cce1b3444f51f60657b03"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@1d6e07d32aec65016c8a9bb0140da361.webm",
+      "sha256": "01f9f1c3dc9c62daa644e2c4eeaaa1c108118a2857887deaf2dd53be89ce64a9"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@1e7a2065275bd6f2ffd79e95793a287c.webm",
+      "sha256": "cfbdac552019c9df965f66b1e2987c7727f53048a4fd50e59680779fd0802bff"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@5276bbe3d4271740dcba169017b30b39.webm",
+      "sha256": "68071c87399e2dae20c2716b7b7080e34ba786a2f8bc5682d84ca30f494e558c"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@731371eacff0e42640e73ffe99185e37.webm",
+      "sha256": "3d0186d9c609550bdb348d4d52bbe03d39623068785cce1b3444f51f60657b03"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@74bf1b63ac1e70e2c3e4c9fb55d0deae.webm",
+      "sha256": "d4dcb592fc112f8c3cdda7a26c76c196bd42299e82e944b04d49e7dbd2291093"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@771407259d56f66a2f2c40ab3f18a65a.webm",
+      "sha256": "2250504048b753ef60d8664d0ac55a64666d2feb9b575ccbef2183ca8d949099"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@96e6ff6e37c0c1688b734beac82b2045.webm",
+      "sha256": "719f1b8487692db80bb867814ff3c5ba4b4ff34df40abbbed22e0e32fb291af2"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@a76a5351e77331a16d01b077a1437406.webm",
+      "sha256": "73a8cab7ad4d6168df77250e25f2ba6094431a056fa16818f2137166556987ef"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@ab21fc3f97db41fac26245a699eb42a4.webm",
+      "sha256": "d99c26a9fddb69fb1b4f4e5dddcae41d2bf81265f1939492520917b767061cce"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@c56a7de93b841b2d24482b4c3d419232.webm",
+      "sha256": "98a1a0e062b4de5429c8766e0abcc0d5735d1ff6f3bd93b921715e6e34fcfb84"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@e621c111fe52f3c8d4bf66303ca62266.webm",
+      "sha256": "50255669b9ee143b00894af9dd2e25d7ee53d2b2840ae251001a5b44fec9bfb4"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/demo/raw/page@f317bb812f779ac3d1a27365c4936a88.webm",
+      "sha256": "42ff65a0edb7d63c3813e63e5d8a73a7d73ab70028c88ad03fd981c5073d1c03"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/initial-state/d1-info-before.txt",
+      "sha256": "5609af1407709afbd32c71d02c82e7360c62d089683400f37a8824fbc0ca7380"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/initial-state/d1-list-before.txt",
+      "sha256": "812773ca67adfcf8deacd3c05859c9d04eab55963fd11059b4ac27e7af56d38b"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/initial-state/d1-time-travel-before.txt",
+      "sha256": "875e09e8ceab9a06bf07ec1c847a22db2a79010d78cb3ae17a91940185de8de0"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/initial-state/git-state.txt",
+      "sha256": "a89dfed129a68f1bc3a6c3086cc5c94aa668cb6f196cc3e891617c8bfde8e8ba"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/initial-state/local-migrations.txt",
+      "sha256": "dfc0acd0cec223ddb40739ef6294a8593784aae8c8d7ed031505d5553e88942e"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/initial-state/wrangler-deployments-before.txt",
+      "sha256": "79bdd7936d6f8203f5cb888d35e7a839a1eccbb0450fd0dffdf89bfcc820e8fd"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/initial-state/wrangler-secrets-names.txt",
+      "sha256": "ba12180df8e94bda4cdd0349efd453a7123055f249c7c51e376fd8c28307e5ad"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/initial-state/wrangler-versions-before.txt",
+      "sha256": "b294da36ed7a3a45fcd1c96d960649cfa0bdf5ced56222ac0c65ad286778933e"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/initial-state/wrangler-whoami.txt",
+      "sha256": "081b1f0bdb2404247177eca908a7277c9b29721616be14d1460a01914880c1a8"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/contact-en-1440-full.png",
+      "sha256": "8fe9225ebfc61642f4f46fe4ab32963d30194acef604d130f093d1fdf3ad93d7"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/contact-en-1440-vp.png",
+      "sha256": "6e12c9b81c17245573b13f232f3f77425644f70dc04492ed915f7569c922b1e6"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/landing-ar-mobile-390x844.png",
+      "sha256": "1ad10d5d554fca2dd621460ee9e32158bfa736377ab25438496a3889266d4d44"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/landing-ar-rtl-390x844.png",
+      "sha256": "a9a330408fa14e6c344512f5c10a06427b496d575eb9c983d6d49feeffc3e259"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/landing-en-1440-full.png",
+      "sha256": "91621ccd8c71cf36746159226ffc2dc4aedfbbc83dbf670ed2a4c6ad4fa41682"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/landing-en-1440-vp.png",
+      "sha256": "3f5c262c242afabc8a6b2e5ef9547376e06d8cbb25f6be3d6dc4cf8f73f6e587"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/privacy-en-1440-full.png",
+      "sha256": "b0024798678fd84ee43be48bdacb8d520a753962694e39b75787a4999ac6e8c1"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/privacy-en-1440-vp.png",
+      "sha256": "be0ecc72955036c890042f213393a706dc3ea4f6687f1d1e25527e91274e604a"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/refund-ar-rtl-1440.png",
+      "sha256": "f182c93286602d784edaa844d65307a05de7df6dceb7c6b8300b322c26059672"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/refund-en-1440-full.png",
+      "sha256": "cad506cd958428e1e25c11763ed2f50ccad778fad63ac55cc87713062ef62d1f"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/refund-en-1440-vp.png",
+      "sha256": "f8cde92daff971e4658de66eecd0484ff9c8952f67fafd4800ae9d7e9f4b979a"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/terms-en-1440-full.png",
+      "sha256": "48596a8dce8bfae9e8018717f1a90e1454c96b2c0095a66b78396683c5faf1a8"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/01-public-pages/terms-en-1440-vp.png",
+      "sha256": "93750172eb71efb4c806d74bc365d9491b269ccf3fea03fb6731f86667ef8d6c"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/02-authentication/accept-invitation-en-1440-vp.png",
+      "sha256": "d9b297a6a36b62d571c6aa6c8d2c1df957be24d7e61e7ca0098f85dbacf3183a"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/02-authentication/forgot-password-en-1440-vp.png",
+      "sha256": "fb5f1e5bb4caff5a3d56bf61b167d9c93a6ab18404057112625468bd98c69ec0"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/02-authentication/login-ar-rtl-390x844.png",
+      "sha256": "1ad10d5d554fca2dd621460ee9e32158bfa736377ab25438496a3889266d4d44"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/02-authentication/login-en-1440-vp.png",
+      "sha256": "a4f698e5eb4ca1dae0536f3c0e5c2d05480c311d2c047363828c1fd5781fcf97"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/02-authentication/onboarding-en-1440-full.png",
+      "sha256": "773c5d92a236a24ade713ebeec0f9b99fd9b3b090e570abb115fc422859eb3a6"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/02-authentication/onboarding-en-1440-vp.png",
+      "sha256": "3df7bc5f58627009162291f041c9c253bb038668665feea62a1109466ceaa451"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/02-authentication/platform-login-en-1440-vp.png",
+      "sha256": "1578cd8d78752decd588b84661ff12f2a0c8d7b5064a2884c093bce7c64d4035"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/02-authentication/reset-password-en-1440-vp.png",
+      "sha256": "fb5f1e5bb4caff5a3d56bf61b167d9c93a6ab18404057112625468bd98c69ec0"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/02-authentication/signup-en-1440-vp.png",
+      "sha256": "b52b66673cff7bb60afd806af880c2ded6395eb63251eead20713415e54b66cd"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/02-authentication/verify-email-en-1440-vp.png",
+      "sha256": "979e3907857a107203f347b64ca94c85f6850362ddb61a2f359fb96b8217e556"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/03-dashboard/dashboard-ceo-1440-full.png",
+      "sha256": "2c914f0d7fad6b268091dee9500328a94a4443bd1226cdec7eb6013ee186dd2b"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/03-dashboard/dashboard-ceo-1440-vp.png",
+      "sha256": "d03b6ae017436e96bbbe6c41946121d40e2e003bd6c936b66ec813d2f8bd5734"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/03-dashboard/dashboard-employee-1440-full.png",
+      "sha256": "0db29ec0cdf41e236c8121a24799eb0c2a2c1cf476caac714a7a04028cb8b915"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/03-dashboard/dashboard-employee-1440-vp.png",
+      "sha256": "8b90ec6f7565de04d380c0a6874aa154f4c25c0d6cb0065e3170dab28542ea81"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/03-dashboard/dashboard-hr-1440-full.png",
+      "sha256": "355e40394f979f2a84ad164ed16d38ac4e6747542e77117d2d4baf85190bf2c8"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/03-dashboard/dashboard-hr-1440-vp.png",
+      "sha256": "80a80379d3c519d0cf61dcd67e369ac19a3e51b581d2faef2cfbf4156a95e570"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/03-dashboard/dashboard-supervisor-1440-full.png",
+      "sha256": "4415e4ca91696692e820200c91db77ca92b225afa3d93e9ef865c878ffca97ef"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/03-dashboard/dashboard-supervisor-1440-vp.png",
+      "sha256": "30815396e5375d94e52b87a3abdb8547e9c8a8db331b648ee7d52df6a3316284"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/attendance-employee-full.png",
+      "sha256": "17a104e852ff83f3c241ea7e4f2b45d6ec82f763550bb486fa37b5cd6a981382"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/attendance-employee-vp.png",
+      "sha256": "c50c203e42d8ed4586be63a36dd02a1ea02ac8b1e0fd1f5469e0237d73dce31b"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/communications-hr-full.png",
+      "sha256": "b4a60998bb81d30022754b3e422747842b0ce680412fd168f46ba674e89411b7"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/communications-hr-vp.png",
+      "sha256": "c520a321e86fc0537c58f790a1ac10e2d2d36e099cfd5681397e2885f701c33c"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/directory-employee-full.png",
+      "sha256": "b05bee3b1529076667c9defbee756d8c968008699a3c65c82b02cb98edfe1033"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/directory-employee-vp.png",
+      "sha256": "b05bee3b1529076667c9defbee756d8c968008699a3c65c82b02cb98edfe1033"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/evaluations-employee-full.png",
+      "sha256": "8db9bc02fe712340126a531134042844491f6ca602e159aaa4670f374c8a14f3"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/evaluations-employee-vp.png",
+      "sha256": "94be2ad5fc8af09cda032259b4871d0cc320a86f3feb33ec1c8154c50c8d44ff"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/knowledge-employee-full.png",
+      "sha256": "14a84d34dc064445697d3208377a9650c55e6862e353679ead5a447d0ebdae5c"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/knowledge-employee-vp.png",
+      "sha256": "14a84d34dc064445697d3208377a9650c55e6862e353679ead5a447d0ebdae5c"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/leave-employee-full.png",
+      "sha256": "f5b757914295896e8808d8b90d95b6dd046ed136e71b4fe088f339d50d29c50a"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/leave-employee-vp.png",
+      "sha256": "efb362bfbb4583c11e15ae8eedc4f227d37517a8d7ea504e2b21883de3d5fbce"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/notifications-employee-full.png",
+      "sha256": "4403421ac68a16da293751277fafc88165718da36c79e00b471c15962ea70238"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/notifications-employee-vp.png",
+      "sha256": "4403421ac68a16da293751277fafc88165718da36c79e00b471c15962ea70238"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/payroll-employee-self-full.png",
+      "sha256": "ae51a741f61aedfa8636beac3710ac67e7976aa7702e98943bc3610b9a9f6657"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/payroll-employee-self-vp.png",
+      "sha256": "ae51a741f61aedfa8636beac3710ac67e7976aa7702e98943bc3610b9a9f6657"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/payroll-hr-admin-full.png",
+      "sha256": "88ebb5a803e247f91bb91862aaacbcc161abb691536313ccafa34530ea97a7b8"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/payroll-hr-admin-vp.png",
+      "sha256": "2b9d1aaa8e3abcba3b3345953b3ebfa603567fc208cd731c9e4ec6dbbf3c6b7d"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/profile-3-employee-full.png",
+      "sha256": "4f330c4db8f9bac124a8a1f3059ca25664f574d711ea4f4aaa1552e5a65966ae"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/profile-3-employee-vp.png",
+      "sha256": "4f330c4db8f9bac124a8a1f3059ca25664f574d711ea4f4aaa1552e5a65966ae"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/project-details-9801-full.png",
+      "sha256": "8a6a594b44b0d53d3767367f33b39fffc4cecc2c0c9859089cacea6da1a4dfcd"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/project-details-9801-vp.png",
+      "sha256": "8a6a594b44b0d53d3767367f33b39fffc4cecc2c0c9859089cacea6da1a4dfcd"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/projects-admin-full.png",
+      "sha256": "d7f9a6e0108d91b367cf05d23cad24948d94118a01a6c5fea3fc565dda4e1a13"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/projects-admin-vp.png",
+      "sha256": "d7f9a6e0108d91b367cf05d23cad24948d94118a01a6c5fea3fc565dda4e1a13"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/reports-ceo-full.png",
+      "sha256": "ab00c107514de5c0f76d8eeca2ed1e807cf6a03913f14df76d601e717c460416"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/reports-ceo-vp.png",
+      "sha256": "ab00c107514de5c0f76d8eeca2ed1e807cf6a03913f14df76d601e717c460416"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/task-details-9801-full.png",
+      "sha256": "fc99b874a10c00d3d30b319197d7b82783a50e54707081c204dbb8b43553571b"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/task-details-9801-vp.png",
+      "sha256": "ea6740c393a04a2441e9a15ca07ceeb5e51620e41ec0f65979703478b742d6d7"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/task-review-9802-full.png",
+      "sha256": "fc32a0f742457a4cd03bc2ccb3143b51c0458939a5af42c0fcfb1a796e7b42ba"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/task-review-9802-vp.png",
+      "sha256": "72ae8103890d2f5a4bba63c7dfea533373530636291297c30d313535b279cd81"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/task-submit-9801-full.png",
+      "sha256": "90e1edd223691e514e89ac95b6990bee1b03ff95fe946f6af0c544795c542f44"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/task-submit-9801-vp.png",
+      "sha256": "3e7831b1265c0e22541ebaf8ec5dbcdc1c4aca1837fdfcdf7b8e413996ea765b"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/tasks-management-admin-full.png",
+      "sha256": "8befaf4a319085914574d7a1345080584d433a56f9913a6bd57778a95cbe26b8"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/tasks-management-admin-vp.png",
+      "sha256": "8befaf4a319085914574d7a1345080584d433a56f9913a6bd57778a95cbe26b8"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/workforce-employee-full.png",
+      "sha256": "5845840918dca7c81c75246f7218df88501c5f13e0d095b8449c77323df1ae1c"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/workforce-employee-vp.png",
+      "sha256": "5845840918dca7c81c75246f7218df88501c5f13e0d095b8449c77323df1ae1c"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/workforce-hr-full.png",
+      "sha256": "463aaa40e1a4ed8a58b93aded3276c6b1044940b4b976d812e283e197be54940"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/04-tenant-pages/workforce-hr-vp.png",
+      "sha256": "ebcc9d708fa534c0913dfd01a044ed3023a448e46980c7761754bdef9b4ee684"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/admin-ai-agents-full.png",
+      "sha256": "43636aa629b2daf045c8012fd1fa99735fd2f93b8427972162b13c62f85cf3f8"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/admin-ai-agents-vp.png",
+      "sha256": "186b7cda88265786fca180153ad414b4642b64d1023999e5209aed059bac27d0"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/admin-audit-full.png",
+      "sha256": "3808327cdacb195bf797ffeabbe261b9d4e7b112c7fa14c8ea5b9ec2ff71a511"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/admin-audit-vp.png",
+      "sha256": "3808327cdacb195bf797ffeabbe261b9d4e7b112c7fa14c8ea5b9ec2ff71a511"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/admin-roles-matrix-full.png",
+      "sha256": "44699a007bdb9d839a62e2b879f35406565a62c81ea508bcd74fad653e7d7ee0"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/admin-roles-matrix-vp.png",
+      "sha256": "44082a1a8a1ff0844cde945862a2f5f2c343a11fb546bcd3aa82d262dfeb85e0"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/admin-security-full.png",
+      "sha256": "e0f96e2798753b560c2c2c95f78a5ae590d7f6362b1460b92bc5f31721a92da2"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/admin-security-vp.png",
+      "sha256": "e0f96e2798753b560c2c2c95f78a5ae590d7f6362b1460b92bc5f31721a92da2"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/admin-users-full.png",
+      "sha256": "c644afd0349d082c95447324c1cdd08b95d6d628c58ac762a8b3e950ef86c67c"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/admin-users-vp.png",
+      "sha256": "71a027de9ddda8f802676328019e15e31c5ab3cba20c9fd79b509b7f5fe98f9b"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/platform-console-1440-full.png",
+      "sha256": "aaca3e7c088e725a0150ac5b1689d2820c22011c1f38ccb489e67a03672a9445"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/05-administration/platform-console-1440-vp.png",
+      "sha256": "6154d7c35c9c797d5bc70f6e78dbe44c6999788881b3e77b511e5e3c93c9c440"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/06-settings/settings-admin-full.png",
+      "sha256": "f8b180806d1622ef388457c4f35b433ce95f752e9201f89c6bc75a71fbd01ffd"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/06-settings/settings-admin-vp.png",
+      "sha256": "e231f1bf73be1a0016265bc3dc71356e492a2e7283a894c06238f9e8c64bda32"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/06-settings/settings-employee-full.png",
+      "sha256": "f860119bcf25606376f147c445a713c4992df22b6d4f7ae3391c2b2d230bef9d"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/06-settings/settings-employee-vp.png",
+      "sha256": "289922efcae99f10ec4d3797a098d3080bd36afe326ddcb4bb1652162559ee07"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/07-subscription/admin-billing-usage-full.png",
+      "sha256": "2a08817021d65dc7ffb5fdb8042492c27e92d5f0cf852b95d595943e05f38645"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/07-subscription/admin-billing-usage-vp.png",
+      "sha256": "3e179896b9fe0a8dfb1a34464a3ab36d7edaf86df304d59cd9f17f6f2505dd05"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/07-subscription/frozen-administrative-9009-en.png",
+      "sha256": "4755417cb745811033584ea647ca91540148fe21350f7b794b6fbbb07378aea0"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/07-subscription/frozen-security-nonbilling-en.png",
+      "sha256": "24758950f2e4159e38c334f3c312a6dae10c736825e341e48c560e2dc539ad65"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/07-subscription/frozen-subscription-renewal-en.png",
+      "sha256": "6f5ef5dc13d5ab858bdbb19e4292e4fb17eef6df72062e431fef7f76e92bff31"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/08-data-management/frozen-tenant-export-clicked.png",
+      "sha256": "653f49ce24778e8133bd2860b16ff690ab6320ebff029fae0d12ffbd2035f14f"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/08-data-management/security-data-center-vp.png",
+      "sha256": "e0f96e2798753b560c2c2c95f78a5ae590d7f6362b1460b92bc5f31721a92da2"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/09-modals-and-forms/login-empty-validation.png",
+      "sha256": "86048421f1237f0bcd8fea0d557e1a9a1e0d6d1ba7a8fa3e7b2dbc295fa3b7e6"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/09-modals-and-forms/role-matrix-filter-payroll.png",
+      "sha256": "5aa11d3b9ae1bdc6b435c589992a67b01b34e1c3456700cd2237f319fc718fee"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/09-modals-and-forms/settings-light-theme.png",
+      "sha256": "1d0676c8a5a43809ef83b04d2001e4986866e688a1f1b3f6c7b6b9b17460cde1"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/10-error-and-empty-states/knowledge-empty-search.png",
+      "sha256": "65123983ac5e2c74ba9a3513a86b5403b5c0df8be5773365bb125acb12d5f510"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/10-error-and-empty-states/verify-email-invalid-vp.png",
+      "sha256": "4e2086f2bba9544164e85014fb85be4ed068fa64265121e6ad5c99ddcf3091d2"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/11-responsive-desktop/projects-1366x768.png",
+      "sha256": "1165a7d34bcacb7a02dd850c749c2c772ba3ce3d99a42b637774d8514f1bb0f5"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/11-responsive-desktop/projects-1920x1080.png",
+      "sha256": "5da4eee908da689f533a4c8cc366398fb3c85696fba020855f119c184aa3c74b"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/12-responsive-tablet/executive-768x1024.png",
+      "sha256": "550bc997c8cf31a5d859dd047dbadb3acf25ac9048734324e47b6494c3094561"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/12-responsive-tablet/platform-console-768x1024.png",
+      "sha256": "fdc7529c55b4878d75b5ed26e789dac00b0d529d007026beeb78a0c82eb95b2a"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/12-responsive-tablet/settings-768x1024.png",
+      "sha256": "1cb45ee58b53c6013df586d698baae344bfaf2eb92e8e5ac71a8a646e71b0ba2"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/12-responsive-tablet/tasks-management-768x1024.png",
+      "sha256": "3a4599996fadfee0371d5e7f87ccb6c6460c567a925fcd6ba058433e215ac545"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/13-responsive-mobile/ai-agents-ar-rtl-390x844.png",
+      "sha256": "324bb04012597f181782b6c56ee81e88a094588e7827e50045dd4107521df240"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/13-responsive-mobile/leave-375x812.png",
+      "sha256": "e425437ce5dc1841258a206ff3a9c78d48fcf31d797af3149331ba85a60c0859"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/13-responsive-mobile/leave-390x844.png",
+      "sha256": "5c2d9d4b82a63f872503eb38c43f74265918acf9a767d8621a374223c8969537"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/13-responsive-mobile/payroll-ar-rtl-390x844.png",
+      "sha256": "9f8d90933bc1d4cf45148a0f106cf7d9cd751cc41d9b151bf039812da670d51e"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/13-responsive-mobile/platform-console-390x844.png",
+      "sha256": "3a5274deb3729a16f7f7d9aa7367a280876b16fc546d8e8a0e3841da8062bda3"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/14-security-and-permissions/frozen-member-no-export-ar-mobile.png",
+      "sha256": "60ba2bf1d20f4f07ed77a0a1aa09882a957fa156b30fd8757b9ec92f63a658d0"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/14-security-and-permissions/rbac-ceo-payroll-self-only-vp.png",
+      "sha256": "d2a35bd93de5a43d44c52daafd2b38504b8222661166895acbe09d87cf3f3841"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/14-security-and-permissions/rbac-emp-denied-admin-users-vp.png",
+      "sha256": "47d3ce5567fe3fd08af8cd3e90fe36d967ad4b043e889a70c6d7ac19952acf2d"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/14-security-and-permissions/rbac-emp-denied-platform-vp.png",
+      "sha256": "7e346f83cf453f466be750a2082a08e7c2f472c277a329344f896e73e654f8b7"
+    },
+    {
+      "path": "artifacts/final-staging-release-2026-12-31/screenshots/14-security-and-permissions/suspended-redirect-from-projects.png",
+      "sha256": "4755417cb745811033584ea647ca91540148fe21350f7b794b6fbbb07378aea0"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/BLOCKERS.md",
+      "sha256": "17bc62ec097fc33398d641d820d3b68663c1b9bb9e81089fe1f0b09d1b0f409b"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/DEPLOYMENT_REPORT.md",
+      "sha256": "dadc6ee510e95e7c1ab5621ae86398508c230ec333c4efec7973908f4213727a"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/DOTNET_TEST_REPORT.md",
+      "sha256": "045672f06ad94b24ff7005ab60b28ce9db5a4297e1e1a4536746fbf2668e37f0"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/INTERACTIVE_CONTROLS_MASTER_INVENTORY.md",
+      "sha256": "6700dcdf993cc18d40a10a587ee7aacdad009e241762c0e0667afe5adc57e44c"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/VISUAL_FIXES_REPORT.md",
+      "sha256": "7b434eafe1ef2590e8d4c4f968683432f271bd2d29c392f1177580f5b4930d55"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/ZAP_SECURITY_REPORT.md",
+      "sha256": "4881d587a9f6a27c039d5485d1865b4033abb96f3b086acfe2a215842fbc2577"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/01-public-pages/contact-en-1440x900.png",
+      "sha256": "8fe9225ebfc61642f4f46fe4ab32963d30194acef604d130f093d1fdf3ad93d7"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/01-public-pages/landing-en-1440x900.png",
+      "sha256": "91621ccd8c71cf36746159226ffc2dc4aedfbbc83dbf670ed2a4c6ad4fa41682"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/01-public-pages/privacy-en-1440x900.png",
+      "sha256": "b0024798678fd84ee43be48bdacb8d520a753962694e39b75787a4999ac6e8c1"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/01-public-pages/refund-en-1440x900.png",
+      "sha256": "cad506cd958428e1e25c11763ed2f50ccad778fad63ac55cc87713062ef62d1f"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/01-public-pages/terms-en-1440x900.png",
+      "sha256": "48596a8dce8bfae9e8018717f1a90e1454c96b2c0095a66b78396683c5faf1a8"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/02-authentication/accept-invitation-en-1440x900.png",
+      "sha256": "88389e7d720257eaa512b8aa716e74c48dc8fd2803bcb5ace10d6f165eb2268b"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/02-authentication/forgot-password-en-1440x900.png",
+      "sha256": "fb5f1e5bb4caff5a3d56bf61b167d9c93a6ab18404057112625468bd98c69ec0"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/02-authentication/login-en-1440x900.png",
+      "sha256": "a4f698e5eb4ca1dae0536f3c0e5c2d05480c311d2c047363828c1fd5781fcf97"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/02-authentication/onboarding-en-1440x900.png",
+      "sha256": "773c5d92a236a24ade713ebeec0f9b99fd9b3b090e570abb115fc422859eb3a6"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/02-authentication/platform-login-en-1440x900.png",
+      "sha256": "1578cd8d78752decd588b84661ff12f2a0c8d7b5064a2884c093bce7c64d4035"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/02-authentication/reset-password-en-1440x900.png",
+      "sha256": "fb5f1e5bb4caff5a3d56bf61b167d9c93a6ab18404057112625468bd98c69ec0"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/02-authentication/signup-en-1440x900.png",
+      "sha256": "b52b66673cff7bb60afd806af880c2ded6395eb63251eead20713415e54b66cd"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/02-authentication/verify-email-en-1440x900.png",
+      "sha256": "8317dcbe96127b7ce926185494978533c022f99c43d370a01e0f31fd3f3c0a6c"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/03-dashboard/employee-dashboard-1440x900.png",
+      "sha256": "8b3bcea531eb614ee59e0768e2dde07b5402deb5a5dbe33ccec28f905e42b837"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/03-dashboard/executive-dashboard-1440x900.png",
+      "sha256": "2bf80c71aaaee9138009aacdb685bee667f28918529d0adb1db5b5f39f4c00e7"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/03-dashboard/hr-dashboard-1440x900.png",
+      "sha256": "790c522ea23a3cb7f07a663540c536f5f86ff55df12e14832462416a2a1a498a"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/03-dashboard/supervisor-dashboard-1440x900.png",
+      "sha256": "a6a4a8ca44831556eec9c41706f430796853a8758a5485e05ff0c7c108ad1b17"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/attendance-employee-1440x900.png",
+      "sha256": "be969b2a8190261b41b12763b784da2a6591047712e29d637e4daa562ce54932"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/directory-1440x900.png",
+      "sha256": "0e176f371985897c82f58effdc2bdd6a8e8e1a3b66a7608ee3c2996c5b9cd756"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/evaluations-employee-1440x900.png",
+      "sha256": "5761bb70aab681b83dda3354ee5c44b7db54f6881337316621737181947bd025"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/hr-communications-1440x900.png",
+      "sha256": "0fbfdb480d900ec4759a699d541b9fa28b690e1a996c3e5db1fca08944c7ca8e"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/knowledge-base-1440x900.png",
+      "sha256": "0628b095acfa9bd892172b52923cd4d4f42f76c36ed9816cded67062c31114b1"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/leave-employee-1440x900.png",
+      "sha256": "24f4d2341658451884d95f5d8c13905d8a794a02c66f699b23b04146a740b41d"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/notifications-1440x900.png",
+      "sha256": "a045f49ff1f35e1f1631f0d3f08678fcfafaff9ecf1d4b13db26085d741bb1d4"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/payroll-ar-1440x900.png",
+      "sha256": "2613e17662066517dbb5404e0f1114bd14dd79961147137cd295810e5fbc4442"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/payroll-ceo-self-only.png",
+      "sha256": "5f0c8948c8294e80226beef2214481cbdaaca3257b0e20dd8e7cddfa0cddaed6"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/payroll-employee-1440x900.png",
+      "sha256": "554f568b5eb635af382421acc46d933beef7d2d189ccd41bc6b25013c138eb87"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/payroll-hr-1440x900.png",
+      "sha256": "7921b444c42cf8a07770d904dcb2eea8402c24b6cdbadd7edf7a63f3e35f8928"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/profile-3-1440x900.png",
+      "sha256": "4331477a60fdd9cfc706e655ea310ed35398ce0c283c83014fbad498fd70d8d7"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/project-details-9801.png",
+      "sha256": "e0348cdc466b2dbcc3444f3ae20c9cdf77dbc18f9cbb3b13bab7c7949a9902ab"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/projects-employee-1440x900.png",
+      "sha256": "32d985179ea83b72fff5bb167b7a09002d7755d3fbfaaac6078d7f99d54f23d5"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/reports-supervisor-1440x900.png",
+      "sha256": "40594b799bb76912f2d41227a8ccd2b3b09954226f1e9c036189c7f9dff21d0f"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/supervisor-review-9802.png",
+      "sha256": "ee83880536b72479fb452fc00342bf91eea857fe32b782628200e29c1fcf5555"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/task-details-9801.png",
+      "sha256": "8b92d988a485573f69196a072f5b151e9e140a57bcb55b6f28e562c967352f7a"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/task-submit-9801.png",
+      "sha256": "f8765d19f6ec4c0aefdbbf24da3358dd220a34b56d8c8f4bf4e4e741df02f13e"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/tasks-management-1440x900.png",
+      "sha256": "083793db0b44c289190bb2bf426e5c8a028939462e8f8d946ad0b07234f2d9b3"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/workforce-employee-1440x900.png",
+      "sha256": "3c6dc7caa3233f38e36c31afdc507f5acaae5874dc7aec56977542d32f8bc580"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/04-tenant-pages/workforce-hr-1440x900.png",
+      "sha256": "0709300b1d661d9696d3498274d5f1e4f50667c336277cd75fb0d75e312e536d"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/05-administration/admin-ai-ar-1440x900.png",
+      "sha256": "eed7f0003f0a31cfc4fa1712680f158ec9073e83374ac976a7aab9f1f5fc155e"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/05-administration/admin-ai-en-1440x900.png",
+      "sha256": "3b61c644ddcac31ea949223d24924afd7cc1464fc1a48317f57df8e12799c979"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/05-administration/admin-audit-en-1440x900.png",
+      "sha256": "9a4094b79fc50db54db44b622797bf5afd7a6a8bada1ac56b8de27abd5971757"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/05-administration/admin-roles-en-1440x900.png",
+      "sha256": "37db058ac49379f2f720ae75f41cb6c60a2654b4a254549a06953b6b62864aee"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/05-administration/admin-users-en-1440x900.png",
+      "sha256": "5f7a389ffbe7e86a5f34d17604e59448e9f0425867220ff655a3acf8d26f0426"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/06-settings/settings-admin-1440x900.png",
+      "sha256": "1ba78aea3dd89d5c79ceb063bac0fdde9d500d56a7be7b6059818badecf4750a"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/06-settings/settings-employee-1440x900.png",
+      "sha256": "01c8b265baa6ff3d70e6567bad461b7c5317eded723c62f3fc72ca7553f205d3"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/07-subscription/admin-billing-disabled-1440x900.png",
+      "sha256": "ba44835611126cdb6438ea9183e11f343783032d1171b8f2dceaf78e622185ae"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/08-data-management/admin-security-1440x900.png",
+      "sha256": "b602a4a2a098f7f69a086dcb5732d63af7925a59eb1b7daa2474519ebd8c5ae2"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/09-modals-and-forms/admin-users-edit-modal.png",
+      "sha256": "5fbc769afbd0271481fa6889c900ab35038a2fdc627f4414eb0fcd0f1d699eb3"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/09-modals-and-forms/chatbot-header-popover-en-1440x900.png",
+      "sha256": "4388af0c14aceda6d7561b07343aa0f349f6a9f5058b7ccbc5f813cd7d3c13f7"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/10-error-and-empty-states/unknown-route-fallback.png",
+      "sha256": "91621ccd8c71cf36746159226ffc2dc4aedfbbc83dbf670ed2a4c6ad4fa41682"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/11-responsive-desktop/admin-users-en-1366x768.png",
+      "sha256": "14ebcafd1a819dcd2162cd36e1e9dcb3f64330ea200627a27335827c19a52abb"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/11-responsive-desktop/admin-users-en-1920x1080.png",
+      "sha256": "815ad195dac411fedac74486cf15816d57daa24704590e01100604067d963823"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/12-responsive-tablet/admin-users-en-768x1024.png",
+      "sha256": "6de90751a71d6a988a28d5f2b7e27a1f48861a5e05463c1acbf9b5364f0dddb0"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/12-responsive-tablet/payroll-ar-768x1024.png",
+      "sha256": "66a121e6d25d0f68f41967d131b1abe8834351c282ab9c814060206e161075e1"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/13-responsive-mobile/admin-ai-ar-390x844.png",
+      "sha256": "95eea0d632ab336ef06cf43df79e00747cf644b877dc9ae7d68dc668d953b6b7"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/13-responsive-mobile/admin-users-en-375x812.png",
+      "sha256": "083c3485301b220d903fcf21123b761ee0112a2506f8540f0691bc52959a336d"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/13-responsive-mobile/admin-users-en-390x844.png",
+      "sha256": "021ace7aaa8360fbd54d62c966bda0ed3398fe05953e2d633b0aa2bdc1a140f5"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/13-responsive-mobile/chatbot-header-popover-ar-390x844.png",
+      "sha256": "d60f3008ac26eb9f24aa7d00e152472ec9f63f666875fa07d20932f6d8b5fc04"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/13-responsive-mobile/landing-ar-390x844.png",
+      "sha256": "cad2854910d19ef25ebbf9f1f177c77cbc3afbf45f3528e8ac8dcc81ebef40f8"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/13-responsive-mobile/payroll-ar-375x812.png",
+      "sha256": "9a5b8aeffc23fdf86cf04e104e29d799e2a49ff8755a10918f4128ab1b607d4d"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/13-responsive-mobile/payroll-ar-390x844.png",
+      "sha256": "bfb06f28171fa1861c898bcca64a63cc84d18a3f82eb3e7f4d6ffc787185e0c9"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/13-responsive-mobile/payroll-en-390x844.png",
+      "sha256": "77966bfe5527395d64f220e91d706b20e77cbd705fe00a4ef24ccb9af286108c"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/13-responsive-mobile/signup-ar-390x844.png",
+      "sha256": "28ed831541cd2ea2b8c84a694664778987ac61f2cb4f201a2383aaf9ea1f3353"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/14-security-and-permissions/rbac-emp-admin-denied.png",
+      "sha256": "1c16999718786575b938eb177b3561ab918f57d267ff92366f303b44e28458a4"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/screenshots/14-security-and-permissions/rbac-emp-platform-denied.png",
+      "sha256": "858561e2b1513a773e86f83718543b6a25719ae4a6123aa1e49f374eac60541f"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/zap/zap-anon.html",
+      "sha256": "447a9ddee29100deb97b0b188967ce6535129cac91034f2cdd640a367b44205a"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/zap/zap-anon.json",
+      "sha256": "7156819d8ece7b13a1ea14c0c4226aee4f72bee47d2d8dd7a118e8e1a6ce412f"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/zap/zap-auth.html",
+      "sha256": "fc90d9e97ac5d5fa5d69639f49fceef8124dbd28be6b4c2de36b05b02dee0932"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/zap/zap-auth.json",
+      "sha256": "5bfa62d755d0bf645bc44e593f1ce48439bd9f04b0fb142e84187eca70da7e8a"
+    },
+    {
+      "path": "artifacts/final-validation-2026-12-31/zap/zap.yaml",
+      "sha256": "69c20efc59ac71a253ce910fa5bb3ccedc51176f628b1cd12cd0978c44c6b7e7"
     },
     {
       "path": "deploy/Caddyfile",
@@ -107,20 +1052,24 @@
       "sha256": "1c3db0462990e87b58a5d18c3a1c17d05335bd619cfc05b434178a6eb3fe1ad5"
     },
     {
-      "path": "findings.md",
-      "sha256": "bc52d634c303a3d7d7a5a3ca8d2ce729c6f2a782f72b3558c50becee39bd83c8"
-    },
-    {
       "path": "global.json",
       "sha256": "3cb12634aaeb5ae4aed5367e52ff1db9ed6ccf8eeff4bcd90710f46e634070da"
+    },
+    {
+      "path": "identity-and-session-fix (1).patch",
+      "sha256": "67397d6aa1cc61f0b89596901c3634e3f4160a1c9025ddee896eed9a071e076d"
+    },
+    {
+      "path": "identity-and-session-fix.patch",
+      "sha256": "67397d6aa1cc61f0b89596901c3634e3f4160a1c9025ddee896eed9a071e076d"
     },
     {
       "path": "load/k6-ramp-5000.js",
       "sha256": "f1f9b771d094db6bff311c6d737ce887c72e3904fdedd33d47ca85acbeda44b9"
     },
     {
-      "path": "progress.md",
-      "sha256": "579f6317f5bde433ffc07919fb13eb9e65adfa5c18dff642e0694531b60228e3"
+      "path": "phase0-and-phase1.patch",
+      "sha256": "f50f3f46a7a7686b6480783df1436043b131dff11eb4a4bc532660aad7c4bec6"
     },
     {
       "path": "pytest.ini",
@@ -131,16 +1080,20 @@
       "sha256": "7e87ee858b99a77d5b425230152fd4e187e6b5db9abd4bc3d3295568dfc47bc6"
     },
     {
+      "path": "scripts/audit_identity_links.mjs",
+      "sha256": "ddbac23577855664c7f8a18a8d2b0f98b4a009785e72db1a1f6a502267e4e757"
+    },
+    {
       "path": "scripts/backup-and-restore-drill.ps1",
       "sha256": "8f30a14c8fdf5031c86ced9f6caa46ebaa62dd210b6e7fa118d773940bd8bbc0"
     },
     {
       "path": "scripts/build-route-authorization-coverage.py",
-      "sha256": "22f4d276ea12eb51a46b7127833ccd5e010235bae3de1dd7a30aa6aaae14f6d5"
+      "sha256": "83ea90537a3af0faf54e5492a80417481e3ed98b87a6df2c8e1fb30b7caa6597"
     },
     {
       "path": "scripts/build_cloudflare_migration_inventory.py",
-      "sha256": "befcaa79b14cb3c8702137fc4681bfe02c739bed143784a28e8ac025176f7f6d"
+      "sha256": "aa5900a0102e4b9dc6813d6b972ad0d7fbb9df82ef4c33ac49ed56e7be5b2fc5"
     },
     {
       "path": "scripts/check-licenses.py",
@@ -152,7 +1105,7 @@
     },
     {
       "path": "scripts/generate-sboms.py",
-      "sha256": "982d4c517ac51c162cf4a6ca49d0bc04d16dc514abb57a48a64dd03399a1b726"
+      "sha256": "fa4f482b5b587daff257e1c944302ffd8c0ec644d69232e2fcefd6f608c890b6"
     },
     {
       "path": "scripts/license-policy.json",
@@ -168,7 +1121,7 @@
     },
     {
       "path": "scripts/r4_route_inventory.py",
-      "sha256": "0189b8d90a23328ee75c17597d44d78b9c8768329d7958ac8b46f27333e72bd4"
+      "sha256": "23f332b16aafa90f3a8f477646c0b96c616a1fc5b01095d5353566520fbee451"
     },
     {
       "path": "scripts/run-isolated-e2e.ps1",
@@ -176,7 +1129,7 @@
     },
     {
       "path": "scripts/seed_eu_staging_12_tenants.mjs",
-      "sha256": "dd37c80a546fd1e2abaeb63f53e2a10b0d74118d8751c2c84c3fc13cafdaeb4b"
+      "sha256": "1172d29d402ac53ff833f88e296a5cda6c527924e62424ebb07b8bd13687ccb5"
     },
     {
       "path": "scripts/tests/test_api_parity_inventory.py",
@@ -204,7 +1157,7 @@
     },
     {
       "path": "scripts/tests/test_es_governance.py",
-      "sha256": "3210bbcce9ad01e02913b55ceec640ffc8989dd2747900ef41319f7b0491e986"
+      "sha256": "74d88d23e3cf601e5da60942c6f208ed3d086f815857bb2e257d888162494b02"
     },
     {
       "path": "scripts/tests/test_infra_security.py",
@@ -212,7 +1165,7 @@
     },
     {
       "path": "scripts/tests/test_r4_migrations.py",
-      "sha256": "06c8927839b1758d1f77c07901eb569e9644acf3cebbb830c20775cc007b2df8"
+      "sha256": "0cdc213969adecc6dfc69eb4ac3558da05ea81be6ac6439101b135c6e36a68c1"
     },
     {
       "path": "scripts/tests/test_sqlserver_to_d1_migration.py",
@@ -224,15 +1177,15 @@
     },
     {
       "path": "scripts/verify_api_parity_inventory.py",
-      "sha256": "10823b873643c3e757c52465094e53a971db6755fbd931879b0df6982aa6082c"
+      "sha256": "24e35decb52f3c303d522fef6c7707b5d4c618bbf8d9b9db317cd30253790605"
     },
     {
       "path": "scripts/verify_d1_tenant_isolation.py",
-      "sha256": "50ea8cd61847c9d0524ac61e7ebf56b1cfc4d04f364c6419a136815d2e9cf55c"
+      "sha256": "5205fc67b3baade0e8990d99e73ac12a8d98cbf26ca6c767e9627dbaacc5ac4e"
     },
     {
       "path": "scripts/verify_es_governance.py",
-      "sha256": "86e65eca4026629b8cd89a14aeff86cb787239eff18fe4fa0455dd883c572f05"
+      "sha256": "77ead84e4c34a9538695a3d71edff576483ab1f8e11b767de83357009a886022"
     },
     {
       "path": "scripts/verify_r4_local.cjs",
@@ -248,11 +1201,7 @@
     },
     {
       "path": "scripts/vulnerability-waivers.json",
-      "sha256": "7c80369f91821f9f984fbdcc10003687f782dcccbdbc5aa93d53aa293861c7ef"
-    },
-    {
-      "path": "task_plan.md",
-      "sha256": "4bae7c76b12d04ccd2960782daa3fa81986a00b9654d72aff5cdf9494bca14df"
+      "sha256": "0f155f99b22738f100a712110c13fc7642b560fe3da5496a8879111145590a51"
     },
     {
       "path": "tasktune-agents/.dockerignore",
@@ -376,7 +1325,7 @@
     },
     {
       "path": "tasktune-agents/agent3_progress_tracking/requirements.txt",
-      "sha256": "637e45204bf2706599d920ff51a511c9f34eaad649e30d7caf5fd92ab3459855"
+      "sha256": "c330ae205cc710b1f8e062d8848e1e43e591b4efb6b85bfcc080fc2bb1d1a9c4"
     },
     {
       "path": "tasktune-agents/agent3_progress_tracking/server.py",
@@ -468,7 +1417,7 @@
     },
     {
       "path": "tasktune-agents/agent5_email/requirements.txt",
-      "sha256": "b29c4b2f19cd713680bc2b53080b46007c6235f2381ce8c1e27df5df4ac50e17"
+      "sha256": "0d938ef8f36d8e2f52f142b32b87d243bc04e7613a0212e9f798cad255c0d63d"
     },
     {
       "path": "tasktune-agents/agent5_email/server.py",
@@ -484,7 +1433,7 @@
     },
     {
       "path": "tasktune-agents/constraints.txt",
-      "sha256": "93c9943e91711de8a5b2309046e121a6e1d5eb88fff7d58876d7366c099257d0"
+      "sha256": "3741e66989206d5afd31f52b352452359b42d4abebd8b09719d41ff86db20bb0"
     },
     {
       "path": "tasktune-agents/eval/eval_dataset_5agents.json",
@@ -500,7 +1449,7 @@
     },
     {
       "path": "tasktune-agents/requirements.txt",
-      "sha256": "59b6f654b9d4cbb24dae1ee2279c57847e91fbf141b4e132accd69ef89bc5499"
+      "sha256": "cba473a50422d0331eab0a821438a0bb21fef607e1207b84e204340454591d00"
     },
     {
       "path": "tasktune-agents/service_auth.py",
@@ -568,7 +1517,7 @@
     },
     {
       "path": "tasktune-agents/tests/test_migration_registry.py",
-      "sha256": "4726317c85910a3d67e8f0297107eba2c30ac18553114b1d51214170fd2c8016"
+      "sha256": "810603b7f245fca8bba6f30bed6fad8ef7d6bed70f6286b9bc0090947f760847"
     },
     {
       "path": "tasktune-agents/tests/test_multi_provider_and_rag.py",
@@ -1584,7 +2533,7 @@
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/MigrationPreflightTests.cs",
-      "sha256": "634eb1538dc730fea86351f790d1bcc5fd6428bbe937d4494697058790f45aec"
+      "sha256": "7054872d3092cf08e7d213c03e2e7f3d00d0e69096231fab90558f7f5cbf9004"
     },
     {
       "path": "tasktune-backend/TaskTuneAPI/TaskTune.Tests/NotificationsControllerAuthorizationTests.cs",
@@ -1732,7 +2681,7 @@
     },
     {
       "path": "tasktune-frontend/e2e/cloudflare-rc-journeys.spec.js",
-      "sha256": "ae2c0de07de4960854834a9464fc2cca56cdc10ec622919b39e50f930405e2d5"
+      "sha256": "c39f9f6fa8ada4cdd024116e98020fdad3d45b5d10881ecc6b3cd97021bf6d67"
     },
     {
       "path": "tasktune-frontend/e2e/commercial-journeys.spec.js",
@@ -1747,8 +2696,52 @@
       "sha256": "b23b5e72b71f9922713da48ac23e58e687dedb53067187530eaba2c51a1434a1"
     },
     {
+      "path": "tasktune-frontend/e2e/phase1-real-app.spec.js",
+      "sha256": "2cbe6404c3f25bb7c3f1f9dc9e8f0f5284c76a69d2b3843c4323cf66f0e00bd9"
+    },
+    {
+      "path": "tasktune-frontend/e2e/phase11-legal-and-release.spec.js",
+      "sha256": "9c2604086d6f58d4866137cc2f6829e5d99f0239f26e121620b94d5617fa724b"
+    },
+    {
+      "path": "tasktune-frontend/e2e/phase2-email-flows.spec.js",
+      "sha256": "78af1c086331848df494449a44d786c016545a434d13873f4e1620a2e6da4a25"
+    },
+    {
+      "path": "tasktune-frontend/e2e/phase3-permission-matrix.spec.js",
+      "sha256": "73d40488020feb4e10efa4d9cd900a6c25f86f5d5134bb9839729baa5adb8967"
+    },
+    {
+      "path": "tasktune-frontend/e2e/phase4-work-journeys.spec.js",
+      "sha256": "0aac8321858f25db829e7b21a86bfbfd6b89599664acd31c0b6b6933591af879"
+    },
+    {
+      "path": "tasktune-frontend/e2e/phase5-platform-billing.spec.js",
+      "sha256": "f040714783b28e8f51cedb64b5a50ed8014c1893833ce0b40aadb4e4286243e0"
+    },
+    {
+      "path": "tasktune-frontend/e2e/phase6-hr-modules.spec.js",
+      "sha256": "03b1ab61bd92400214e255c1e7935943919130b75de3c6bbab225bd77fbd9d24"
+    },
+    {
+      "path": "tasktune-frontend/e2e/phase7-payroll.spec.js",
+      "sha256": "1998522ee5dc0cc9b3dfba33f1e7e582ef42529bcbd29ef2e6eb9af951b483a4"
+    },
+    {
+      "path": "tasktune-frontend/e2e/phase8-ai-agents.spec.js",
+      "sha256": "0eb5191f4bcedb6c30a4cbbbd0144e8012d118f97599631e96b14510cde5e40d"
+    },
+    {
+      "path": "tasktune-frontend/e2e/phase9-ui-rtl-mobile-a11y.spec.js",
+      "sha256": "9173e3e46ca859c76f698c878e21eb66eac53892dc95b30717695ab4c155aa13"
+    },
+    {
+      "path": "tasktune-frontend/e2e/real-workerd-harness.mjs",
+      "sha256": "de2dbb1be7465468cb8aecad2374a37a1188ac50ebe244438add12a9310e0b11"
+    },
+    {
       "path": "tasktune-frontend/e2e/saas-20-journeys.spec.js",
-      "sha256": "c60528cd6976a713dbe13a1fcd318d035af527e0bbc3c25fe36b750250cff41f"
+      "sha256": "aa2ee1194135874b5dd82b086368498946591c12948b5d43e4e45b1a602334fc"
     },
     {
       "path": "tasktune-frontend/e2e/saas-3tenant-server.mjs",
@@ -1760,7 +2753,7 @@
     },
     {
       "path": "tasktune-frontend/eslint.config.js",
-      "sha256": "683e3288de9a8745e8d546fa1edb5c6bc07ffd83fa607a97b2fbda81cf50eb89"
+      "sha256": "9a5d9f4e132804625146ca93855089304a8a44b2f1c9c892117edcefc3ae6919"
     },
     {
       "path": "tasktune-frontend/index.html",
@@ -1776,11 +2769,11 @@
     },
     {
       "path": "tasktune-frontend/playwright.config.js",
-      "sha256": "8ce8a3d6cf679387bcaeb4f8a9eb1880151b85a4e03c59bb7e218f4079387f65"
+      "sha256": "a883de8c8cae276f28ba38759f34072fca5bcd99600fb121e7fc532f3c63a634"
     },
     {
       "path": "tasktune-frontend/public/_headers",
-      "sha256": "b385f083beea54892a77d95f7ca56e314c8f464d0e6c2fc43908c8b9b14a8cd5"
+      "sha256": "628d3c21a93d0d628fec6dd2dbb683bb9579b32dd959f80da7318f87f54e7cb5"
     },
     {
       "path": "tasktune-frontend/public/theme-init.js",
@@ -1792,7 +2785,7 @@
     },
     {
       "path": "tasktune-frontend/src/App.jsx",
-      "sha256": "d75bcdbd1a2dc743380c266031228ff9b548093e6179ddef45f5b248bf07fc32"
+      "sha256": "486b68b9a21441288dd50a15a3e1e64fc7ebb1609aaf664e934cbd429fa5dbf7"
     },
     {
       "path": "tasktune-frontend/src/assets/react.svg",
@@ -1800,7 +2793,7 @@
     },
     {
       "path": "tasktune-frontend/src/components/ChatbotWidget.jsx",
-      "sha256": "3b5160f99be4febf3b3e44df858f910f3ed66fd2a7fd69b72ae866a2ede17eea"
+      "sha256": "17b0277508c7ab719cd423146040dd24c8790e7ed90880c5ce5c7f0b398ef724"
     },
     {
       "path": "tasktune-frontend/src/components/ServiceNotice.jsx",
@@ -1808,19 +2801,23 @@
     },
     {
       "path": "tasktune-frontend/src/components/Sidebar.jsx",
-      "sha256": "e22ea4b4c78dce4b2fd9ebd0c141aaad350fd9c258164562e8c9a4a5d2128ebe"
+      "sha256": "4aa683cf84f2998c937afe93990142f8be04a5a1666c033997a4d9b771668a7e"
     },
     {
       "path": "tasktune-frontend/src/components/TopHeader.jsx",
-      "sha256": "be8630070a4456e0559c8e8e0392086920648dded6a7d7fba8f4ef955cdf954f"
+      "sha256": "4c94cb9b094fa87c1dd5df40e0db57e1e9f6530e5097ec855880e75760404c9d"
     },
     {
       "path": "tasktune-frontend/src/components/TurnstileWidget.jsx",
       "sha256": "49732e1f213803e982929b8dea3ec2a72a9a28393330597064559ac89db7cdc9"
     },
     {
+      "path": "tasktune-frontend/src/components/ai/AgentGovernancePanel.jsx",
+      "sha256": "768b4ebb19c4f8e811742de598d4e0c77daf3e15f37a322ace3b8b68e23855f3"
+    },
+    {
       "path": "tasktune-frontend/src/components/ai/ProviderRegistryPanel.jsx",
-      "sha256": "5fbd76ed4ec53261371213adb43943ac64928797cd57bfc1b2a0aae61b1272c1"
+      "sha256": "1872c89d08a85855aa971f8a5793162a68ccb116d91dd24ac811d9f6a73091e8"
     },
     {
       "path": "tasktune-frontend/src/components/ai/TaskAiBlueprintEditor.jsx",
@@ -1844,7 +2841,7 @@
     },
     {
       "path": "tasktune-frontend/src/contexts/AuthContext.jsx",
-      "sha256": "e6d484b57de9312144c4e44ebc631a3bfc29bb6a706fc65c883ab1b1dddf9912"
+      "sha256": "7489ef0eabc83351ee2f128b1c82bd2271ce450294baea10230666ebe41a8f49"
     },
     {
       "path": "tasktune-frontend/src/contexts/ThemeContext.jsx",
@@ -1852,7 +2849,7 @@
     },
     {
       "path": "tasktune-frontend/src/i18n/translations.js",
-      "sha256": "95a787405d0a8c8df569290bcffb099242866c3fcc41a1d8bd3135c5804e54c9"
+      "sha256": "fba3c986b764d013730f07cb0de34357370522cafe6d7fd09c05a7c37b1e1838"
     },
     {
       "path": "tasktune-frontend/src/index.css",
@@ -1860,7 +2857,7 @@
     },
     {
       "path": "tasktune-frontend/src/layouts/AppLayout.jsx",
-      "sha256": "34cd43f9f7704e4ac36c3963e7602e7542d3f43a97771de36fefbd37dafecb2b"
+      "sha256": "dcdbe1a91412dbe172a754edefe04208b76c5568b9fe040790edff9dbdd2a40b"
     },
     {
       "path": "tasktune-frontend/src/main.jsx",
@@ -1868,11 +2865,11 @@
     },
     {
       "path": "tasktune-frontend/src/pages/Landing.jsx",
-      "sha256": "a44543d35a411379521581dfa657448fb77efcf15e54ec919be7856f67cd1c5a"
+      "sha256": "24b00e233c35ec40b201ea6d3de32ae3ea62c6de129ba98ee46ce100569da18b"
     },
     {
       "path": "tasktune-frontend/src/pages/admin/AIControlPanel.jsx",
-      "sha256": "f6cd4ec2df924871bbb6470295752c58495566fbfd8dd2af2d81589b9c7317b4"
+      "sha256": "7514398bbba8920f852ac8ea5bda1e5b049db2531dd5dfa90c58930e2795db8a"
     },
     {
       "path": "tasktune-frontend/src/pages/admin/AuditLogs.jsx",
@@ -1880,11 +2877,11 @@
     },
     {
       "path": "tasktune-frontend/src/pages/admin/PlatformConsole.jsx",
-      "sha256": "988c10a0db563e0e41c7e3087aeb20fbab6c7c1d0adc5bc18afd453d403687d5"
+      "sha256": "44430316b63413fcdd5ceef9073950ca307c9d83d9f6048e27a56e06b6f38b34"
     },
     {
       "path": "tasktune-frontend/src/pages/admin/RoleMatrix.jsx",
-      "sha256": "c82f06b3163f5bf8a5b7c55bf0603ca8d0496df5bdcb997885087d2da50aa6ca"
+      "sha256": "b1e67cbdef083d6bf0eb57a686be9e3b063b665bed792c1fb47d25317dde9569"
     },
     {
       "path": "tasktune-frontend/src/pages/admin/SecurityCenter.jsx",
@@ -1892,39 +2889,47 @@
     },
     {
       "path": "tasktune-frontend/src/pages/admin/UsageAndBilling.jsx",
-      "sha256": "59f202d5fcb33f37c775de2de35f45170e609b0519952271ac54aa2393e326dc"
+      "sha256": "b90c3d4be6c3bb003dc5559fc05e59f1cf06962985bd3ee6dc5db8472ec46148"
     },
     {
       "path": "tasktune-frontend/src/pages/admin/UsersManagement.jsx",
-      "sha256": "1bcf936a370686cf2b62b5ed69be8c08999d626deaee9e1d203a2059de05f7df"
+      "sha256": "159c07b24f1b2259aa56697b1767796eb4140bcce5dee8292c8a3c49d4dbf54a"
     },
     {
       "path": "tasktune-frontend/src/pages/auth/AcceptInvitation.jsx",
-      "sha256": "adb499db373c65fb2420c8434f0214c4d5f09959984ec51fbb415db888cf39f1"
+      "sha256": "9c2df82ca2a37a3e0f71f4286c6daa29e289c1912db723cfa907365c33a5c695"
     },
     {
       "path": "tasktune-frontend/src/pages/auth/ForgotPassword.jsx",
-      "sha256": "fd473bbd044a30a436f7cba334992aea4eec7eedd501d480a5fa0476af1fdb1e"
+      "sha256": "fefcb3d4fcd699a21d739e6070ba2e25bb78975dea198817de52a432f56d5403"
     },
     {
       "path": "tasktune-frontend/src/pages/auth/Login.jsx",
-      "sha256": "02230e85a315ca3c06b5b00705552c6c5d9b292cfefd2a1e6f81cd0e0e5fcb4a"
+      "sha256": "bdf36bd34fe7a239ae405369dd0a69b6a891b7a953d3734742f0dbab8e983094"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/auth/PlatformLogin.jsx",
+      "sha256": "34ece5ec7e6e090c9fbace8a03a4713c0bd11b4bb7d08752424e9aeeccf8ecf8"
     },
     {
       "path": "tasktune-frontend/src/pages/auth/SignUp.jsx",
-      "sha256": "57837a26cb5a3818d849cb4cddc96f480d9161052437aaaefa866a7f4f33fce4"
+      "sha256": "91fa6411889d1f92347019553bbed260af014c6530d4856a36c92fcc7fc67394"
+    },
+    {
+      "path": "tasktune-frontend/src/pages/auth/VerifyEmail.jsx",
+      "sha256": "14c1904ec9028d87a577384597dec1d3d0745eb3d33617bf550838cd8eaee5d8"
     },
     {
       "path": "tasktune-frontend/src/pages/core/ProjectDetails.jsx",
-      "sha256": "1f3f5da5e655dba489df5a683ec06117d5d1f4ea632d257424996fc94e3337b8"
+      "sha256": "619bf9fbdc2023a5ac07471a5b7b4b3b12200087f8b3eec06e9307202b533428"
     },
     {
       "path": "tasktune-frontend/src/pages/core/Projects.jsx",
-      "sha256": "bae89b3fe8232defdb9574abb2d33d8408899a974f471c3f32554ffb3245db10"
+      "sha256": "bde9574394ffa7d65d4b84ff1da967a03795debfbc222cc0e933ed698d11c5e6"
     },
     {
       "path": "tasktune-frontend/src/pages/core/TasksManagement.jsx",
-      "sha256": "11e448c4c08c74a4109970624407872984a15b4ce3d8b9e605a2de9483cdd306"
+      "sha256": "8f803b821072d17a7db1cd6a1c65539822c85519a78be130eebe9c58a674a66e"
     },
     {
       "path": "tasktune-frontend/src/pages/employee/Dashboard.jsx",
@@ -1932,7 +2937,7 @@
     },
     {
       "path": "tasktune-frontend/src/pages/employee/MyEvaluations.jsx",
-      "sha256": "73e63e913f57d916a2a6d51cd7402c95b20eaa917bae24603e0650be07f505f5"
+      "sha256": "ffb10af83618707d83da96e98d25c691f46f68aa72cf84b1424b87e81ff14ba4"
     },
     {
       "path": "tasktune-frontend/src/pages/employee/SubmitProgress.jsx",
@@ -1940,15 +2945,15 @@
     },
     {
       "path": "tasktune-frontend/src/pages/employee/TaskDetails.jsx",
-      "sha256": "2b8d570e19447a4397db1305e50a60252c2a03aabec8c61b3e39e5c14d30f496"
+      "sha256": "4ad6af7706f4d340303db0f1cf8d2be93d6b281c9d7064227c8f4a07a2bb270e"
     },
     {
       "path": "tasktune-frontend/src/pages/executive/Dashboard.jsx",
-      "sha256": "74e5d5cd62a88948d68ce67339b67fb95a2445c7b5d87709c41b0d325ed2fb4c"
+      "sha256": "f3e4036a9f2d30b0b3a7792ec779ee01bdab61596525adae4efc5d590de721e9"
     },
     {
       "path": "tasktune-frontend/src/pages/executive/Reports.jsx",
-      "sha256": "e28baea217e1ac66ab35ca6843324a07aa0c697d16c25f922af00b9a5df6366e"
+      "sha256": "2c1c754f09b32ef73c54db79863456fb414f52aa0f4f1277194ba59b3e3ac109"
     },
     {
       "path": "tasktune-frontend/src/pages/hr/CommunicationCenter.jsx",
@@ -1959,20 +2964,28 @@
       "sha256": "d694072c85f5f1e28a2e76e990caa67d667c9e8fb9576d4feff3cac297f52cde"
     },
     {
+      "path": "tasktune-frontend/src/pages/legal/LegalDocument.jsx",
+      "sha256": "6311701b2174305d946019fabbbbd1afd26edd8ea43b162331cb91c4eedf2b90"
+    },
+    {
       "path": "tasktune-frontend/src/pages/onboarding/WorkspaceOnboarding.jsx",
       "sha256": "4b64bba6df94d60e8d435d4554fb48b4e010f0f6a70e835877ff3c7af3a18e56"
     },
     {
       "path": "tasktune-frontend/src/pages/shared/AttendanceCenter.jsx",
-      "sha256": "1bbdec285f702425cc5b642689d314b61a9d6e972054da87c426926b3df937ce"
+      "sha256": "2399d09dbe5bbe2c2635cd0c097ca875b91bea4f3327167f45d72e712b32f303"
     },
     {
       "path": "tasktune-frontend/src/pages/shared/EmployeeProfile.jsx",
       "sha256": "82fcbfa835850f8d5a98efe31b24e30b384794d6a08128905d2918beb40e16e4"
     },
     {
+      "path": "tasktune-frontend/src/pages/shared/FrozenWorkspace.jsx",
+      "sha256": "7cb621335963d15140683a0fb7a135784ab3fd084e8c2ec56824a96d35fd1b36"
+    },
+    {
       "path": "tasktune-frontend/src/pages/shared/HRWorkforceCenter.jsx",
-      "sha256": "371fbcefb808a333028fb3635b56eeaec308e2d6275bda4d86ef9aa9a0271003"
+      "sha256": "0d04da300143e1e411de3718b8b92794ab68471eab2e2c6e7c21775c039855c2"
     },
     {
       "path": "tasktune-frontend/src/pages/shared/KnowledgeBase.jsx",
@@ -1984,7 +2997,7 @@
     },
     {
       "path": "tasktune-frontend/src/pages/shared/Notifications.jsx",
-      "sha256": "5e2253046dae910fb0d242719bd6b3050782aba53cc850607cf262e8d46426e0"
+      "sha256": "d2279a26d9bb84656b5be61a775a872a6315c80f816e7dceffc82ecca638b89f"
     },
     {
       "path": "tasktune-frontend/src/pages/shared/OrgChart.jsx",
@@ -1992,11 +3005,11 @@
     },
     {
       "path": "tasktune-frontend/src/pages/shared/PayrollCenter.jsx",
-      "sha256": "d8327a00e17a000299e8ad75d979f14836e47c4dac946ca37a51c4dbba9ceafd"
+      "sha256": "fc161eb3b55b1a420aabdec42170d22d87b605131368c585481f52b048898794"
     },
     {
       "path": "tasktune-frontend/src/pages/shared/Settings.jsx",
-      "sha256": "9dc229b99cda660aead69d16e237f4af2f1efe2fdd0bac99c942729582c24dd7"
+      "sha256": "914d070e98099a59b3ab6d55da5460070edc7619e8de91dac3e5068f26c76d24"
     },
     {
       "path": "tasktune-frontend/src/pages/supervisor/Dashboard.jsx",
@@ -2004,7 +3017,11 @@
     },
     {
       "path": "tasktune-frontend/src/pages/supervisor/TaskReview.jsx",
-      "sha256": "2b17e47b913a95520dbad3d3935215e5fe248f718610d602937cfefc1dce5a89"
+      "sha256": "6a6be31dcdf0a65ab8917237d92cdda211e7d761975e4b011897c9455b381c81"
+    },
+    {
+      "path": "tasktune-frontend/src/services/agentService.js",
+      "sha256": "b01605fb0cde0f0fbcff3770d24cccc2bd997c2248a36d5bb0d1dc70bea1ad8d"
     },
     {
       "path": "tasktune-frontend/src/services/aiRegistryService.js",
@@ -2012,7 +3029,7 @@
     },
     {
       "path": "tasktune-frontend/src/services/api.js",
-      "sha256": "bdcb7fc62160d42fcf33892178de8f7778f7fa0834e96daa02106c0dca325c28"
+      "sha256": "90e4f0d4e3fbefef49497de2484a91fc4d24c0b7d5a12d0caac02ac8d50af764"
     },
     {
       "path": "tasktune-frontend/src/services/attachmentService.js",
@@ -2020,7 +3037,7 @@
     },
     {
       "path": "tasktune-frontend/src/services/attendanceService.js",
-      "sha256": "a7470b2f4a9380a2db5211d550f7234f8d0c948ab77a0179ac539475eb7d395f"
+      "sha256": "182cc59f5e7f705b22d71d3aa6ff9ef9189f8a4fe9fa86a4c0a463d14abf90e1"
     },
     {
       "path": "tasktune-frontend/src/services/auditService.js",
@@ -2028,11 +3045,11 @@
     },
     {
       "path": "tasktune-frontend/src/services/authService.js",
-      "sha256": "524186a183eb60319891b26dcecfcbd6cf003dedbb9c4acdfb7b30dda5bfa635"
+      "sha256": "32cab68b584f5b245646f8e9c1ce4d684e04970182586b989748b1d2543bea5a"
     },
     {
       "path": "tasktune-frontend/src/services/billingService.js",
-      "sha256": "d31fec82f1e00626e2688b2aed65421327df7bb7a351808d393f7c192c3452e0"
+      "sha256": "3c5c64cca459f9d16b25a41085c4827d3f7db822c5056c9ebd9dcaf7bb47ab61"
     },
     {
       "path": "tasktune-frontend/src/services/chatService.js",
@@ -2055,8 +3072,12 @@
       "sha256": "e0899dc306285d20397d3ff4f177cd630130112bbae2666be4a6a54a0bd6c6fc"
     },
     {
+      "path": "tasktune-frontend/src/services/emailService.js",
+      "sha256": "265c292e199a98f95e75f9b1efb9769371fbd6f180726b6db8c9fbb043bb1ae7"
+    },
+    {
       "path": "tasktune-frontend/src/services/evaluationService.js",
-      "sha256": "1a2e935a9fabc9e69e8e3d24fcffc6edcce17e06a984a8a7f16a48d0fd066077"
+      "sha256": "abfa9a0d1e8254d57c71eb276b38a2b3f374ece25feb2d4f999c27072f7ebe04"
     },
     {
       "path": "tasktune-frontend/src/services/hrWorkforceService.js",
@@ -2064,7 +3085,7 @@
     },
     {
       "path": "tasktune-frontend/src/services/knowledgeService.js",
-      "sha256": "352e4d2709283c91f2283806e1e5fc51ab400315215634df30555396ac65c9d1"
+      "sha256": "6c4c33566a0126aa7efe981d33110efd4634dfd5d0ca58dc3d9019a67077c9ca"
     },
     {
       "path": "tasktune-frontend/src/services/leaveService.js",
@@ -2084,11 +3105,11 @@
     },
     {
       "path": "tasktune-frontend/src/services/payrollService.js",
-      "sha256": "9d878921b07e29586d37a96bae39a4693fa60f9dc43829da080e441517741789"
+      "sha256": "9c319441752c681ee5e154c58d5703e9804b334b020a8867cac0609ac0154ae4"
     },
     {
       "path": "tasktune-frontend/src/services/platformService.js",
-      "sha256": "5d321c1772d1d1090aaf83295e61be334241ebfd93048d285653bb58b3c935a7"
+      "sha256": "ecaebcf03a581a967ee26153d702d79989aa2047adb882e773448a7967008f8a"
     },
     {
       "path": "tasktune-frontend/src/services/positionService.js",
@@ -2100,7 +3121,7 @@
     },
     {
       "path": "tasktune-frontend/src/services/reportService.js",
-      "sha256": "a9134509cd8d01cf8ea6b1d0ff41ab2fb79fa7926c9fc80d66901bbf9bf51840"
+      "sha256": "28c87396fd71207b0e7b777f7ad697c5f64e34e6a5f694ccbc77d65abdffbf90"
     },
     {
       "path": "tasktune-frontend/src/services/reportingLineService.js",
@@ -2128,11 +3149,47 @@
     },
     {
       "path": "tasktune-frontend/src/test/AIControlPanel.test.jsx",
-      "sha256": "4a029984414ef403bbf4fdcce90e573d5c4bc69831fe5a7de507e4ef1d2fe76b"
+      "sha256": "806a5a77b3333708f5c42c7914c4a7511002c55adbae83fefd5473d255b24734"
+    },
+    {
+      "path": "tasktune-frontend/src/test/Phase11LegalUi.test.jsx",
+      "sha256": "ed047d25a56aca066a6a74b9765744190faaea0066ef6593bc99c04073a9fd0e"
+    },
+    {
+      "path": "tasktune-frontend/src/test/Phase1AuthUi.test.jsx",
+      "sha256": "87bc5fae921a83ceca80f793b4cbb29d39a58d57fcc349efd5b71cef98ee9a7e"
+    },
+    {
+      "path": "tasktune-frontend/src/test/Phase2EmailUi.test.jsx",
+      "sha256": "b5f58b13fc59c323270ab07cacf5aec7065460611750d01e441afd6b0b3bd401"
+    },
+    {
+      "path": "tasktune-frontend/src/test/Phase3PermissionMatrixUi.test.jsx",
+      "sha256": "d0b1035994c06e11fa3750949957f8af9c8d642e71e2db3c8fb78c829fd2be4d"
+    },
+    {
+      "path": "tasktune-frontend/src/test/Phase5PlatformBillingUi.test.jsx",
+      "sha256": "980949c7edde53d875dac58d768d7c64851ebda599d237760b2d02d67768d40f"
+    },
+    {
+      "path": "tasktune-frontend/src/test/Phase6HrModulesUi.test.jsx",
+      "sha256": "54998be03c32b649e79efa37524f04cb5f028cb382dcfd6a2c8e0e1b440f5f1e"
+    },
+    {
+      "path": "tasktune-frontend/src/test/Phase7PayrollUi.test.jsx",
+      "sha256": "0b77edd5b5746c58ffcd6d6cff4b9d4d817f0b4ccddc309858009ac81b070002"
+    },
+    {
+      "path": "tasktune-frontend/src/test/Phase8AiAgentsUi.test.jsx",
+      "sha256": "63b3c8711c57e751dcc6085d339768293cd5e0eec32fdb24ca7333b795cf3bc5"
+    },
+    {
+      "path": "tasktune-frontend/src/test/Phase9DesignSystemA11yUi.test.jsx",
+      "sha256": "bbb71ef98a6e5d1c325857cbdf3c4ad106ffaac571dccbe66046c100e13611e8"
     },
     {
       "path": "tasktune-frontend/src/test/PhaseFSaasUi.test.jsx",
-      "sha256": "ffbddd502f18a06a7e68e6ee08f98155ce8abe913244365c26ecfd78aa47af2d"
+      "sha256": "246219d7af8a4379229010bc192d2b026d75ddca99f19552c196a7341d150b69"
     },
     {
       "path": "tasktune-frontend/src/test/Plan1UiAndBlueprint.test.jsx",
@@ -2140,7 +3197,7 @@
     },
     {
       "path": "tasktune-frontend/src/test/Rev4AlignmentUi.test.jsx",
-      "sha256": "f7777f31b4abaa3d091a34b852131427eca957d190584b7c48a795cf5fc048ea"
+      "sha256": "27e8734517d69d15db0956b7fe422bcfcfe6095bf93c6d0196260d6beebe4253"
     },
     {
       "path": "tasktune-frontend/src/test/ServiceNotice.test.jsx",
@@ -2276,7 +3333,7 @@
     },
     {
       "path": "workers/es2-feasibility/python-agent-probe/pyproject.toml",
-      "sha256": "ae45f1bb656299db2567cf39a7a40945b8eb1d2e2233615088e9f7508c291e3c"
+      "sha256": "5f4595e059cc04c8ea4da11060a0cc41a02a29db51fd0bf05645cd0737a64448"
     },
     {
       "path": "workers/es2-feasibility/python-agent-probe/src/direct_llm_http.py",
@@ -2388,7 +3445,7 @@
     },
     {
       "path": "workers/r4-2-gateway/migrations/0014_saas_identity_control_plane.sql",
-      "sha256": "308998cd86f12973b62017d07fa42df649d6286ac275be3785902c5f203f9c5f"
+      "sha256": "859bd549b15a486ce050e1bde6a6db420525bc9780c4d778e0e6b6990f029c65"
     },
     {
       "path": "workers/r4-2-gateway/migrations/0015_billing_webhooks_and_entitlement_meters.sql",
@@ -2411,8 +3468,40 @@
       "sha256": "401bf18912f5b18ef34ef0b64fe73e7465e1e79511d0a22e91cd544f6a7f8b9f"
     },
     {
+      "path": "workers/r4-2-gateway/migrations/0020_phase1_identity_platform_mfa.sql",
+      "sha256": "6836657cc67f4c61b40171ef66894f11827ef06c00633e8cdb71f591c4ee2add"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0021_phase2_email_outbox_settings.sql",
+      "sha256": "2cd4c2300a745954bfff5610d769c0f933b0a3ecdc2665063848a428f00c1f71"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0022_phase4_work_reviews_and_parity.sql",
+      "sha256": "4a601fb912cb653bae32f05b808fe1a73a01de7b0684d45e8d3ddf59263a902e"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0023_phase5_paddle_plans_and_lifecycle.sql",
+      "sha256": "68041c90d3e8f6c717f67d447b280d18a1f3496d9afed4e2c2e19490e15534f0"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0024_phase6_hr_modules.sql",
+      "sha256": "234b85b6fa06d003349ca35903dc961b76c8b4e41d9a0fe01c6f2b9c91e53397"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0025_phase7_payroll.sql",
+      "sha256": "bc8d3c8ca612ef1f2e6362956be6767fe4587ad8d5831924117336dc57a13eb0"
+    },
+    {
+      "path": "workers/r4-2-gateway/migrations/0026_phase8_ai_agents_runtime.sql",
+      "sha256": "091293188a8bbed9df2e7fe4a4072edc762951b3f74b1c145db65113e3cc31ff"
+    },
+    {
       "path": "workers/r4-2-gateway/scripts/auth_cpu_benchmark.mjs",
       "sha256": "df0d41c2b172745e2527caaa05e0038a24f526d385023c668d39c36545f14099"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/agents/agent1_ts.mjs",
+      "sha256": "1a6c7ffd36b86885f0fdcf5f7075f524ec7fa0025c6a18f20d8f0d681214851d"
     },
     {
       "path": "workers/r4-2-gateway/src/agents/agents_2_to_5_ts.mjs",
@@ -2420,11 +3509,11 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/abuse_limiter_do.mjs",
-      "sha256": "c3b3a8728d690b840e9bc398bf45c4ae5b3204ebcc2056cbdbd50241a43ab647"
+      "sha256": "584ee5ec1468b7bef2eb12c6fee9d711c12d7d67fe1d6cc3d5477f6849f5fbe2"
     },
     {
       "path": "workers/r4-2-gateway/src/core/ai/byok_vault.mjs",
-      "sha256": "65340d025398ace2dc6635d8729d45525f4b607d6ba51d897b317d52a632297a"
+      "sha256": "b9c73995e8eb0b11f58327723c0542c781e0e4867695ac0380f7b3a4cf919a66"
     },
     {
       "path": "workers/r4-2-gateway/src/core/ai/capabilities.mjs",
@@ -2443,6 +3532,10 @@
       "sha256": "77b3c957cb850b8c7c1e88e18e88db0127cdc38657cfde9c60f4a2b58435cfd6"
     },
     {
+      "path": "workers/r4-2-gateway/src/core/ai_agents_runtime.mjs",
+      "sha256": "0de99f5b0e0e59fe5de3d191f8be3b86882669bfe2652df7e3d7bc46948f5484"
+    },
+    {
       "path": "workers/r4-2-gateway/src/core/audit.mjs",
       "sha256": "7b5062a8221b0bed65b72ae76dccf3d866d69e6e0dca0f799293b21e3060f4bc"
     },
@@ -2451,8 +3544,12 @@
       "sha256": "b3ad9067436b45a4f698e78c16b355d0b5fea60b5a411c1531c87ef389a50caf"
     },
     {
+      "path": "workers/r4-2-gateway/src/core/bcrypt_pure.mjs",
+      "sha256": "8083e46b4023c56be12f329dafc95d647005e12947741765dcbc2a65874a63c3"
+    },
+    {
       "path": "workers/r4-2-gateway/src/core/billing_service.mjs",
-      "sha256": "6174574e3c2d9415472744222b5f4b0939b01201e87c3c1de90d919c9d2d2db3"
+      "sha256": "02856b8603b40c618eab7fe1ad8750464f1cb0d26c52c3b1638a9c20bd9a60c6"
     },
     {
       "path": "workers/r4-2-gateway/src/core/byok_crypto.mjs",
@@ -2460,7 +3557,7 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/cf05_auth_service.mjs",
-      "sha256": "444c7934806e6ebb6307c8da691cf5af8c1b63aed3da02fb6d03ab05cd0f4c49"
+      "sha256": "471bf67352ed7213638e922cc507031a9765efd9311d30d61cec8c1a1e25157b"
     },
     {
       "path": "workers/r4-2-gateway/src/core/cf06_hybrid_rag.mjs",
@@ -2468,7 +3565,7 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/cf06_integrations.mjs",
-      "sha256": "17e88276423015043064051445536cef333b880200e5c4df7116d931905c3729"
+      "sha256": "05794879b8f378391e777e78af98303e92513131a0798ace06c09c964d908ba8"
     },
     {
       "path": "workers/r4-2-gateway/src/core/cf06_quota_and_ai.mjs",
@@ -2476,7 +3573,7 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/control_plane_repo.mjs",
-      "sha256": "9a214db9859c6aa7b9c6c0231297d03327fface68d00a7ab6614aab17b2eab0d"
+      "sha256": "4e69ebe46a1ce061158f6bf73fbc0e26e82b23c7056d002f06934995ee6072eb"
     },
     {
       "path": "workers/r4-2-gateway/src/core/core_domain_repo.mjs",
@@ -2488,7 +3585,15 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/d1_sql_repo.mjs",
-      "sha256": "2571a5cf5339d67a5293606f004c8106e414cd701d44bb80dd125d236658ca72"
+      "sha256": "03b765c0c19b8835ea602dd17d314327cdf3d45da716adb2d80308d63058b0a5"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/email_service.mjs",
+      "sha256": "9bcb2f0ba751f0e166cdade6a3fe01553638c21b589135f655bdeae209584123"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/email_templates.mjs",
+      "sha256": "74ac9c5578ad69762d153ad8eea7807e1908ce6aadc8b21dead8cc152f6616ca"
     },
     {
       "path": "workers/r4-2-gateway/src/core/entitlement_engine.mjs",
@@ -2503,8 +3608,32 @@
       "sha256": "92dd8f82796005aa8a5274794438be9d9792b1ce52e90360f199fb2e4e780db6"
     },
     {
+      "path": "workers/r4-2-gateway/src/core/evaluations_repo.mjs",
+      "sha256": "f9ffbf17ddb267ec95b5f043a4a549505b3ed5838ab97e4af8b97bb70c188197"
+    },
+    {
       "path": "workers/r4-2-gateway/src/core/hmac.mjs",
       "sha256": "f1bdf2eee617871bdd659229948b5136dc67f936d012bc065023cb71e921a7b1"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/hr_attendance_repo.mjs",
+      "sha256": "6882db29b0efdda73dac43c51b3c954789780a7b6c9e0a73f1a500904bd1027c"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/hr_leave_repo.mjs",
+      "sha256": "86508d1a1530afc73c70ab6d8f03c628d317a7a0faa53bfe306477977ffce5d8"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/hr_payroll_repo.mjs",
+      "sha256": "5ae556d32f29e2474f005260ea88440dbeedb64844c12fb3be99bc3c5373c098"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/hr_scope.mjs",
+      "sha256": "36656fa21c9c5601bdb1b02da48248b2627575ef06c65653c6e5f1f22bafdb76"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/hr_workforce_repo.mjs",
+      "sha256": "8ee43ad15a9c26c903bb96d883d6b11e84ad72e7eef19235710530b94873dd95"
     },
     {
       "path": "workers/r4-2-gateway/src/core/observability.mjs",
@@ -2516,11 +3645,11 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/p0_dto_mappers.mjs",
-      "sha256": "6bf3ee2a99a200b1e35c3fa7e12fbd3e766daeb3197e8053db95dd8aa044c464"
+      "sha256": "75f59962df47668754d2f11c88156c7869f21aa1eecf682dfef55b60863ad6ec"
     },
     {
       "path": "workers/r4-2-gateway/src/core/p1_identity_repo.mjs",
-      "sha256": "c0aab359be8df4bdb7a830d9dd6aa4c8b49650fdae86f30814f0fb45c7cdbcc5"
+      "sha256": "adf48737d189520745ad7d9459c5a2aa7a4b5d160b0772546b88b57e69e93889"
     },
     {
       "path": "workers/r4-2-gateway/src/core/p2_collab_repo.mjs",
@@ -2528,23 +3657,31 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/p3_ai_kb_core_repo.mjs",
-      "sha256": "93dcfc98d86e992f02a199a2a4d15e2dd9772dfa74bbc0defa619ae0e9818d8c"
+      "sha256": "91ef5ba1153cbcfb8919d05b63814a5332366424bf242f0a86f47b891bc57e66"
     },
     {
       "path": "workers/r4-2-gateway/src/core/password_policy.mjs",
-      "sha256": "245b918ac7198efd9f1e1d69bbc84b754939638beda69e5f2abd479b8c8de053"
+      "sha256": "293b8c31d20cf403c061c960c945cad1c0aae484171ada5b58dedf02768510ca"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/permission_matrix.mjs",
+      "sha256": "fd9e38ccc478501c41a774e99798c577bb85417bf36f9d037785fb7ad7669b51"
     },
     {
       "path": "workers/r4-2-gateway/src/core/platform_auth.mjs",
-      "sha256": "575faf7b4034322a3587ed82bc3253c79ffa022e5ec907a4ce6afeb89f3e11aa"
+      "sha256": "00cc17de7cd77d8d12bca56e3c469f0d13f1caf692f09554bbf2e114f73c8e53"
     },
     {
       "path": "workers/r4-2-gateway/src/core/provider_egress.mjs",
-      "sha256": "87836f7bc76dd1ff0ff91e930f05eae40319555ee725e5c420c84c3c7d962871"
+      "sha256": "8b71d4ad9bfafcac15f63395d9f6cfc461ee4d5049994adcd35c1c2a5dad4075"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/core/quota_guard.mjs",
+      "sha256": "feffa35d98ee73c718e7a76f6c6ad988d5774e3f5c5337e027366c56bfb0f9bd"
     },
     {
       "path": "workers/r4-2-gateway/src/core/rag/rag_profiles.mjs",
-      "sha256": "cff3bdb5ac9b987e643b9f5e77c85e3bdd26f493718143274dbe45f32475a1f4"
+      "sha256": "58839c1d2b6dbd9e6476a8df126181196d2e599c6fad9963222271850915607f"
     },
     {
       "path": "workers/r4-2-gateway/src/core/rate_limit.mjs",
@@ -2552,7 +3689,7 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/rbac.mjs",
-      "sha256": "a732945a8dedf621bf8f7086620725783c9879c9e923a08c360d48b4b0c3376a"
+      "sha256": "13812acc072d3c682ffb9cc069ca8e7a91c273892e8a72b6605ba37164d5d72e"
     },
     {
       "path": "workers/r4-2-gateway/src/core/region_and_free_controls.mjs",
@@ -2560,11 +3697,11 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/task_workflow_repo.mjs",
-      "sha256": "16c58cfb070a2070d9a390b4cb1261a0dc11f5e1709061b048a1e9e49f6f6bc0"
+      "sha256": "69d2b90a1fa3c4f9f2b9556e2be0e260f0e3058a43654cbd1cacccdacf9ca589"
     },
     {
       "path": "workers/r4-2-gateway/src/core/tenant_lifecycle.mjs",
-      "sha256": "626c08a31c0efab3098079041443e718f4ab162a3086e355ca2f144ff329f5be"
+      "sha256": "8481610d3a96720c1bddc1f56528148e6b060a69f328fadd4f255f11a45a507c"
     },
     {
       "path": "workers/r4-2-gateway/src/core/totp_mfa.mjs",
@@ -2576,19 +3713,43 @@
     },
     {
       "path": "workers/r4-2-gateway/src/core/vendor_adapters.mjs",
-      "sha256": "4b955f949241ccd153df3f3491066a0aebfc0c465220b9bb098c14b4161cf311"
+      "sha256": "4530e113dc3fc649861181f5d1683ea76d022d3d6652cc33f30746e46fa90d26"
     },
     {
       "path": "workers/r4-2-gateway/src/index.mjs",
-      "sha256": "796309f9b307aaa8172ec418f625a65c6df2c1366aa730beae3d8fed88a0515e"
+      "sha256": "dedd6abd8d7e22c02135634a2e4b9daa3278f1eb900395b21a393c7f50604583"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/modules/agents/routes.mjs",
+      "sha256": "bc7126555feaedbb4234dfe53b73801ca41c616dc19f6333610d5007e284ff18"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/modules/collaboration/routes.mjs",
+      "sha256": "52682ccbfd6d2a0f2c85427e039294569d0288efb9db26673fb1c3a180e55ec9"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/modules/governance/routes.mjs",
+      "sha256": "49c156839a01498c912bfeb93a3dac3af4de37bba19b9931a9931c27d7bc9d72"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/modules/hr/routes.mjs",
+      "sha256": "cb05375582dc07a57315b795db6d6083390a166f5d24f13481cf1cfa451c9703"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/modules/identity/routes.mjs",
+      "sha256": "9a07174263d7e9721dc03704a1753ebfccde84943f8b9d22d2a224e90411d9a8"
+    },
+    {
+      "path": "workers/r4-2-gateway/src/modules/work/routes.mjs",
+      "sha256": "1dd29f3fe43f2151ffab11f71c55007dbcd86d823f4f44a81d80e0b65db8a8a6"
     },
     {
       "path": "workers/r4-2-gateway/src/p1_routes.mjs",
-      "sha256": "1cd795918515ed809499bc8b961f0587f316c360b207bc89d930387816379a17"
+      "sha256": "fe94633562d4d1000fa35055beb021db0c16af8aa442fd271b80fa2c7428c514"
     },
     {
       "path": "workers/r4-2-gateway/src/router.mjs",
-      "sha256": "28ff66a98e03c2c62a6e34a5e62f1610045564c9bf7ca6c45e7129884c97e87e"
+      "sha256": "13e013caad0dffb946fa6a4497cc59a5f31ad81c1f2a7648c3a7d12d7ee09bfd"
     },
     {
       "path": "workers/r4-2-gateway/tests/cf03_core_domain.test.mjs",
@@ -2596,7 +3757,7 @@
     },
     {
       "path": "workers/r4-2-gateway/tests/cf04_p0_tasks_collab.test.mjs",
-      "sha256": "014749334791ad77c7c9dba293467afc3b6e4fc361f79ee5f839137c0343e028"
+      "sha256": "57edbf6248b49fb792ee0cba5925adb783b912c08185ba83a936384e79d24b9f"
     },
     {
       "path": "workers/r4-2-gateway/tests/cf04_p1_identity_rbac.test.mjs",
@@ -2604,11 +3765,11 @@
     },
     {
       "path": "workers/r4-2-gateway/tests/cf04_p2_collab_notifications.test.mjs",
-      "sha256": "0a9633e5b8c9a27a0b254a351a1592b6a9974e967aa505160882a8d03ed0b49e"
+      "sha256": "4ba55c996360f197f0d9d435f640ce1fd55a9fe7dc5677bcde1a98829dc86cd0"
     },
     {
       "path": "workers/r4-2-gateway/tests/cf04_p3_ai_kb_core.test.mjs",
-      "sha256": "817fc98f511e9dc23049ab63b557cec5862e8f235af6cd62b6ff3e1ee6e7429e"
+      "sha256": "3d8fb70cbecb00a4ed58f54a97d28cb3c45c7e512ee25005377d3d3cf5391dfb"
     },
     {
       "path": "workers/r4-2-gateway/tests/cf04_security_center_sessions.test.mjs",
@@ -2624,7 +3785,7 @@
     },
     {
       "path": "workers/r4-2-gateway/tests/cf06_integrations_and_quota.test.mjs",
-      "sha256": "49dc31bf400974dba0783f201b8ef1d8dc014ec1f27a1019571f2ece24d7d212"
+      "sha256": "6ce7265303fab4fb996cb6eaff5f894376257d516f7e08eaf7c78b430b792d50"
     },
     {
       "path": "workers/r4-2-gateway/tests/cf06_multilingual_rag_eval.test.mjs",
@@ -2633,6 +3794,10 @@
     {
       "path": "workers/r4-2-gateway/tests/fixtures/rag_en_ar_ground_truth.json",
       "sha256": "4fa08cfc9c32100f9330b26fb814a57869a9e456404f06495108e19aa2443806"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/identity_session_regression.test.mjs",
+      "sha256": "ea4f3c19f95550cc2fc2fed1284dbcbba25a45982fa0fa71c94864aff9a5449b"
     },
     {
       "path": "workers/r4-2-gateway/tests/isolation/tenant_isolation_17_families.test.mjs",
@@ -2644,19 +3809,55 @@
     },
     {
       "path": "workers/r4-2-gateway/tests/notification.test.mjs",
-      "sha256": "4a8fdc7e3941aa131bd27d90bcc9e132e0bd166d014459e36ba51a94c2897572"
+      "sha256": "343e2d685aa3081350fbb156125279a54d4930804a53bd7ef8c4412716a54928"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase10_ops_load_restore.test.mjs",
+      "sha256": "49232e0cc66b8e2f341b4b0fa9024b09b3ed909ab502cf3b0b7b136e4668079d"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase1_identity_mfa_ratelimit.test.mjs",
+      "sha256": "48736d293eec34d0539dab9bb41d86a41d6e21939824d948587e74c560b44264"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase2_email_delivery.test.mjs",
+      "sha256": "0012176ed08728461b74a255ec305a231f3437825fa325482f913082b67abac7"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase3_permission_matrix.test.mjs",
+      "sha256": "d26b5378dec95638292dfe62d9f6f7c735aec79653e0f2983517eaa374933875"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase4_work_management.test.mjs",
+      "sha256": "c0b7bb01ef4698401ab53b0ac275ce54a96e5452972769ce34f8b3f6d5bb344e"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase5_paddle_billing_platform.test.mjs",
+      "sha256": "0aa67646b754895da8a627413eb0b2d98cdf035b3f73d70062fa094ddd2b1a8d"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase6_hr_modules.test.mjs",
+      "sha256": "0bb14bb00eea9847d5346c18fdaa36cbe6f58f4c7ece009d6ca412bc48fbc693"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase7_payroll.test.mjs",
+      "sha256": "7adec8352dd550f80972f12ace1944a7f4bfadc93a5b225547898cdfcaac3d31"
+    },
+    {
+      "path": "workers/r4-2-gateway/tests/phase8_ai_agents_eval.test.mjs",
+      "sha256": "a3e7765fe37e66ce0ba268ff957ba5411c592e9f98e0724469e3f5e633ead959"
     },
     {
       "path": "workers/r4-2-gateway/tests/phase_b_partial_parity.test.mjs",
-      "sha256": "94f80b37e1b03012fbe1cfa41d69c2f55696faf55cc6ca18ab38c275f7f6a257"
+      "sha256": "3030977b60deea67c02b7eb45c7e2081120ea04416b6384fd17ef54872507dd7"
     },
     {
       "path": "workers/r4-2-gateway/tests/phase_c_control_plane.test.mjs",
-      "sha256": "a50ddca149a47ccf455139f4822c958724e5fb861b42b21c5528da00ae5dce30"
+      "sha256": "4d8a4335a84e13c77968171955c20d5e23b8e0ce73c3d23d8fdc04a9ec8684be"
     },
     {
       "path": "workers/r4-2-gateway/tests/phase_d_billing_entitlements.test.mjs",
-      "sha256": "87749c4fcd99b23490f5a4c4f68be032a494ce356d6a990389bb7983e559c9fe"
+      "sha256": "abbfc8b0a2fd937f4b761bbd8020f47c99e69e31a18f115eaa830f9e51feb242"
     },
     {
       "path": "workers/r4-2-gateway/tests/phase_e_integrations_rag.test.mjs",
@@ -2676,15 +3877,23 @@
     },
     {
       "path": "workers/r4-2-gateway/tests/rev4_r2_r3_r4_r5_integration.test.mjs",
-      "sha256": "477cab4e47221a7cc6bc5768aec59959c9b074a401deb21acf9b64f416cb5684"
+      "sha256": "74bf036a82daf406d1e7c1740e53e215aed81d3877a42596b2d64d9da4af3b95"
     },
     {
       "path": "workers/r4-2-gateway/tests/seed_eu_staging_12_tenants.test.mjs",
       "sha256": "2abeb97e212b7b3b37bbb559223aa196270fe7e352537783d10b019c81b3cede"
     },
     {
+      "path": "workers/r4-2-gateway/tests/shared_rate_limit.test.mjs",
+      "sha256": "214b07531f2085542a99518f9f5d032f8d11c2a3f6c3c7b35d202b4b58feba32"
+    },
+    {
       "path": "workers/r4-2-gateway/tests/x1_identity_isolation.test.mjs",
-      "sha256": "0cab8483343a58ea1608df8d076438f71834983a299cbd2e22771f15d4ffefe7"
+      "sha256": "b6a63e4dba80339a0c7af24d905e00e93e63a9b1c1811ba2c70b329d763574f1"
+    },
+    {
+      "path": "workers/r4-2-gateway/wrangler.local-e2e.toml",
+      "sha256": "1a216aca6e3bc18911e6ebe91eb7d18411ceee551f38c712a2cb59f91e0cbae6"
     },
     {
       "path": "workers/r4-2-gateway/wrangler.saas.template.toml",

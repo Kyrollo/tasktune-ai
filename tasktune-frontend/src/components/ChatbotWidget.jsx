@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { BookOpen, MessageCircle, Plus, Send, X, Loader2 } from 'lucide-react';
 import { chatService } from '../services/chatService';
 import { knowledgeService } from '../services/knowledgeService';
+import { useTheme } from '../contexts/ThemeContext';
 
 function getContextPayload(pathname) {
   const taskMatch = pathname.match(/^\/tasks\/(\d+)/);
@@ -18,9 +19,23 @@ function getContextPayload(pathname) {
   return {};
 }
 
-export default function ChatbotWidget() {
+export default function ChatbotWidget({ open: controlledOpen, onOpenChange, hideLauncher = false } = {}) {
   const location = useLocation();
-  const [open, setOpen] = useState(false);
+  const { t } = useTheme();
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? Boolean(controlledOpen) : internalOpen;
+  const setOpen = useCallback(
+    (next) => {
+      const resolved = typeof next === 'function' ? next(open) : next;
+      if (isControlled) {
+        onOpenChange?.(Boolean(resolved));
+      } else {
+        setInternalOpen(Boolean(resolved));
+      }
+    },
+    [isControlled, onOpenChange, open],
+  );
   const [threads, setThreads] = useState([]);
   const [currentThreadId, setCurrentThreadId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -69,6 +84,15 @@ export default function ChatbotWidget() {
       loadThreads();
     }
   }, [open, loadThreads]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, setOpen]);
 
   const handleNewThread = async () => {
     try {
@@ -151,35 +175,57 @@ export default function ChatbotWidget() {
 
   return (
     <>
-      <button
-        onClick={() => setOpen(prev => !prev)}
-        className="fixed bottom-6 end-6 z-50 h-14 w-14 rounded-full bg-orange text-white shadow-lg shadow-orange/20 flex items-center justify-center hover:bg-orange-hover transition-colors"
-        aria-label="Open chatbot"
-      >
-        {open ? <X size={22} /> : <MessageCircle size={22} />}
-        <span className="absolute -top-1 -end-1 h-3.5 w-3.5 rounded-full bg-info border-2 border-bg" />
-      </button>
+      {!hideLauncher && (
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          className="fixed bottom-6 end-6 z-50 h-14 w-14 rounded-full bg-orange text-white shadow-lg shadow-orange/20 flex items-center justify-center hover:bg-orange-hover transition-colors"
+          aria-label={t('Open chatbot', 'Open chatbot')}
+        >
+          {open ? <X size={22} /> : <MessageCircle size={22} />}
+          <span className="absolute -top-1 -end-1 h-3.5 w-3.5 rounded-full bg-info border-2 border-bg" />
+        </button>
+      )}
 
       {open && (
-        <div className="fixed bottom-24 end-6 z-50 w-[min(92vw,430px)] h-[min(70vh,620px)] bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-text-primary">TaskTune AI Assistant</h3>
-              <p className="text-xs text-text-muted">Role-aware answers from your permitted company data</p>
+        <div
+          role="dialog"
+          aria-label={t('TaskTune AI Assistant', 'TaskTune AI Assistant')}
+          data-testid="chatbot-dialog"
+          className={`fixed end-3 sm:end-6 z-50 w-[min(94vw,430px)] bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col ${
+            hideLauncher ? 'top-20 h-[min(calc(100vh-6rem),620px)]' : 'bottom-24 h-[min(70vh,620px)]'
+          }`}
+        >
+          <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-text-primary truncate">{t('TaskTune AI Assistant', 'TaskTune AI Assistant')}</h3>
+              <p className="text-xs text-text-muted">{t('chatbot.subtitle', 'Role-aware answers from your permitted company data')}</p>
             </div>
-            <button
-              onClick={handleNewThread}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange/10 text-orange text-xs font-medium hover:bg-orange/15 transition-colors"
-            >
-              <Plus size={14} />
-              New Thread
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleNewThread}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-orange/10 text-orange text-xs font-medium hover:bg-orange/15 transition-colors"
+              >
+                <Plus size={14} />
+                {t('chatbot.newThread', 'New Thread')}
+              </button>
+              <button
+                type="button"
+                data-testid="chatbot-close-btn"
+                onClick={() => setOpen(false)}
+                aria-label={t('common.close', 'Close')}
+                className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
 
           <div className="border-b border-border px-3 py-2 space-y-2">
             <div className="flex gap-2 overflow-x-auto">
-              {loadingThreads && <span className="text-xs text-text-muted px-2 py-1">Loading threads...</span>}
-              {!loadingThreads && threads.length === 0 && <span className="text-xs text-text-muted px-2 py-1">Start a new conversation.</span>}
+              {loadingThreads && <span className="text-xs text-text-muted px-2 py-1">{t('chatbot.loadingThreads', 'Loading threads...')}</span>}
+              {!loadingThreads && threads.length === 0 && <span className="text-xs text-text-muted px-2 py-1">{t('chatbot.startConversation', 'Start a new conversation.')}</span>}
               {threads.map(thread => (
                 <button
                   key={thread.id ?? thread.threadId}
@@ -190,7 +236,7 @@ export default function ChatbotWidget() {
                       : 'border-border bg-bg text-text-secondary hover:text-text-primary'
                   }`}
                 >
-                  <div className="truncate font-medium">{thread.title || 'New Chat'}</div>
+                  <div className="truncate font-medium">{thread.title || t('chatbot.newChat', 'New Chat')}</div>
                 </button>
               ))}
             </div>
@@ -198,15 +244,15 @@ export default function ChatbotWidget() {
               <div className="flex items-center gap-2 text-xs">
                 <BookOpen size={13} className="text-orange shrink-0" />
                 <select
-                  aria-label="Filter knowledge collection"
+                  aria-label={t('chatbot.filterCollection', 'Filter knowledge collection')}
                   value={selectedCollectionId}
                   onChange={(e) => setSelectedCollectionId(e.target.value)}
                   className="flex-1 bg-bg border border-border rounded-lg px-2 py-1 text-xs text-text-primary focus:outline-none focus:border-orange"
                 >
-                  <option value="">All Permitted Collections ({collections.length})</option>
+                  <option value="">{t('chatbot.allCollections', 'All Permitted Collections')} ({collections.length})</option>
                   {collections.map((c) => (
                     <option key={c.collectionId} value={String(c.collectionId)}>
-                      {c.name} ({c.documentCount} docs)
+                      {c.name} ({c.documentCount} {t('chatbot.docs', 'docs')})
                     </option>
                   ))}
                 </select>
@@ -218,11 +264,11 @@ export default function ChatbotWidget() {
             {loadingMessages ? (
               <div className="h-full flex items-center justify-center text-text-muted text-sm">
                 <Loader2 size={18} className="animate-spin me-2" />
-                Loading conversation...
+                {t('chatbot.loadingConversation', 'Loading conversation...')}
               </div>
             ) : messages.length === 0 ? (
               <div className="h-full flex items-center justify-center text-center text-sm text-text-muted px-6">
-                Ask about tasks, projects, reports, evaluations, notifications, or uploaded company documents in your permitted scope.
+                {t('chatbot.emptyPrompt', 'Ask about tasks, projects, reports, evaluations, notifications, or uploaded company documents in your permitted scope.')}
               </div>
             ) : (
               messages.map(message => (
@@ -266,7 +312,7 @@ export default function ChatbotWidget() {
                   }
                 }}
                 rows={2}
-                placeholder="Ask TaskTune AI Assistant..."
+                placeholder={t('chatbot.placeholder', 'Ask TaskTune AI Assistant...')}
                 className="flex-1 bg-bg border border-border rounded-xl px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange resize-none"
               />
               <button

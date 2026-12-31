@@ -1471,7 +1471,7 @@ E:\TaskTune\
 
 | File | Type | LOC | Purpose | Key Symbols / Tables | Dependencies | Role | Status |
 |---|---|---:|---|---|---|---|---|
-| [`.env.production.example`](.env.production.example) | `.example` | 0 | Template for production environment variables (no real secrets) | — | — | Root Config / Doc | Active Config / Doc |
+| `.env.production.example` (not tracked in git) | `.example` | 0 | Template for production environment variables (no real secrets) | — | — | Root Config / Doc | Active Config / Doc |
 | [`.gitattributes`](.gitattributes) | `(no ext)` | 0 | Git line-ending and diff attribute rules | — | — | Root Config / Doc | Active Config / Doc |
 | [`.gitignore`](.gitignore) | `(no ext)` | 0 | Git ignore rules (secrets, node_modules, venv, build outputs, staging configs) | — | — | Root Config / Doc | Active Config / Doc |
 | [`AGENTS.md`](AGENTS.md) | `.md` | 36 | Repository engineering rules, branch workflow, and verification gates | — | — | Root Config / Doc | Active Config / Doc |

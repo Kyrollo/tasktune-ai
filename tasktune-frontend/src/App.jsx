@@ -7,6 +7,8 @@ import Login from './pages/auth/Login';
 import SignUp from './pages/auth/SignUp';
 import ForgotPassword from './pages/auth/ForgotPassword';
 import AcceptInvitation from './pages/auth/AcceptInvitation';
+import VerifyEmail from './pages/auth/VerifyEmail';
+import PlatformLogin from './pages/auth/PlatformLogin';
 
 const WorkspaceOnboarding = lazy(() => import('./pages/onboarding/WorkspaceOnboarding'));
 const EmployeeDashboard = lazy(() => import('./pages/employee/Dashboard'));
@@ -38,6 +40,8 @@ const LeaveCenter = lazy(() => import('./pages/shared/LeaveCenter'));
 const PayrollCenter = lazy(() => import('./pages/shared/PayrollCenter'));
 const HRWorkforceCenter = lazy(() => import('./pages/shared/HRWorkforceCenter'));
 const Settings = lazy(() => import('./pages/shared/Settings'));
+const FrozenWorkspace = lazy(() => import('./pages/shared/FrozenWorkspace'));
+const LegalDocument = lazy(() => import('./pages/legal/LegalDocument'));
 
 function PageLoader() {
   return (
@@ -47,11 +51,18 @@ function PageLoader() {
   );
 }
 
-function ProtectedRoute({ children, allowedRoles, platformAdminOnly = false }) {
-  const { user, getDefaultRoute, canAccessRoute, permissions, permissionsLoaded } = useAuth();
+function ProtectedRoute({ children, allowedRoles, platformAdminOnly = false, allowSuspended = false }) {
+  const { user, bootstrapping, getDefaultRoute, canAccessRoute, permissions, permissionsLoaded } = useAuth();
   const location = useLocation();
 
-  if (!user) return <Navigate to="/login" replace />;
+  if (bootstrapping) return <PageLoader />;
+  if (!user) return <Navigate to={platformAdminOnly ? '/platform/login' : '/login'} replace />;
+  if (!user.isPlatformAdmin && user.isWorkspaceSuspended) {
+    return allowSuspended ? children : <Navigate to="/workspace-suspended" replace />;
+  }
+  if (allowSuspended && !user.isWorkspaceSuspended) {
+    return <Navigate to={getDefaultRoute()} replace />;
+  }
   if (user.requiresMfaSetup && location.pathname !== '/settings') {
     return <Navigate to="/settings" replace state={{ mfaSetupRequired: true }} />;
   }
@@ -87,12 +98,18 @@ export default function App() {
       <Routes>
         {/* Public */}
         <Route path="/" element={<Landing />} />
+        <Route path="/contact" element={<Landing focusContact />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
         <Route path="/accept-invitation" element={<AcceptInvitation />} />
         <Route path="/onboarding" element={<WorkspaceOnboarding />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ForgotPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/terms" element={<LegalDocument type="terms" />} />
+        <Route path="/privacy" element={<LegalDocument type="privacy" />} />
+        <Route path="/refund" element={<LegalDocument type="refund" />} />
+        <Route path="/platform/login" element={<PlatformLogin />} />
 
         {/* Protected */}
         <Route path="/dashboard" element={<ProtectedRoute><EmployeeDashboard /></ProtectedRoute>} />
@@ -124,6 +141,7 @@ export default function App() {
         <Route path="/profile/:id" element={<ProtectedRoute><EmployeeProfile /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        <Route path="/workspace-suspended" element={<ProtectedRoute allowSuspended><FrozenWorkspace /></ProtectedRoute>} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />

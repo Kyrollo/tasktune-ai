@@ -12,19 +12,20 @@ export default function AppLayout({ title, children }) {
   const { t, language } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const isAr = language === 'ar';
 
   const lcState = entitlements?.lifecycleState;
   const showLifecycleBanner =
     !user?.isPlatformAdmin &&
-    ['past_due', 'suspended', 'cancellation_pending', 'deletion_pending'].includes(lcState);
+    ['past_due', 'cancellation_pending', 'deletion_pending'].includes(lcState);
   const showAiDisabledBanner =
     !user?.isPlatformAdmin && !showLifecycleBanner && entitlements && entitlements.aiEnabled === false;
 
   const isBillingAdmin = ['Admin', 'CEO'].includes(user?.role);
 
   return (
-    <div className="min-h-screen bg-bg text-text-primary">
+    <div className="min-h-screen bg-bg text-text-primary lg:flex">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-orange focus:text-white focus:text-sm focus:font-medium"
@@ -37,19 +38,22 @@ export default function AppLayout({ title, children }) {
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
       />
-      <div className={`flex flex-col min-h-screen transition-all duration-300 ${collapsed ? 'lg:ms-[72px]' : 'lg:ms-[260px]'}`}>
-        <TopHeader title={t(title, title)} onOpenMobileMenu={() => setMobileOpen(true)} />
-        <main id="main-content" className="flex-1 p-4 sm:p-6 overflow-y-auto">
+      <div className="flex-1 flex flex-col min-h-screen min-w-0">
+        <TopHeader
+          title={t(title, title)}
+          onOpenMobileMenu={() => setMobileOpen(true)}
+          chatOpen={chatOpen}
+          onToggleChat={!user?.isPlatformAdmin ? () => setChatOpen((prev) => !prev) : undefined}
+        />
+        <main id="main-content" className="flex-1 p-4 sm:p-6 pb-10 min-w-0 overflow-x-clip">
           <div className="max-w-[1440px] mx-auto w-full">
             {showLifecycleBanner && (
               <EntitlementBanner
-                tone={lcState === 'suspended' || lcState === 'deletion_pending' ? 'danger' : 'warning'}
+                tone={lcState === 'deletion_pending' ? 'danger' : 'warning'}
                 title={
                   lcState === 'past_due'
                     ? (isAr ? 'الدفعة متأخرة — مساحة العمل للقراءة فقط' : 'Workspace Past Due — Read-Only Mode')
-                    : lcState === 'suspended'
-                      ? (isAr ? 'تم إيقاف مساحة العمل' : 'Workspace Suspended')
-                      : (isAr ? `حالة مساحة العمل: ${lcState}` : `Workspace Status: ${lcState}`)
+                    : (isAr ? `حالة مساحة العمل: ${lcState}` : `Workspace Status: ${lcState}`)
                 }
                 message={
                   isAr
@@ -80,7 +84,9 @@ export default function AppLayout({ title, children }) {
           </div>
         </main>
       </div>
-      {!user?.isPlatformAdmin && <ChatbotWidget />}
+      {!user?.isPlatformAdmin && (
+        <ChatbotWidget open={chatOpen} onOpenChange={setChatOpen} hideLauncher />
+      )}
     </div>
   );
 }

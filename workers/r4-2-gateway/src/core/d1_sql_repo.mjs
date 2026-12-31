@@ -193,15 +193,37 @@ export class D1TenantScopedRepository {
     return row;
   }
 
-  async listNotifications() {
+  async listNotifications(opts = null) {
+    const hasPagination = opts && (opts.page !== undefined || opts.pageSize !== undefined);
+    if (!hasPagination) {
+      const { results } = await this.db.prepare(
+        `SELECT id AS notificationId, notification_type AS notificationType, title, message,
+                related_task_id AS relatedTaskId, related_project_id AS relatedProjectId,
+                is_read AS isRead, sent_at AS sentAt, read_at AS readAt
+           FROM notifications WHERE company_id = ? AND user_id = ?
+           ORDER BY sent_at DESC, id DESC LIMIT 100`
+      ).bind(this.companyId, this.tenant.userId).all();
+      return results.map(row => ({ ...row, isRead: row.isRead === 1 }));
+    }
+    const pageNumber = Math.max(1, Math.trunc(Number(opts.page) || 1));
+    const pageSize = Math.min(Math.max(1, Math.trunc(Number(opts.pageSize) || 25)), 100);
+    const offset = (pageNumber - 1) * pageSize;
+    const countRow = await this.db.prepare(
+      "SELECT COUNT(*) AS cnt FROM notifications WHERE company_id = ? AND user_id = ?"
+    ).bind(this.companyId, this.tenant.userId).first();
     const { results } = await this.db.prepare(
       `SELECT id AS notificationId, notification_type AS notificationType, title, message,
               related_task_id AS relatedTaskId, related_project_id AS relatedProjectId,
               is_read AS isRead, sent_at AS sentAt, read_at AS readAt
          FROM notifications WHERE company_id = ? AND user_id = ?
-         ORDER BY sent_at DESC, id DESC LIMIT 100`
-    ).bind(this.companyId, this.tenant.userId).all();
-    return results.map(row => ({ ...row, isRead: row.isRead === 1 }));
+         ORDER BY sent_at DESC, id DESC LIMIT ? OFFSET ?`
+    ).bind(this.companyId, this.tenant.userId, pageSize, offset).all();
+    return {
+      items: results.map(row => ({ ...row, isRead: row.isRead === 1 })),
+      totalCount: Number(countRow?.cnt || 0),
+      pageNumber,
+      pageSize,
+    };
   }
 
   async markNotificationsRead(id = null) {
@@ -237,6 +259,23 @@ export class D1TenantScopedRepository {
       .first();
     if (!row) throw new GatewayError(500, "SEQUENCE_ERROR", `Failed allocating ID for ${sequenceName}.`);
     return Number(row.next_value);
+  }
+
+  async allocateNotificationId() {
+    const maxRow = await this.db
+      .prepare("SELECT COALESCE(MAX(id), 0) AS max_id FROM notifications WHERE company_id = ?")
+      .bind(this.companyId)
+      .first();
+    const minNext = Number(maxRow?.max_id ?? 0) + 1;
+    const row = await this.db
+      .prepare(
+        `INSERT INTO sequences (company_id, sequence_name, next_value) VALUES (?, 'notifications', ?)
+         ON CONFLICT (company_id, sequence_name) DO UPDATE SET next_value = MAX(next_value + 1, excluded.next_value)
+         RETURNING next_value`,
+      )
+      .bind(this.companyId, minNext)
+      .first();
+    return Number(row?.next_value ?? minNext);
   }
 
   // ── Companies (settings_json + ai_suspended parity) ───────────────────
@@ -379,8 +418,8 @@ export class D1TenantScopedRepository {
     if (!row) return null;
     const tasksRes = await this.db
       .prepare(
-        `SELECT t.id, t.title, t.description, t.status, t.priority, t.assignee_user_id,
-                u.display_name AS assigned_to_name, t.due_date, NULL AS start_date,
+        `SELECT t.id, t.title, t.description, t.status, t.review_status, t.priority, t.assignee_user_id,
+                u.display_name AS assigned_to_name, t.due_date, t.start_date, t.version,
                 COALESCE((SELECT tp.completion_percentage FROM task_progress_updates tp
                           WHERE tp.company_id = t.company_id AND tp.task_id = t.id
                           ORDER BY tp.created_at DESC, tp.id DESC LIMIT 1),
@@ -618,7 +657,8 @@ export class D1TenantScopedRepository {
     const res = await this.db
       .prepare(
         `SELECT tasks.company_id, tasks.id, tasks.project_id, tasks.title, tasks.description,
-                tasks.status, tasks.priority, tasks.assignee_user_id, tasks.due_date,
+                tasks.status, tasks.review_status, tasks.priority, tasks.assignee_user_id,
+                tasks.start_date, tasks.due_date, tasks.submit_method, tasks.definition_of_done,
                 tasks.version, tasks.created_at, tasks.updated_at,
                 COALESCE(p.name, '') AS project_name,
                 COALESCE(u.display_name, '') AS assigned_to_name,
@@ -649,7 +689,8 @@ export class D1TenantScopedRepository {
       (await this.db
         .prepare(
           `SELECT tasks.company_id, tasks.id, tasks.project_id, tasks.title, tasks.description,
-                  tasks.status, tasks.priority, tasks.assignee_user_id, tasks.due_date,
+                  tasks.status, tasks.review_status, tasks.priority, tasks.assignee_user_id,
+                  tasks.start_date, tasks.due_date, tasks.submit_method, tasks.definition_of_done,
                   tasks.version, tasks.created_at, tasks.updated_at,
                   COALESCE(p.name, '') AS project_name,
                   COALESCE(u.display_name, '') AS assigned_to_name,
@@ -711,8 +752,8 @@ export class D1TenantScopedRepository {
     const stmts = [
       this.db
         .prepare(
-          `INSERT INTO tasks (company_id, id, project_id, title, description, status, priority, assignee_user_id, due_date, version, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+          `INSERT INTO tasks (company_id, id, project_id, title, description, status, review_status, priority, assignee_user_id, start_date, due_date, submit_method, definition_of_done, version, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, 'None', ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
         )
         .bind(
           this.companyId,
@@ -723,7 +764,10 @@ export class D1TenantScopedRepository {
           normalizedStatus,
           normalizedPriority,
           assigneeUserId !== null && assigneeUserId !== undefined ? Number(assigneeUserId) : null,
+          startDate || null,
           dueDate || null,
+          submitMethod ?? null,
+          definitionOfDone ?? null,
           ts,
           ts,
         ),
@@ -770,12 +814,30 @@ export class D1TenantScopedRepository {
       );
     }
 
+    if (assigneeUserId !== null && assigneeUserId !== undefined && Number(assigneeUserId) !== Number(this.tenant.userId)) {
+      const notifId = await this.allocateNotificationId();
+      stmts.push(
+        this.db
+          .prepare(
+            `INSERT INTO notifications
+               (company_id, id, user_id, notification_type, title, message, related_task_id, related_project_id, is_read, sent_at)
+             VALUES (?, ?, ?, 'task', 'New Task Assigned', ?, ?, ?, 0, ?)`,
+          )
+          .bind(
+            this.companyId,
+            notifId,
+            Number(assigneeUserId),
+            `You have been assigned task "${String(title).trim()}".`,
+            id,
+            Number(projectId),
+            ts,
+          ),
+      );
+    }
+
     await this.db.batch(stmts);
     const created = await this.getTaskDto(id);
     if (!created) return null;
-    created.dto.startDate = startDate || null;
-    created.dto.submitMethod = submitMethod ?? null;
-    created.dto.definitionOfDone = definitionOfDone ?? null;
     return created;
   }
 
@@ -811,8 +873,11 @@ export class D1TenantScopedRepository {
     const nextPrio = priority !== undefined && priority !== null
       ? parseTaskPriorityInput(priority, existing.priority)
       : existing.priority;
+    const nextStart = startDate !== undefined ? startDate : (existing.start_date ?? null);
     const nextDue = dueDate !== undefined ? dueDate : existing.due_date;
-    if (startDate && nextDue && String(startDate) > String(nextDue)) {
+    const nextSubmitMethod = submitMethod !== undefined ? submitMethod : (existing.submit_method ?? null);
+    const nextDod = definitionOfDone !== undefined ? definitionOfDone : (existing.definition_of_done ?? null);
+    if (nextStart && nextDue && String(nextStart) > String(nextDue)) {
       throw new GatewayError(400, "VALIDATION_ERROR", "Task start date cannot be later than due date.");
     }
     const nextVer = expectedVersion !== undefined && expectedVersion !== null
@@ -824,7 +889,7 @@ export class D1TenantScopedRepository {
     const ts = nowIso();
     const res = await this.db
       .prepare(
-        `UPDATE tasks SET project_id = ?, title = ?, description = ?, status = ?, priority = ?, assignee_user_id = ?, due_date = ?, version = version + 1, updated_at = ?
+        `UPDATE tasks SET project_id = ?, title = ?, description = ?, status = ?, priority = ?, assignee_user_id = ?, start_date = ?, due_date = ?, submit_method = ?, definition_of_done = ?, version = version + 1, updated_at = ?
          WHERE company_id = ? AND id = ? AND version = ? AND ${scope.sql}`,
       )
       .bind(
@@ -834,7 +899,10 @@ export class D1TenantScopedRepository {
         nextStatus,
         nextPrio,
         nextAssignee !== null && nextAssignee !== undefined ? Number(nextAssignee) : null,
+        nextStart || null,
         nextDue || null,
+        nextSubmitMethod ?? null,
+        nextDod ?? null,
         ts,
         this.companyId,
         Number(id),
@@ -887,11 +955,12 @@ export class D1TenantScopedRepository {
         `SELECT
            (SELECT COUNT(*) FROM task_progress_updates WHERE company_id = ? AND task_id = ?) AS prog_cnt,
            (SELECT COUNT(*) FROM bugs WHERE company_id = ? AND task_id = ?) AS bug_cnt,
+           (SELECT COUNT(*) FROM task_evaluations WHERE company_id = ? AND task_id = ?) AS eval_cnt,
            (SELECT COUNT(*) FROM task_dependencies WHERE company_id = ? AND (task_id = ? OR depends_on_task_id = ?)) AS dep_cnt`,
       )
-      .bind(this.companyId, Number(id), this.companyId, Number(id), this.companyId, Number(id), Number(id))
+      .bind(this.companyId, Number(id), this.companyId, Number(id), this.companyId, Number(id), this.companyId, Number(id), Number(id))
       .first();
-    if (Number(depChecks?.prog_cnt || 0) > 0 || Number(depChecks?.bug_cnt || 0) > 0 || Number(depChecks?.dep_cnt || 0) > 0) {
+    if (Number(depChecks?.prog_cnt || 0) > 0 || Number(depChecks?.bug_cnt || 0) > 0 || Number(depChecks?.eval_cnt || 0) > 0 || Number(depChecks?.dep_cnt || 0) > 0) {
       throw new GatewayError(
         409,
         "TASK_HAS_DEPENDENCIES",
@@ -899,10 +968,15 @@ export class D1TenantScopedRepository {
       );
     }
 
-    const res = await this.db
-      .prepare(`DELETE FROM tasks WHERE company_id = ? AND id = ? AND ${scope.sql}`)
-      .bind(this.companyId, Number(id), ...scope.binds)
-      .run();
+    const batchRes = await this.db.batch([
+      this.db
+        .prepare(`UPDATE notifications SET related_task_id = NULL WHERE company_id = ? AND related_task_id = ?`)
+        .bind(this.companyId, Number(id)),
+      this.db
+        .prepare(`DELETE FROM tasks WHERE company_id = ? AND id = ? AND ${scope.sql}`)
+        .bind(this.companyId, Number(id), ...scope.binds),
+    ]);
+    const res = batchRes[1];
     if (!res?.meta?.changes) throw new GatewayError(404, "NOT_FOUND", "Task not found in tenant scope.");
     await this.audit.log({
       companyId: this.companyId,

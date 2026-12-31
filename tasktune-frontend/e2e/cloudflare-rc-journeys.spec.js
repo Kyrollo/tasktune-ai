@@ -195,7 +195,7 @@ test.describe.serial("TaskTune Local RC Browser E2E Suite (10 Named Journeys)", 
     expect(aiCfg.status).toBe(200);
     expect(aiCfg.text).not.toContain(rawSecret);
 
-    const kbCol = await browserApi(page, "POST", "/api/knowledge/collections", { name: "E2E Docs" }, admTok);
+    const kbCol = await browserApi(page, "POST", "/api/knowledge/collections", { name: "E2E Docs", grants: [{ granteeType: "Role", granteeId: 0, permission: "Read" }] }, admTok);
     expect(kbCol.status).toBe(201);
     expect((await browserApi(page, "POST", `/api/knowledge/collections/${kbCol.json.collectionId}/documents`, { title: "Runbook", content: "Cloudflare D1 migration runbook" }, admTok)).status).toBe(201);
     expect((await browserApi(page, "POST", "/api/knowledge/query", { query: "Cloudflare runbook" }, empTok)).json.results.length).toBe(1);

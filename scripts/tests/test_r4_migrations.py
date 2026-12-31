@@ -49,7 +49,42 @@ REV4_ADDITIONS = {
     "workers/r4-2-gateway/migrations/0019_tenant_regions_quotas_and_gdpr.sql":
         "401bf18912f5b18ef34ef0b64fe73e7465e1e79511d0a22e91cd544f6a7f8b9f",
 }
-HASHES = BASELINE | FROZEN_ADDITIONS | CF03_ADDITIONS | CF04_ADDITIONS | CF05_ADDITIONS | CF06_ADDITIONS | SAAS_V1_ADDITIONS | REV4_ADDITIONS
+# Explicit approved Phase 1 additive migration (platform admin credentials, MFA columns, durable sessions).
+PHASE1_ADDITIONS = {
+    "workers/r4-2-gateway/migrations/0020_phase1_identity_platform_mfa.sql":
+        "6836657cc67f4c61b40171ef66894f11827ef06c00633e8cdb71f591c4ee2add",
+}
+# Explicit approved Phase 2 additive migration (transactional email outbox, sender/domain settings, quotas, contact inquiries).
+PHASE2_ADDITIONS = {
+    "workers/r4-2-gateway/migrations/0021_phase2_email_outbox_settings.sql":
+        "2cd4c2300a745954bfff5610d769c0f933b0a3ecdc2665063848a428f00c1f71",
+}
+# Explicit approved Phase 4 additive migration (task reviews, evaluations, task metadata parity).
+PHASE4_ADDITIONS = {
+    "workers/r4-2-gateway/migrations/0022_phase4_work_reviews_and_parity.sql":
+        "4a601fb912cb653bae32f05b808fe1a73a01de7b0684d45e8d3ddf59263a902e",
+}
+# Explicit approved Phase 5 additive migration (editable commercial plans, Paddle price IDs, lifecycle notifications, reconciliation, idempotency).
+PHASE5_ADDITIONS = {
+    "workers/r4-2-gateway/migrations/0023_phase5_paddle_plans_and_lifecycle.sql":
+        "68041c90d3e8f6c717f67d447b280d18a1f3496d9afed4e2c2e19490e15534f0",
+}
+# Explicit approved Phase 6 additive migration (HR modules: attendance & shifts, corrections, leave, employee reviews, workforce).
+PHASE6_ADDITIONS = {
+    "workers/r4-2-gateway/migrations/0024_phase6_hr_modules.sql":
+        "234b85b6fa06d003349ca35903dc961b76c8b4e41d9a0fe01c6f2b9c91e53397",
+}
+# Explicit approved Phase 7 additive migration (payroll components, periods, payslips, idempotency).
+PHASE7_ADDITIONS = {
+    "workers/r4-2-gateway/migrations/0025_phase7_payroll.sql":
+        "bc8d3c8ca612ef1f2e6362956be6767fe4587ad8d5831924117336dc57a13eb0",
+}
+# Explicit approved Phase 8 additive migration (guarded AI agents runtime, controls, runs, editable drafts).
+PHASE8_ADDITIONS = {
+    "workers/r4-2-gateway/migrations/0026_phase8_ai_agents_runtime.sql":
+        "091293188a8bbed9df2e7fe4a4072edc762951b3f74b1c145db65113e3cc31ff",
+}
+HASHES = BASELINE | FROZEN_ADDITIONS | CF03_ADDITIONS | CF04_ADDITIONS | CF05_ADDITIONS | CF06_ADDITIONS | SAAS_V1_ADDITIONS | REV4_ADDITIONS | PHASE1_ADDITIONS | PHASE2_ADDITIONS | PHASE4_ADDITIONS | PHASE5_ADDITIONS | PHASE6_ADDITIONS | PHASE7_ADDITIONS | PHASE8_ADDITIONS
 FILES = sorted((ROOT / p for p in HASHES if p.endswith(".sql")), key=lambda p: p.name)
 
 
@@ -57,14 +92,21 @@ def test_frozen_assets():
     # A. Frozen historical assets (13 baseline + R4 0007-0009)
     assert len(BASELINE) == 13
     assert len(FROZEN_ADDITIONS) == 3
-    # B. Approved additive migrations (CF-03 0010, CF-04 0011, CF-05 0012, CF-06 0013, SaaS v1 0014-0015, Rev 4 0016-0019)
+    # B. Approved additive migrations (CF-03 0010, CF-04 0011, CF-05 0012, CF-06 0013, SaaS v1 0014-0015, Rev 4 0016-0019, Phase 1 0020, Phase 2 0021, Phase 4 0022, Phase 5 0023)
     assert len(CF03_ADDITIONS) == 1
     assert len(CF04_ADDITIONS) == 1
     assert len(CF05_ADDITIONS) == 1
     assert len(CF06_ADDITIONS) == 1
     assert len(SAAS_V1_ADDITIONS) == 2
     assert len(REV4_ADDITIONS) == 4
-    assert [p.name[:4] for p in FILES] == [f"{i:04}" for i in range(1, 20)]
+    assert len(PHASE1_ADDITIONS) == 1
+    assert len(PHASE2_ADDITIONS) == 1
+    assert len(PHASE4_ADDITIONS) == 1
+    assert len(PHASE5_ADDITIONS) == 1
+    assert len(PHASE6_ADDITIONS) == 1
+    assert len(PHASE7_ADDITIONS) == 1
+    assert len(PHASE8_ADDITIONS) == 1
+    assert [p.name[:4] for p in FILES] == [f"{i:04}" for i in range(1, 27)]
     assert set(FILES) == set((ROOT / "workers").glob("*/migrations/*.sql"))
     for path, expected in HASHES.items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, path
@@ -155,6 +197,24 @@ def test_wave_two_upgrade(db):
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
 
 
+def test_phase8_additive_0026_upgrade(db):
+    upgrade(db, 25)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 26)
+    snapshot = list(db.iterdump())
+    upgrade(db, 26)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (26,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,is_enabled,updated_at) VALUES(1,'agent6_unauthorized',1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,max_timeout_ms,updated_at) VALUES(1,'agent1_chatbot',50,'a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
 def test_cf03_additive_0010_upgrade(db):
     upgrade(db, 9)
     db.execute("INSERT INTO companies(id,name,slug,created_at,updated_at) VALUES(1,'One','one','a','a')")
@@ -167,6 +227,24 @@ def test_cf03_additive_0010_upgrade(db):
     assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (10,)
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
     assert {"employee_reporting_lines", "task_dependency_ids"}.issubset(tables)
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase8_additive_0026_upgrade(db):
+    upgrade(db, 25)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 26)
+    snapshot = list(db.iterdump())
+    upgrade(db, 26)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (26,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,is_enabled,updated_at) VALUES(1,'agent6_unauthorized',1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,max_timeout_ms,updated_at) VALUES(1,'agent1_chatbot',50,'a')")
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
 
@@ -190,6 +268,24 @@ def test_cf04_additive_0011_upgrade(db):
     # CHECK constraint: artifact_type must be 1 or 2
     with pytest.raises(sqlite3.IntegrityError):
         db.execute("INSERT INTO task_ai_artifacts(company_id,id,task_id,artifact_type,payload_json,model_version,created_at) VALUES(1,1,1,9,'{}','test',CURRENT_TIMESTAMP)")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase8_additive_0026_upgrade(db):
+    upgrade(db, 25)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 26)
+    snapshot = list(db.iterdump())
+    upgrade(db, 26)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (26,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,is_enabled,updated_at) VALUES(1,'agent6_unauthorized',1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,max_timeout_ms,updated_at) VALUES(1,'agent1_chatbot',50,'a')")
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
 
@@ -237,6 +333,24 @@ def test_saas_v1_additive_0015_upgrade(db):
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
 
 
+def test_phase8_additive_0026_upgrade(db):
+    upgrade(db, 25)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 26)
+    snapshot = list(db.iterdump())
+    upgrade(db, 26)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (26,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,is_enabled,updated_at) VALUES(1,'agent6_unauthorized',1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,max_timeout_ms,updated_at) VALUES(1,'agent1_chatbot',50,'a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
 def test_rev4_additive_0016_to_0019_upgrade_and_fts5_rebuild(db):
     upgrade(db, 15)
     db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
@@ -277,6 +391,24 @@ def test_rev4_additive_0016_to_0019_upgrade_and_fts5_rebuild(db):
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
 
 
+def test_phase8_additive_0026_upgrade(db):
+    upgrade(db, 25)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 26)
+    snapshot = list(db.iterdump())
+    upgrade(db, 26)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (26,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,is_enabled,updated_at) VALUES(1,'agent6_unauthorized',1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,max_timeout_ms,updated_at) VALUES(1,'agent1_chatbot',50,'a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
 def test_untracked_partial_upgrade_fails_closed(db):
     upgrade(db, 5)
     db.execute("ALTER TABLE users ADD COLUMN is_active INTEGER")
@@ -284,3 +416,215 @@ def test_untracked_partial_upgrade_fails_closed(db):
     with pytest.raises(sqlite3.OperationalError, match="duplicate column"):
         upgrade(db, 9)
     assert list(db.iterdump()) == before
+
+
+def test_phase2_additive_0021_upgrade(db):
+    upgrade(db, 20)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 21)
+    snapshot = list(db.iterdump())
+    upgrade(db, 21)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (21,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {
+        "platform_email_settings", "tenant_email_settings", "transactional_email_outbox",
+        "email_quota_counters", "contact_inquiries",
+    }.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO platform_email_settings(id,updated_at) VALUES(2,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO email_quota_counters(period_key,sent_count,updated_at) VALUES('day:2026-12-30',-1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            "INSERT INTO tenant_email_settings(company_id,verification_status,created_at,updated_at) VALUES(1,'bogus','a','a')"
+        )
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase8_additive_0026_upgrade(db):
+    upgrade(db, 25)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 26)
+    snapshot = list(db.iterdump())
+    upgrade(db, 26)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (26,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,is_enabled,updated_at) VALUES(1,'agent6_unauthorized',1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,max_timeout_ms,updated_at) VALUES(1,'agent1_chatbot',50,'a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase4_additive_0022_upgrade(db):
+    upgrade(db, 21)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    db.execute("INSERT INTO users(company_id,id,email,display_name,role,password_hash,password_algo,mfa_enabled,version,created_at,updated_at) VALUES(1,1,'emp@one.test','Emp','Member','h','pbkdf2p1',0,1,'a','a')")
+    db.execute("INSERT INTO projects(company_id,id,name,status,budget_minor_units,version,created_at,updated_at) VALUES(1,1,'P1','Active',0,1,'a','a')")
+    db.execute("INSERT INTO tasks(company_id,id,project_id,title,description,status,priority,assignee_user_id,version,created_at,updated_at) VALUES(1,1,1,'T1','','Open','Medium',1,1,'a','a')")
+    upgrade(db, 22)
+    snapshot = list(db.iterdump())
+    upgrade(db, 22)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (22,)
+    cols = {r[1] for r in db.execute("PRAGMA table_info(tasks)").fetchall()}
+    assert {"review_status", "start_date", "submit_method", "definition_of_done"}.issubset(cols)
+    assert db.execute("SELECT review_status FROM tasks WHERE company_id=1 AND id=1").fetchone() == ("None",)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert "task_evaluations" in tables
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            "INSERT INTO task_evaluations(company_id,id,task_id,evaluated_user_id,evaluator_id,overall_score,quality_score,timeliness_score,collaboration_score,risk_level,decision,submitted_at,created_at,updated_at) VALUES(1,1,1,1,1,120,80,80,80,0,'Approved','a','a','a')"
+        )
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase8_additive_0026_upgrade(db):
+    upgrade(db, 25)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 26)
+    snapshot = list(db.iterdump())
+    upgrade(db, 26)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (26,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,is_enabled,updated_at) VALUES(1,'agent6_unauthorized',1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,max_timeout_ms,updated_at) VALUES(1,'agent1_chatbot',50,'a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase5_additive_0023_upgrade(db):
+    upgrade(db, 22)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 23)
+    snapshot = list(db.iterdump())
+    upgrade(db, 23)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (23,)
+    cols = {r[1] for r in db.execute("PRAGMA table_info(subscription_plans)").fetchall()}
+    assert {
+        "trial_days", "annual_price_cents", "currency",
+        "paddle_monthly_price_id", "paddle_annual_price_id", "version", "updated_at",
+    }.issubset(cols)
+    plan_codes = {r[0] for r in db.execute("SELECT code FROM subscription_plans").fetchall()}
+    assert {"minimal", "default", "max", "trial", "starter", "business", "scale"}.issubset(plan_codes)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"billing_lifecycle_notifications", "billing_reconciliation_runs", "billing_idempotency_keys"}.issubset(tables)
+    assert db.execute("SELECT max_users, trial_days FROM subscription_plans WHERE code='trial'").fetchone() == (10, 14)
+    assert db.execute("SELECT max_users FROM subscription_plans WHERE code='starter'").fetchone() == (10,)
+    assert db.execute("SELECT max_users FROM subscription_plans WHERE code='business'").fetchone() == (50,)
+    assert db.execute("SELECT max_users FROM subscription_plans WHERE code='scale'").fetchone() == (200,)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            "INSERT INTO billing_lifecycle_notifications(company_id,milestone_key,notification_type,scheduled_for,sent_at) VALUES(1,'bad','bogus','a','a')"
+        )
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase8_additive_0026_upgrade(db):
+    upgrade(db, 25)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 26)
+    snapshot = list(db.iterdump())
+    upgrade(db, 26)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (26,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,is_enabled,updated_at) VALUES(1,'agent6_unauthorized',1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,max_timeout_ms,updated_at) VALUES(1,'agent1_chatbot',50,'a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase6_additive_0024_upgrade(db):
+    upgrade(db, 23)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 24)
+    snapshot = list(db.iterdump())
+    upgrade(db, 24)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (24,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {
+        "company_work_calendars", "company_holidays", "work_shifts", "employee_shift_assignments",
+        "attendance_records", "attendance_corrections", "leave_types", "leave_balances",
+        "leave_requests", "leave_request_balance_allocations", "employee_reviews",
+        "job_applicants", "onboarding_tasks", "performance_goals", "expense_claims",
+        "company_assets", "benefit_plans", "benefit_enrollments",
+    }.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            "INSERT INTO expense_claims(company_id,id,user_id,category,amount,currency_code,expense_date,created_at) VALUES(1,1,1,'Travel',-10,'EGP','2026-12-31','a')"
+        )
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            "INSERT INTO attendance_records(company_id,id,user_id,work_shift_id,work_date,scheduled_start_utc,scheduled_end_utc,status,created_at,updated_at) VALUES(1,1,1,1,'2026-12-31','a','b','bogus','a','a')"
+        )
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase8_additive_0026_upgrade(db):
+    upgrade(db, 25)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 26)
+    snapshot = list(db.iterdump())
+    upgrade(db, 26)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (26,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,is_enabled,updated_at) VALUES(1,'agent6_unauthorized',1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,max_timeout_ms,updated_at) VALUES(1,'agent1_chatbot',50,'a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase7_additive_0025_upgrade(db):
+    upgrade(db, 24)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 25)
+    snapshot = list(db.iterdump())
+    upgrade(db, 25)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (25,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"payroll_components", "payroll_periods", "payslips", "payroll_idempotency_keys"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO payroll_components(company_id,id,code,name,kind,calculation_type,default_value,created_at,updated_at) VALUES(1,1,'bad','Bad','tax','fixed',10,'a','a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_phase8_additive_0026_upgrade(db):
+    upgrade(db, 25)
+    db.execute("INSERT INTO companies(id,name,slug,status,created_at,updated_at) VALUES(1,'One','one','Active','a','a')")
+    upgrade(db, 26)
+    snapshot = list(db.iterdump())
+    upgrade(db, 26)
+    assert list(db.iterdump()) == snapshot
+    assert db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone() == (26,)
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    assert {"ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"}.issubset(tables)
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,is_enabled,updated_at) VALUES(1,'agent6_unauthorized',1,'a')")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO ai_agent_controls(company_id,agent_key,max_timeout_ms,updated_at) VALUES(1,'agent1_chatbot',50,'a')")
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)

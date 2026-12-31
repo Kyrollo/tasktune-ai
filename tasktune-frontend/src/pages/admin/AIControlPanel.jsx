@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '../../layouts/AppLayout';
 import { Badge, Button, Card } from '../../components/ui';
 import ProviderRegistryPanel from '../../components/ai/ProviderRegistryPanel';
+import AgentGovernancePanel from '../../components/ai/AgentGovernancePanel';
 import api from '../../services/api';
 import { billingService } from '../../services/billingService';
+import { useTheme } from '../../contexts/ThemeContext';
 import {
   Activity,
   Brain,
@@ -305,6 +307,7 @@ function buildPayload(config, keyDrafts) {
 }
 
 export default function AIControlPanel() {
+  const { t } = useTheme();
   const [config, setConfig] = useState(DEFAULT_CONFIG);
   const [providerCatalog, setProviderCatalog] = useState(createEmptyProviderCatalog);
   const [customModelMode, setCustomModelMode] = useState({});
@@ -725,7 +728,7 @@ export default function AIControlPanel() {
     return (
       <AppLayout title="AI Control Panel">
         <div className="flex items-center justify-center h-64">
-          <div className="text-text-secondary">Loading AI configuration...</div>
+          <div className="text-text-secondary">{t('ai.loading', 'Loading AI configuration...')}</div>
         </div>
       </AppLayout>
     );
@@ -747,28 +750,29 @@ export default function AIControlPanel() {
             <div className="p-4 rounded-xl border border-danger/30 bg-danger/10 flex items-start gap-3 text-sm text-danger">
               <ShieldAlert size={18} className="shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold">Workspace AI Execution Suspended</p>
-                <p className="text-xs mt-1">{billingSummary.company.aiSuspensionReason || 'Platform governance disabled AI calls for this workspace.'}</p>
+                <p className="font-semibold">{t('ai.suspendedTitle', 'Workspace AI Execution Suspended')}</p>
+                <p className="text-xs mt-1">{billingSummary.company.aiSuspensionReason || t('ai.suspendedDesc', 'Platform governance disabled AI calls for this workspace.')}</p>
               </div>
             </div>
           )}
 
           <Card>
             <div className="flex items-start justify-between gap-4 mb-5">
-              <div className="flex items-center gap-2">
-                <Brain size={20} className="text-orange" />
-                <div>
-                  <h3 className="text-lg font-semibold text-text-primary">TaskTune AI Configuration (BYOK)</h3>
-                  <p className="text-xs text-text-muted">Provider-agnostic BYOK configuration supporting OpenAI-compatible and native providers. External providers bill the owner of the selected credential directly; platform-managed keys remain disabled.</p>
+              <div className="flex items-center gap-2 min-w-0">
+                <Brain size={20} className="text-orange shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold text-text-primary">{t('ai.configTitle', 'TaskTune AI Configuration (BYOK)')}</h3>
+                  <p className="text-xs text-text-muted">{t('ai.configDesc', 'Provider-agnostic BYOK configuration supporting OpenAI-compatible and native providers. External providers bill the owner of the selected credential directly; platform-managed keys remain disabled.')}</p>
                 </div>
               </div>
               <button
                 type="button"
+                aria-label={t('ai.toggleAllFeatures', 'Toggle AI execution')}
                 onClick={() => {
                   setHasUnsavedChanges(true);
                   setConfig((prev) => ({ ...prev, enabled: !prev.enabled }));
                 }}
-                className="focus:outline-none"
+                className="focus:outline-none shrink-0"
               >
                 {config.enabled ? <ToggleRight size={36} className="text-orange" /> : <ToggleLeft size={36} className="text-text-muted" />}
               </button>
@@ -777,11 +781,16 @@ export default function AIControlPanel() {
             <div className="grid md:grid-cols-2 gap-3">
               {FEATURE_DEFS.map((feature) => (
                 <div key={feature.key} className="flex items-center justify-between p-4 bg-bg rounded-lg border border-border/50">
-                  <div className="pr-4">
-                    <p className="text-sm font-medium text-text-primary">{feature.name}</p>
-                    <p className="text-xs text-text-muted mt-1">{feature.description}</p>
+                  <div className="pe-4 min-w-0">
+                    <p className="text-sm font-medium text-text-primary">{t(`ai.feature.${feature.key}.name`, feature.name)}</p>
+                    <p className="text-xs text-text-muted mt-1">{t(`ai.feature.${feature.key}.desc`, feature.description)}</p>
                   </div>
-                  <button type="button" onClick={() => toggleFeature(feature.key)} className="focus:outline-none">
+                  <button
+                    type="button"
+                    aria-label={t(`ai.feature.${feature.key}.name`, feature.name)}
+                    onClick={() => toggleFeature(feature.key)}
+                    className="focus:outline-none shrink-0"
+                  >
                     {config.features[feature.key] ? <ToggleRight size={32} className="text-orange" /> : <ToggleLeft size={32} className="text-text-muted" />}
                   </button>
                 </div>
@@ -791,21 +800,21 @@ export default function AIControlPanel() {
 
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div className="flex items-center gap-2">
-                <Settings size={20} className="text-orange" />
-                <div>
-                  <h3 className="text-lg font-semibold text-text-primary">Agent Models &amp; Multi-Key Failover Pool</h3>
-                  <p className="text-xs text-text-muted">Models are fetched dynamically from your selected provider&apos;s API. Temperature and max tokens are system-managed.</p>
+              <div className="flex items-center gap-2 min-w-0">
+                <Settings size={20} className="text-orange shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold text-text-primary">{t('ai.modelsPoolTitle', 'Agent Models & Multi-Key Failover Pool')}</h3>
+                  <p className="text-xs text-text-muted">{t('ai.modelsPoolDesc', "Models are fetched dynamically from your selected provider's API. Temperature and max tokens are system-managed.")}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="secondary" type="button" onClick={handleRefreshAllModels} disabled={refreshingAll}>
                   <span className="flex items-center gap-1.5 text-xs">
                     <RefreshCw size={13} className={refreshingAll ? 'animate-spin' : ''} />
-                    {refreshingAll ? 'Syncing...' : 'Refresh All Live Models'}
+                    {refreshingAll ? t('ai.syncing', 'Syncing...') : t('ai.refreshAllModels', 'Refresh All Live Models')}
                   </span>
                 </Button>
-                <Badge variant="success">Active Agents: {activeAgents}/5</Badge>
+                <Badge variant="success">{t('ai.activeAgents', 'Active Agents')}: {activeAgents}/5</Badge>
               </div>
             </div>
 
@@ -1112,12 +1121,12 @@ export default function AIControlPanel() {
 
             <div className="flex flex-wrap items-center justify-between gap-3 mt-5">
               <div className={`text-sm ${saveError ? 'text-danger' : hasUnsavedChanges ? 'text-orange' : 'text-text-secondary'}`}>
-                {saveMessage || (hasUnsavedChanges ? 'You have unsaved configuration changes — click Save Configuration.' : 'Changes are stored encrypted at rest for this tenant.')}
+                {saveMessage || (hasUnsavedChanges ? t('ai.unsavedHint', 'You have unsaved configuration changes — click Save Configuration.') : t('ai.encryptedHint', 'Changes are stored encrypted at rest for this tenant.'))}
               </div>
               <Button onClick={handleSave} disabled={saving}>
                 <span className="flex items-center gap-2">
                   <RefreshCw size={16} className={saving ? 'animate-spin' : ''} />
-                  {saving ? 'Saving...' : 'Save Configuration'}
+                  {saving ? t('ai.saving', 'Saving...') : t('ai.saveConfigBtn', 'Save Configuration')}
                 </span>
               </Button>
             </div>
@@ -1126,12 +1135,12 @@ export default function AIControlPanel() {
           <Card>
             <div className="flex items-center gap-2 mb-4">
               <Activity size={20} className="text-orange" />
-              <h3 className="text-lg font-semibold text-text-primary">AI Action Logs</h3>
+              <h3 className="text-lg font-semibold text-text-primary">{t('ai.actionLogsTitle', 'AI Action Logs')}</h3>
             </div>
 
             <div className="space-y-2">
               {actionLogs.length === 0 && (
-                <p className="text-sm text-text-muted text-center py-4">No AI action logs recorded yet.</p>
+                <p className="text-sm text-text-muted text-center py-4">{t('ai.noActionLogs', 'No AI action logs recorded yet.')}</p>
               )}
 
               {actionLogs.map((log) => (
@@ -1156,24 +1165,24 @@ export default function AIControlPanel() {
           <Card>
             <div className="flex items-center gap-2 mb-3">
               <Brain size={18} className="text-orange" />
-              <h3 className="text-base font-semibold text-text-primary">Configuration Summary</h3>
+              <h3 className="text-base font-semibold text-text-primary">{t('ai.summaryTitle', 'Configuration Summary')}</h3>
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between p-3 bg-bg rounded-lg">
-                <span className="text-sm text-text-secondary">Enabled Features</span>
+                <span className="text-sm text-text-secondary">{t('ai.enabledFeatures', 'Enabled Features')}</span>
                 <span className="text-sm text-text-primary">{Object.values(config.features).filter(Boolean).length}/{FEATURE_DEFS.length}</span>
               </div>
               <div className="flex items-center justify-between p-3 bg-bg rounded-lg">
-                <span className="text-sm text-text-secondary">Agents With Active Key</span>
+                <span className="text-sm text-text-secondary">{t('ai.agentsWithKey', 'Agents With Active Key')}</span>
                 <span className="text-sm text-text-primary">{config.agents.filter((agent) => agent.hasApiKey).length}/{config.agents.length}</span>
               </div>
               <div className="flex items-center justify-between p-3 bg-bg rounded-lg">
-                <span className="text-sm text-text-secondary">Total Active Keys</span>
+                <span className="text-sm text-text-secondary">{t('ai.totalActiveKeys', 'Total Active Keys')}</span>
                 <span className="text-sm text-text-primary">{totalConfiguredKeys}</span>
               </div>
               <div className="flex items-center justify-between p-3 bg-bg rounded-lg">
-                <span className="text-sm text-text-secondary">Tuning Mode</span>
-                <span className="text-xs text-orange font-medium">System-Managed</span>
+                <span className="text-sm text-text-secondary">{t('ai.tuningMode', 'Tuning Mode')}</span>
+                <span className="text-xs text-orange font-medium">{t('ai.systemManaged', 'System-Managed')}</span>
               </div>
             </div>
           </Card>
@@ -1182,39 +1191,39 @@ export default function AIControlPanel() {
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <KeyRound size={18} className="text-orange" />
-                <h3 className="text-base font-semibold text-text-primary">BYOK AI Telemetry</h3>
+                <h3 className="text-base font-semibold text-text-primary">{t('ai.telemetryTitle', 'BYOK AI Telemetry')}</h3>
               </div>
               <button
                 type="button"
                 onClick={handleRefreshUsage}
                 className="text-xs text-orange hover:underline"
               >
-                Refresh
+                {t('common.refresh', 'Refresh')}
               </button>
             </div>
             <div className="space-y-3">
               <div className="p-3 bg-bg rounded-lg space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-text-muted">Provider Tokens Logged</span>
+                  <span className="text-text-muted">{t('ai.tokensLogged', 'Provider Tokens Logged')}</span>
                   <span className="text-white font-medium">{aiUsed.toLocaleString()}</span>
                 </div>
                 <p className="text-xs text-text-muted">
-                  Billed directly by your selected AI provider accounts via your configured BYOK keys.
+                  {t('ai.tokensLoggedDesc', 'Billed directly by your selected AI provider accounts via your configured BYOK keys.')}
                 </p>
               </div>
               <div className="p-3 bg-bg rounded-lg">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs text-text-muted">Last 30 Days</span>
+                  <span className="text-xs text-text-muted">{t('ai.last30Days', 'Last 30 Days')}</span>
                   <span className="text-sm text-text-primary font-medium">{usageStats.monthActions}</span>
                 </div>
-                <p className="text-xs text-text-muted">AI actions recorded from backend logs.</p>
+                <p className="text-xs text-text-muted">{t('ai.last30DaysDesc', 'AI actions recorded from backend logs.')}</p>
               </div>
               <div className="p-3 bg-bg rounded-lg">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs text-text-muted">Total Logged Actions</span>
+                  <span className="text-xs text-text-muted">{t('ai.totalLoggedActions', 'Total Logged Actions')}</span>
                   <span className="text-sm text-text-primary font-medium">{usageStats.totalActions}</span>
                 </div>
-                <p className="text-xs text-text-muted">Includes chat, guidance, reports, email, and config changes.</p>
+                <p className="text-xs text-text-muted">{t('ai.totalLoggedActionsDesc', 'Includes chat, guidance, reports, email, and config changes.')}</p>
               </div>
             </div>
           </Card>
@@ -1222,11 +1231,11 @@ export default function AIControlPanel() {
           <Card>
             <div className="flex items-center gap-2 mb-3">
               <Activity size={18} className="text-orange" />
-              <h3 className="text-base font-semibold text-text-primary">API Key Consumption</h3>
+              <h3 className="text-base font-semibold text-text-primary">{t('ai.keyConsumptionTitle', 'API Key Consumption')}</h3>
             </div>
             {(usageByKey.keys || []).length === 0 ? (
               <p className="text-xs text-text-muted">
-                No per-key token consumption recorded yet. Add API keys and run AI actions to track consumption per key.
+                {t('ai.keyConsumptionEmpty', 'No per-key token consumption recorded yet. Add API keys and run AI actions to track consumption per key.')}
               </p>
             ) : (
               <div className="space-y-2.5">
@@ -1275,6 +1284,9 @@ export default function AIControlPanel() {
             )}
           </Card>
         </div>
+        </div>
+        <div className="mt-6">
+          <AgentGovernancePanel />
         </div>
       </div>
     </AppLayout>

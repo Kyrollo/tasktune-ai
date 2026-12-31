@@ -6,6 +6,7 @@ import { userService } from '../../services/userService';
 import { departmentService } from '../../services/departmentService';
 import { positionService } from '../../services/positionService';
 import { ROLE_NAME_MAP, ROLE_BYTE_MAP } from '../../constants/enums';
+import { useTheme } from '../../contexts/ThemeContext';
 import { Search, UserPlus, Edit, Trash2, RotateCcw, Mail, ArrowUpRight, Shield } from 'lucide-react';
 
 const normalizeUser = (u) => ({
@@ -26,6 +27,7 @@ const normalizeUser = (u) => ({
 
 export default function UsersManagement() {
   const navigate = useNavigate();
+  const { language } = useTheme();
   const [users, setUsers] = useState([]);
   const [invitations, setInvitations] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -99,6 +101,7 @@ export default function UsersManagement() {
         role: Number(formData.role),
         departmentId: formData.departmentId ? Number(formData.departmentId) : null,
         positionId: formData.positionId ? Number(formData.positionId) : null,
+        locale: language,
       });
       setActionMessage('Invitation sent. The person can finish account creation via their one-time link.');
       setShowCreate(false);

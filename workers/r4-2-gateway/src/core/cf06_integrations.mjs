@@ -373,6 +373,14 @@ export async function handleEmailDeliveryWebhook({ request, db, env = {}, correl
     .prepare("UPDATE email_delivery_log SET status = ?, updated_at = ? WHERE company_id = ? AND provider_message_id = ?")
     .bind(status, nowIso(), companyId, messageId)
     .run();
+  try {
+    await db
+      .prepare("UPDATE transactional_email_outbox SET status = ?, updated_at = ? WHERE provider_message_id = ?")
+      .bind(status, nowIso(), messageId)
+      .run();
+  } catch (err) {
+    if (!/no such table:\s*transactional_email_outbox/i.test(String(err?.message || ""))) throw err;
+  }
   return jsonResponse({ received: true, companyId, messageId, status }, 200, correlationId);
 }
 

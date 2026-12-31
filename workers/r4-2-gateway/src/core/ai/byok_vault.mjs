@@ -8,7 +8,7 @@
 //   - Safe revocation overwrites ciphertext with '[REVOKED]' and sets revoked_at timestamp.
 
 import { GatewayError } from "../errors.mjs";
-import { resolveByokKeyring } from "../byok_crypto.mjs";
+import { resolveByokKeyring, decryptByokSecret } from "../byok_crypto.mjs";
 import { sha256Hex } from "../password_policy.mjs";
 
 const enc = new TextEncoder();
@@ -191,4 +191,36 @@ export async function loadAndDecryptActiveConnection(db, tenant, env, connection
     env,
   });
   return { row, plaintextKey };
+}
+
+/**
+ * Loads and decrypts an enabled legacy ai_configurations entry strictly within tenant scope.
+ * Kept inside byok_vault.mjs (registered in SECRET_COLUMN_ALLOWLIST).
+ */
+export async function loadLegacyAiConfigDecrypted(db, tenant, env, agentKey) {
+  const row = await db
+    .prepare(
+      `SELECT company_id, agent_key, provider, model, base_url, encrypted_api_key, is_enabled
+       FROM ai_configurations
+       WHERE company_id = ? AND agent_key = ? AND is_enabled = 1`,
+    )
+    .bind(Number(tenant.companyId), String(agentKey))
+    .first();
+  if (!row || !row.encrypted_api_key || row.encrypted_api_key === "[REVOKED]") {
+    return null;
+  }
+  const { keyring } = resolveByokKeyring(env);
+  const plaintextKey = await decryptByokSecret(row.encrypted_api_key, {
+    companyId: Number(row.company_id),
+    agentKey: row.agent_key,
+    provider: row.provider,
+    keyring,
+  });
+  return {
+    providerId: String(row.provider).toLowerCase(),
+    modelId: String(row.model),
+    baseUrl: row.base_url || null,
+    plaintextKey,
+    credentialSource: "workspace",
+  };
 }

@@ -5,6 +5,8 @@
 import { createR42Gateway } from "./router.mjs";
 import { AbuseLimiterDO } from "./core/abuse_limiter_do.mjs";
 import { drainBoundedAsyncJobsCron } from "./core/region_and_free_controls.mjs";
+import { drainTransactionalEmailOutbox } from "./core/email_service.mjs";
+import { runSubscriptionLifecycleSweep } from "./core/billing_service.mjs";
 
 const gateway = createR42Gateway();
 
@@ -19,6 +21,15 @@ export default {
     await drainBoundedAsyncJobsCron(env.DB, {
       maxBatch: Number(env?.CRON_MAX_BATCH || 5),
       maxCpuMs: Number(env?.CRON_MAX_CPU_MS || 8),
+    });
+    await drainTransactionalEmailOutbox(env.DB, env, {
+      maxBatch: Number(env?.EMAIL_CRON_MAX_BATCH || 10),
+      maxCpuMs: Number(env?.EMAIL_CRON_MAX_CPU_MS || 6),
+    });
+    await runSubscriptionLifecycleSweep(env.DB, env, {
+      maxTenants: Number(env?.BILLING_CRON_MAX_TENANTS || 50),
+      executeDeletions: env?.ALLOW_AUTO_TENANT_DELETION === "true",
+      triggerSource: "cron",
     });
   },
 };

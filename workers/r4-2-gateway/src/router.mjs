@@ -18,7 +18,7 @@ import { InMemoryReplayGuard, verifyHmacEnvelopeV4 } from "./core/hmac.mjs";
 import { InMemoryRateLimiter } from "./core/rate_limit.mjs";
 import { assertBodyTenantMatches, requireRole, resolveTenantContextFromBearer } from "./core/rbac.mjs";
 import { handleP1D1Route } from "./p1_routes.mjs";
-import { handlePersistentAuthRoute } from "./core/cf05_auth_service.mjs";
+import { handlePersistentAuthRoute, handlePlatformAuthRoute } from "./core/cf05_auth_service.mjs";
 import { resolvePlatformContextFromBearer } from "./core/platform_auth.mjs";
 import {
   acceptUserInvitation,
@@ -26,16 +26,22 @@ import {
   getAvailableOnboardingPlans,
   handlePlatformRoute,
 } from "./core/control_plane_repo.mjs";
-import { handleBillingWebhook } from "./core/billing_service.mjs";
+import { handleBillingWebhook, resolveBillingProvider } from "./core/billing_service.mjs";
 import { handleEmailDeliveryWebhook, handleSignedScanCallback } from "./core/cf06_integrations.mjs";
-import { classifyDataPlaneAction, isActionAllowedInLifecycle } from "./core/tenant_lifecycle.mjs";
-import { LocalAbuseLimiterStore, assertAbuseRateLimit } from "./core/abuse_limiter_do.mjs";
+import { classifyDataPlaneAction, classifySuspensionCategory, isActionAllowedInLifecycle } from "./core/tenant_lifecycle.mjs";
+import { LocalAbuseLimiterStore, assertAbuseRateLimit, createDurableAbuseStore } from "./core/abuse_limiter_do.mjs";
 import { resolveTurnstileMode, verifyTurnstileChallenge } from "./core/turnstile.mjs";
 import { assertNotPlatformReadOnly } from "./core/region_and_free_controls.mjs";
 import { getRuntimeCapabilitiesSnapshot } from "./core/vendor_adapters.mjs";
-import { evaluateQuotaDecision } from "../../api/src/middleware/quota_guard.mjs";
+import { handleContactInquiry, resolveRequestLocale } from "./core/email_service.mjs";
+import {
+  enforcePlatformRoutePermission,
+  enforceTenantRoutePermission,
+  serializePermissionMatrix,
+} from "./core/permission_matrix.mjs";
+import { evaluateQuotaDecision } from "./core/quota_guard.mjs";
 import { D1TenantScopedRepository } from "./core/d1_sql_repo.mjs";
-import { runAgent1Ts } from "../../r4-1-bench/src/agent1_ts.mjs";
+import { runAgent1Ts } from "./agents/agent1_ts.mjs";
 import {
   runAgent2TaskGuidanceTs,
   runAgent3ProgressTrackingTs,
@@ -54,11 +60,12 @@ export function createR42Gateway(deps = {}) {
   const loginLockout = deps.loginLockout || new InMemoryLoginLockout();
   const mfaVerifier = deps.mfaVerifier || new UnconfiguredMfaVerifier();
   const sessionRevoker = deps.sessionRevoker || new SessionRevoker(sessionManager);
-  const abuseLimiter = deps.abuseLimiter || new LocalAbuseLimiterStore();
+  const localLimiter = deps.abuseLimiter || new LocalAbuseLimiterStore();
 
   return {
-    deps: { store, audit, rateLimiter, replayGuard, passwordHasher, sessionManager, refreshRotator, loginLockout, mfaVerifier, sessionRevoker, abuseLimiter },
+    deps: { store, audit, rateLimiter, replayGuard, passwordHasher, sessionManager, refreshRotator, loginLockout, mfaVerifier, sessionRevoker, abuseLimiter: localLimiter },
     async fetch(request, env = {}) {
+      const abuseLimiter = deps.abuseLimiter || createDurableAbuseStore(env, localLimiter) || localLimiter;
       const startedAt = performance.now();
       const correlationId = getCorrelationId(request);
       const trace = parseOrCreateTraceparent(request);
@@ -167,12 +174,39 @@ export function createR42Gateway(deps = {}) {
               failClosed: true,
             });
           }
-          const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-          const message = typeof body?.message === "string" ? body.message.trim() : "";
-          if (!email || !email.includes("@") || !message || message.length > 2000) {
-            throw new GatewayError(400, "VALIDATION_ERROR", "Valid email and message (1..2000 chars) are required.");
+          if (!env?.DB) {
+            const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+            const message = typeof body?.message === "string" ? body.message.trim() : "";
+            if (!email || !email.includes("@") || !message || message.length > 2000) {
+              throw new GatewayError(400, "VALIDATION_ERROR", "Valid email and message (1..2000 chars) are required.");
+            }
+            return jsonResponse({ accepted: true, emailDeliveryMode: env?.EMAIL_PROVIDER || "disabled", deliveryStatus: "DeliveryDisabled" }, 202, correlationId);
           }
-          return jsonResponse({ accepted: true, emailDeliveryMode: env?.EMAIL_PROVIDER || "disabled" }, 202, correlationId);
+          const contactRes = await handleContactInquiry(env.DB, env, {
+            name: body?.name || "",
+            email: body?.email || "",
+            companyName: body?.companyName || "",
+            subject: body?.subject || "",
+            message: body?.message || "",
+            locale: resolveRequestLocale(request, body),
+            ip: clientIp,
+            correlationId,
+          });
+          return jsonResponse(contactRes, 202, correlationId);
+        }
+
+        // ── Track X1 / Phase 1: Platform Admin Auth (/api/platform/auth/*) ─
+        if (path.startsWith("/api/platform/auth/")) {
+          if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
+          const jwtPlatAuth = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
+          return await handlePlatformAuthRoute({
+            request,
+            env,
+            path,
+            correlationId,
+            jwtService: jwtPlatAuth,
+            abuseLimiter,
+          });
         }
 
         // ── Track X1 / Phase C: Platform Control Plane (/api/platform/*) ─
@@ -180,8 +214,9 @@ export function createR42Gateway(deps = {}) {
           if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
           const jwtPlat = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
           const isMutation = !["GET", "HEAD", "OPTIONS"].includes(request.method);
-          const platformCtx = await resolvePlatformContextFromBearer(request, jwtPlat, env.DB, { requireStepUp: isMutation });
-          return await handlePlatformRoute({ request, db: env.DB, path, url, platformCtx, correlationId });
+          const platformCtx = await resolvePlatformContextFromBearer(request, jwtPlat, env.DB, { requireStepUp: isMutation, env });
+          enforcePlatformRoutePermission(request.method, path, platformCtx);
+          return await handlePlatformRoute({ request, db: env.DB, path, url, platformCtx, correlationId, env });
         }
 
         // ── Phase C Public Onboarding & Invitation Acceptance ───────────
@@ -191,10 +226,13 @@ export function createR42Gateway(deps = {}) {
         }
         if (path === "/api/onboarding/workspaces" && request.method === "POST") {
           if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
-          const body = await readBoundedJson(request);
           const clientIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local";
+          await assertAbuseRateLimit(abuseLimiter, `onboarding:${clientIp}`, {
+            maxRequests: Number(env?.RATE_LIMIT_ONBOARDING_MAX || 10),
+            windowMs: 60_000,
+          });
+          const body = await readBoundedJson(request);
           if (resolveTurnstileMode(env) !== "disabled") {
-            await assertAbuseRateLimit(abuseLimiter, `onboarding:${clientIp}`, { maxRequests: 10, windowMs: 60_000 });
             await verifyTurnstileChallenge({
               token: body?.turnstileToken || request.headers.get("cf-turnstile-response") || "",
               remoteIp: clientIp,
@@ -205,15 +243,18 @@ export function createR42Gateway(deps = {}) {
             });
           }
           const jwtOnb = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
-          const created = await createOnboardingWorkspace(env.DB, jwtOnb, body, correlationId, request.headers.get("idempotency-key"), sessionManager);
+          const created = await createOnboardingWorkspace(env.DB, jwtOnb, body, correlationId, request.headers.get("idempotency-key"), sessionManager, env);
           return jsonResponse(created, created.idempotentReplay ? 200 : 201, correlationId);
         }
         if (path === "/api/users/invitations/accept" && request.method === "POST") {
           if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
-          const body = await readBoundedJson(request);
           const clientIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local";
+          await assertAbuseRateLimit(abuseLimiter, `invite_accept:${clientIp}`, {
+            maxRequests: Number(env?.RATE_LIMIT_INVITE_MAX || 10),
+            windowMs: 60_000,
+          });
+          const body = await readBoundedJson(request);
           if (resolveTurnstileMode(env) !== "disabled") {
-            await assertAbuseRateLimit(abuseLimiter, `invite_accept:${clientIp}`, { maxRequests: 10, windowMs: 60_000 });
             await verifyTurnstileChallenge({
               token: body?.turnstileToken || request.headers.get("cf-turnstile-response") || "",
               remoteIp: clientIp,
@@ -227,8 +268,8 @@ export function createR42Gateway(deps = {}) {
           return jsonResponse(await acceptUserInvitation(env.DB, jwtInv, body, sessionManager), 200, correlationId);
         }
 
-        // ── Phase D Public Billing Webhook (HMAC-verified, pre-Bearer) ──
-        if (path === "/api/billing/webhooks" && request.method === "POST") {
+        // ── Phase D / Phase 5 Public Billing Webhooks (HMAC-verified, pre-Bearer) ──
+        if ((path === "/api/billing/webhooks" || path === "/api/billing/webhooks/paddle") && request.method === "POST") {
           if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
           return await handleBillingWebhook({ request, db: env.DB, env, correlationId });
         }
@@ -242,6 +283,8 @@ export function createR42Gateway(deps = {}) {
           if (!env?.DB) throw new GatewayError(503, "DB_UNAVAILABLE", "Database unavailable.");
           return await handleEmailDeliveryWebhook({ request, db: env.DB, env, correlationId });
         }
+
+        const durableSessions = !deps.sessionManager && !deps.useInMemory && env?.ENABLE_PERSISTENT_AUTH === "true";
 
         // ── CF-05 Persistent Auth (when enabled via env.ENABLE_PERSISTENT_AUTH === "true")
         if (
@@ -257,6 +300,7 @@ export function createR42Gateway(deps = {}) {
             jwtService: deps.jwtService,
             sessionManager,
             abuseLimiter,
+            durableSessions,
           });
           if (authResp) return authResp;
         }
@@ -311,6 +355,11 @@ export function createR42Gateway(deps = {}) {
           "/api/companies",
           "/api/projects",
           "/api/tasks",
+          "/api/evaluations",
+          "/api/attendance",
+          "/api/leave",
+          "/api/hr-workforce",
+          "/api/payroll",
           "/api/subtasks",
           "/api/agents/",
           "/api/ai/",
@@ -341,7 +390,8 @@ export function createR42Gateway(deps = {}) {
         }
 
         const jwt = deps.jwtService || new WebCryptoJwtService(env.JWT_SECRET);
-        const tenant = await resolveTenantContextFromBearer(request, jwt, sessionManager);
+        // With persistent auth, D1 user_sessions (checked below) is the authority; per-isolate memory is not.
+        const tenant = await resolveTenantContextFromBearer(request, jwt, durableSessions ? null : sessionManager);
         resolvedCompanyId = tenant.companyId;
         const rl = await rateLimiter.consume(`tenant:${tenant.companyId}`);
         const quotaHeaders = {};
@@ -360,12 +410,28 @@ export function createR42Gateway(deps = {}) {
           let allowNonActiveCompany = false;
           try {
             const lcRow = await env.DB
-              .prepare("SELECT state, ai_enabled FROM tenant_lifecycle WHERE company_id = ?")
+              .prepare("SELECT state, state_reason, ai_enabled FROM tenant_lifecycle WHERE company_id = ?")
               .bind(tenant.companyId)
               .first();
             if (lcRow) {
               const actionClass = classifyDataPlaneAction(request.method, path);
-              if (!isActionAllowedInLifecycle(lcRow.state, actionClass)) {
+              let allowedByLifecycle = isActionAllowedInLifecycle(lcRow.state, actionClass);
+              // Phase 5: Permit renewal billing ONLY when suspended for subscription/billing AND Paddle (paddle_sandbox/paddle_live) is enabled.
+              // Keeps Phase 1 export-only policy strictly enforced when BILLING_PROVIDER=disabled, legacy test modes, or security/admin suspensions.
+              const billingProvider = resolveBillingProvider(env);
+              if (!allowedByLifecycle && lcRow.state === "suspended" && actionClass === "billing_pay" && (billingProvider === "paddle_sandbox" || billingProvider === "paddle_live")) {
+                const subRow = await env.DB
+                  .prepare("SELECT status FROM tenant_subscriptions WHERE company_id = ?")
+                  .bind(tenant.companyId)
+                  .first();
+                const category = classifySuspensionCategory({
+                  lifecycleState: lcRow.state,
+                  stateReason: lcRow.state_reason,
+                  subscriptionStatus: subRow?.status ?? null,
+                });
+                if (category === "subscription") allowedByLifecycle = true;
+              }
+              if (!allowedByLifecycle) {
                 throw new GatewayError(403, `TENANT_${String(lcRow.state).toUpperCase()}`, `Action '${actionClass}' is not permitted while workspace is '${lcRow.state}'.`);
               }
               if (actionClass === "ai" && Number(lcRow.ai_enabled) !== 1) {
@@ -383,6 +449,8 @@ export function createR42Gateway(deps = {}) {
           const d1Repo = new D1TenantScopedRepository(env.DB, tenant);
           await d1Repo.assertActiveMembership({ allowNonActiveCompany });
         }
+        // 4. Phase 3: Unified server-side permission matrix enforcement (single policy layer)
+        enforceTenantRoutePermission(request.method, path, tenant);
         if (!deps.useInMemory && env.ENFORCE_DAILY_QUOTA === "true") {
           const usage = await new D1TenantScopedRepository(env.DB, tenant).countDailyRequest();
           const isCritical = !path.startsWith("/api/agents/") && !path.startsWith("/api/knowledge/");
@@ -397,7 +465,7 @@ export function createR42Gateway(deps = {}) {
         }
 
         // R4-6: Real D1 path — NEVER silently fall back to in-memory when DB is missing!
-        if (!deps.useInMemory && !path.startsWith("/api/agents/") && path !== "/api/security/roles") {
+        if (!deps.useInMemory && path !== "/api/security/roles") {
           const p1Resp = await handleP1D1Route({ request, env, path, url, tenant, correlationId, sessionManager });
           if (p1Resp) {
             for (const [name, value] of Object.entries(quotaHeaders)) p1Resp.headers.set(name, value);
@@ -411,6 +479,12 @@ export function createR42Gateway(deps = {}) {
         // ── P0 Security / Audit Routes ──────────────────────────────────
         if (path === "/api/security/roles" && request.method === "GET") {
           return jsonResponse({ role: tenant.role, companyId: tenant.companyId, userId: tenant.userId }, 200, correlationId, quotaHeaders);
+        }
+        if (path === "/api/security/permission-matrix" && request.method === "GET") {
+          if (!["CEO", "Admin"].includes(tenant.role)) {
+            throw new GatewayError(403, "FORBIDDEN", "Only CEO or Admin may view the server permission matrix.");
+          }
+          return jsonResponse(serializePermissionMatrix(), 200, correlationId, quotaHeaders);
         }
         if (path === "/api/audit-logs" && request.method === "GET") {
           requireRole(tenant, "Admin");

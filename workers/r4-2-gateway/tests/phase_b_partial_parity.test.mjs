@@ -280,14 +280,20 @@ test("Phase B: KnowledgeBase GetAssignees/GetCollections/GetDocuments/UpdateColl
   const assJson = await assRes.json();
   assert.ok(Array.isArray(assJson.users) && assJson.users.every((u) => u.email.endsWith("@a.test")));
 
-  // Create collection + doc in Tenant A
-  const col = await (await send("POST", "/api/knowledge/collections", { name: "Policies v1", description: "Old" }, adminA)).json();
+  // Create collection granted to Employee role + private ungranted collection + doc in Tenant A
+  const col = await (await send("POST", "/api/knowledge/collections", {
+    name: "Policies v1",
+    description: "Old",
+    grants: [{ granteeType: "Role", granteeId: 0, permission: "Read" }],
+  }, adminA)).json();
+  const privCol = await (await send("POST", "/api/knowledge/collections", { name: "Private Admin", description: "Hidden" }, adminA)).json();
   await send("POST", `/api/knowledge/collections/${col.collectionId}/documents`, { title: "Handbook", content: "Welcome to Tenant A" }, adminA);
 
-  // GetCollections -> 200 tenant-isolated
+  // GetCollections -> 200 tenant-isolated & grant-scoped (ungranted private hidden from Employee)
   const colsA = await send("GET", "/api/knowledge/collections", undefined, empA);
   assert.equal(colsA.status, 200);
   assert.equal((await colsA.json()).items.length, 1);
+  assert.equal((await send("GET", `/api/knowledge/collections/${privCol.collectionId}/documents`, undefined, empA)).status, 404);
   assert.equal((await (await send("GET", "/api/knowledge/collections", undefined, adminB)).json()).items.length, 0);
 
   // GetDocuments -> 200 positive, 404 cross-tenant

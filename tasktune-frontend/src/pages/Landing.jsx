@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Zap, BarChart3, Brain, Users, Shield, CheckCircle, ArrowRight, Globe, BookOpen } from 'lucide-react';
+import { Zap, BarChart3, Brain, Users, Shield, CheckCircle, ArrowRight, Globe, BookOpen, Mail, Loader2 } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
+import { emailService } from '../services/emailService';
+import TurnstileWidget from '../components/TurnstileWidget';
 
 const features = [
   { icon: CheckCircle, title: 'Projects & Task Workflows', desc: 'Organize projects, tasks, subtasks, dependencies, progress updates, and comments in isolated tenant workspaces.' },
@@ -18,12 +21,68 @@ const roles = [
   { name: 'Admin', desc: 'Manage members, invitations, RBAC matrix, BYOK AI configs, billing, security, and exports.' },
 ];
 
-export default function Landing() {
+export default function Landing({ focusContact = false }) {
   const navigate = useNavigate();
   const { language, setLanguage, t } = useTheme();
   const isAr = language === 'ar';
 
+  const [contact, setContact] = useState({ name: '', email: '', companyName: '', subject: '', message: '' });
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [contactSubmitting, setContactSubmitting] = useState(false);
+  const [contactError, setContactError] = useState('');
+  const [contactStatus, setContactStatus] = useState(null); // { deliveryStatus, message }
+
+  useEffect(() => {
+    if (focusContact || (typeof window !== 'undefined' && window.location.hash === '#contact')) {
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [focusContact]);
+
   const toggleLanguage = () => setLanguage(isAr ? 'en' : 'ar');
+
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    setContactError('');
+    setContactStatus(null);
+    const trimmedEmail = contact.email.trim().toLowerCase();
+    const trimmedMessage = contact.message.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@') || !trimmedMessage || trimmedMessage.length > 2000) {
+      setContactError(t('contact.errValidation'));
+      return;
+    }
+    setContactSubmitting(true);
+    try {
+      const { data } = await emailService.submitContactInquiry({
+        name: contact.name.trim(),
+        email: trimmedEmail,
+        companyName: contact.companyName.trim(),
+        subject: contact.subject.trim(),
+        message: trimmedMessage,
+        locale: language,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
+      const deliveryStatus = data?.deliveryStatus || 'DeliveryDisabled';
+      const statusMsg =
+        deliveryStatus === 'Sent'
+          ? t('contact.statusSent')
+          : deliveryStatus === 'Queued'
+            ? t('contact.statusQueued')
+            : t('contact.statusDisabled');
+      setContactStatus({ deliveryStatus, message: statusMsg });
+      setContact({ name: '', email: '', companyName: '', subject: '', message: '' });
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status === 429) {
+        setContactError(t('contact.errRateLimit'));
+      } else if (status === 400) {
+        setContactError(err?.response?.data?.message || t('contact.errValidation'));
+      } else {
+        setContactError(err?.response?.data?.message || t('contact.errGeneric'));
+      }
+    } finally {
+      setContactSubmitting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-bg text-text-primary">
@@ -50,6 +109,9 @@ export default function Landing() {
             <Link to="/login" className="px-1.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap">
               {isAr ? 'تسجيل الدخول' : 'Sign In'}
             </Link>
+            <a href="#contact" className="hidden md:inline-block px-3 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap">
+              {t('contact.nav')}
+            </a>
             <Link to="/accept-invitation" className="hidden sm:inline-block px-3 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors whitespace-nowrap">
               {isAr ? 'قبول دعوة' : 'Accept Invite'}
             </Link>
@@ -179,6 +241,137 @@ export default function Landing() {
             </button>
           </div>
         </section>
+
+        {/* Public Contact Form */}
+        <section id="contact" data-testid="public-contact-section" className="py-20 px-4 sm:px-6 bg-surface/40 border-t border-border">
+          <div className="max-w-2xl mx-auto">
+            <div className="text-center mb-10">
+              <div className="w-12 h-12 bg-orange/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <Mail size={22} className="text-orange" aria-hidden="true" />
+              </div>
+              <h2 className="text-3xl font-bold text-text-primary mb-2">{t('contact.title')}</h2>
+              <p className="text-sm sm:text-base text-text-secondary">{t('contact.subtitle')}</p>
+            </div>
+
+            <form
+              data-testid="public-contact-form"
+              onSubmit={handleContactSubmit}
+              className="bg-surface border border-border rounded-2xl p-5 sm:p-8 space-y-4 shadow-sm"
+            >
+              {contactError && (
+                <div role="alert" data-testid="contact-error" className="p-3 rounded-lg bg-danger/10 border border-danger/30 text-sm text-danger">
+                  {contactError}
+                </div>
+              )}
+              {contactStatus && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  data-testid="contact-status"
+                  data-delivery-status={contactStatus.deliveryStatus}
+                  className={`p-3 rounded-lg border text-sm ${
+                    contactStatus.deliveryStatus === 'Sent'
+                      ? 'bg-success/10 border-success/30 text-success'
+                      : 'bg-info/10 border-info/30 text-info'
+                  }`}
+                >
+                  {contactStatus.message}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="contact-name" className="block text-xs font-medium text-text-secondary mb-1.5">
+                    {t('contact.name')}
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    maxLength={100}
+                    value={contact.name}
+                    onChange={(e) => setContact((p) => ({ ...p, name: e.target.value }))}
+                    placeholder={t('contact.namePlaceholder')}
+                    className="w-full bg-bg border border-border rounded-lg px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact-email" className="block text-xs font-medium text-text-secondary mb-1.5">
+                    {t('contact.email')} *
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    required
+                    maxLength={254}
+                    value={contact.email}
+                    onChange={(e) => setContact((p) => ({ ...p, email: e.target.value }))}
+                    placeholder={t('contact.emailPlaceholder')}
+                    className="w-full bg-bg border border-border rounded-lg px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="contact-company" className="block text-xs font-medium text-text-secondary mb-1.5">
+                    {t('contact.company')}
+                  </label>
+                  <input
+                    id="contact-company"
+                    type="text"
+                    maxLength={120}
+                    value={contact.companyName}
+                    onChange={(e) => setContact((p) => ({ ...p, companyName: e.target.value }))}
+                    placeholder={t('contact.companyPlaceholder')}
+                    className="w-full bg-bg border border-border rounded-lg px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact-subject" className="block text-xs font-medium text-text-secondary mb-1.5">
+                    {t('contact.subject')}
+                  </label>
+                  <input
+                    id="contact-subject"
+                    type="text"
+                    maxLength={160}
+                    value={contact.subject}
+                    onChange={(e) => setContact((p) => ({ ...p, subject: e.target.value }))}
+                    placeholder={t('contact.subjectPlaceholder')}
+                    className="w-full bg-bg border border-border rounded-lg px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="contact-message" className="block text-xs font-medium text-text-secondary mb-1.5">
+                  {t('contact.message')} *
+                </label>
+                <textarea
+                  id="contact-message"
+                  required
+                  rows={4}
+                  maxLength={2000}
+                  value={contact.message}
+                  onChange={(e) => setContact((p) => ({ ...p, message: e.target.value }))}
+                  placeholder={t('contact.messagePlaceholder')}
+                  className="w-full bg-bg border border-border rounded-lg px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors resize-y"
+                />
+              </div>
+
+              <TurnstileWidget action="public_form" isAr={isAr} onVerify={(tok) => setTurnstileToken(tok)} />
+
+              <button
+                type="submit"
+                data-testid="contact-submit-btn"
+                disabled={contactSubmitting}
+                className="w-full inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-orange hover:bg-orange-hover text-white font-medium text-sm rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {contactSubmitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+                <span>{contactSubmitting ? t('contact.submitting') : t('contact.submit')}</span>
+              </button>
+            </form>
+          </div>
+        </section>
       </main>
 
       {/* Footer */}
@@ -190,6 +383,11 @@ export default function Landing() {
             </div>
             <span className="text-sm font-semibold text-text-primary">TaskTune AI</span>
           </div>
+          <nav aria-label={t('Legal', 'Legal')} className="flex flex-wrap items-center gap-4 text-xs text-text-secondary">
+            <Link to="/terms" className="hover:text-orange transition-colors">{t('Terms of Service')}</Link>
+            <Link to="/privacy" className="hover:text-orange transition-colors">{t('Privacy Policy')}</Link>
+            <Link to="/refund" className="hover:text-orange transition-colors">{t('Refund Policy')}</Link>
+          </nav>
           <p className="text-xs text-text-muted">&copy; 2026 TaskTune AI. All rights reserved.</p>
         </div>
       </footer>

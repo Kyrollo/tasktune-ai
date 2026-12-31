@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Zap, UserPlus, Loader2, AlertTriangle } from 'lucide-react';
+import { Zap, UserPlus, Loader2, AlertTriangle, Globe } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -11,7 +11,7 @@ export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { establishSession } = useAuth();
-  const { language, t } = useTheme();
+  const { language, setLanguage, t } = useTheme();
   const isAr = language === 'ar';
 
   const [token, setToken] = useState(searchParams.get('token') || '');
@@ -75,14 +75,26 @@ export default function AcceptInvitation() {
   return (
     <div className="min-h-screen bg-bg text-text-primary flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-6 sm:p-8 shadow-xl">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-orange rounded-xl flex items-center justify-center shrink-0">
-            <Zap size={20} className="text-white" />
+        <div className="flex items-start justify-between gap-3 mb-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 bg-orange rounded-xl flex items-center justify-center shrink-0">
+              <Zap size={20} className="text-white" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold text-text-primary">{t('Accept Workspace Invitation', 'Accept Workspace Invitation')}</h1>
+              <p className="text-xs text-text-muted">{isAr ? 'انضم إلى مساحة عمل فريقك' : 'Join your team workspace securely'}</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-text-primary">{t('Accept Workspace Invitation', 'Accept Workspace Invitation')}</h1>
-            <p className="text-xs text-text-muted">{isAr ? 'انضم إلى مساحة عمل فريقك' : 'Join your team workspace securely'}</p>
-          </div>
+          <button
+            type="button"
+            data-testid="accept-invite-lang-toggle"
+            onClick={() => setLanguage(isAr ? 'en' : 'ar')}
+            aria-label={isAr ? 'Switch language to English' : 'التبديل إلى اللغة العربية'}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors shrink-0"
+          >
+            <Globe size={13} />
+            <span>{isAr ? 'EN' : 'العربية'}</span>
+          </button>
         </div>
 
         {error && (
@@ -105,11 +117,13 @@ export default function AcceptInvitation() {
               label={isAr ? 'الاسم الأول' : 'First Name'}
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
+              required
             />
             <Input
               label={isAr ? 'اسم العائلة' : 'Last Name'}
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
+              required
             />
           </div>
           <Input

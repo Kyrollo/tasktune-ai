@@ -11,7 +11,7 @@ export const knowledgeService = {
     const formData = new FormData();
     formData.append('file', file);
     return api.post(`/knowledge/collections/${collectionId}/documents`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+      headers: { 'Content-Type': undefined },
     });
   },
   deleteDocument: (documentId) => api.delete(`/knowledge/documents/${documentId}`),

@@ -4,7 +4,7 @@
 //   - Legacy BCrypt ($2a$/$2b$) verification with progressive rehash-on-login flag
 //   - Never logs passwords or hashes; uses constant-time byte comparison
 
-import { verifyBcrypt } from "../../../es2-feasibility/src/bcrypt_pure.mjs";
+import { verifyBcrypt } from "./bcrypt_pure.mjs";
 
 const enc = new TextEncoder();
 export const CURRENT_PBKDF2_ITERATIONS = 100000;

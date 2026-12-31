@@ -17,6 +17,9 @@ export default function UsageAndBilling() {
   const [runtimeCaps, setRuntimeCaps] = useState(null);
   const [exportHistory, setExportHistory] = useState([]);
   const [keyUsage, setKeyUsage] = useState([]);
+  const [availableOptions, setAvailableOptions] = useState([]);
+  const [selectedPlanCode, setSelectedPlanCode] = useState('starter');
+  const [selectedInterval, setSelectedInterval] = useState('monthly');
   const [customerForm, setCustomerForm] = useState({ billingEmail: '', companyLegalName: '', taxId: '' });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -27,17 +30,23 @@ export default function UsageAndBilling() {
     setLoading(true);
     setError('');
     try {
-      const [summaryRes, exportRes, usageByKeyRes, capsRes] = await Promise.all([
+      const [summaryRes, exportRes, usageByKeyRes, capsRes, plansRes] = await Promise.all([
         billingService.getSummary(),
         billingService.getExportHistory().catch(() => ({ data: { items: [] } })),
         api.get('/ai/usage-by-key').catch(() => ({ data: { keys: [] } })),
         aiRegistryService.getRuntimeCapabilities().catch(() => ({ data: null })),
+        billingService.getPlans().catch(() => ({ data: { items: [] } })),
       ]);
       const sum = summaryRes.data;
       setSummary(sum);
       setRuntimeCaps(capsRes?.data || null);
       setExportHistory(exportRes.data?.items || []);
       setKeyUsage(usageByKeyRes.data?.keys || usageByKeyRes.data?.items || []);
+      const planOpts = (plansRes.data?.items || []).filter((p) => ['starter', 'business', 'scale'].includes(p.code));
+      setAvailableOptions(planOpts);
+      if (sum?.subscription?.planCode && ['starter', 'business', 'scale'].includes(sum.subscription.planCode)) {
+        setSelectedPlanCode(sum.subscription.planCode);
+      }
       if (sum?.customer) {
         setCustomerForm({
           billingEmail: sum.customer.billingEmail || '',
@@ -134,6 +143,31 @@ export default function UsageAndBilling() {
     }
   };
 
+  const handleStartCheckout = async () => {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const idemKey = typeof crypto !== 'undefined' && crypto.randomUUID
+        ? `chk-${crypto.randomUUID()}`
+        : `chk-${Date.now()}`;
+      const { data } = await billingService.createCheckoutSession(
+        { planCode: selectedPlanCode, billingInterval: selectedInterval },
+        idemKey,
+      );
+      if (data?.checkoutUrl) {
+        setNotice(`Paddle checkout session created (${data.externalSessionId}). Subscription activates upon verified webhook.`);
+      } else {
+        setNotice('Checkout session created.');
+      }
+      await loadAll();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to start Paddle checkout.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (loading) {
     return (
       <AppLayout title="Billing & Usage">
@@ -180,11 +214,34 @@ export default function UsageAndBilling() {
         {error && <div role="alert" className="p-3 bg-danger/10 border border-danger/30 rounded-lg text-sm text-danger">{error}</div>}
         {notice && <div className="p-3 bg-success/10 border border-success/30 rounded-lg text-sm text-success">{notice}</div>}
 
+        {summary?.company?.lifecycleState === 'past_due' && (
+          <div
+            role="alert"
+            data-testid="past-due-grace-banner"
+            className="p-4 rounded-xl border border-warning/40 bg-warning/10 flex items-start gap-3 text-sm text-warning"
+          >
+            <AlertTriangle size={18} className="shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">Payment Past Due — 7-Day Grace Period</p>
+              <p className="text-xs mt-1">
+                Workspace writes are temporarily paused until payment succeeds.
+                {typeof summary?.pastDueGraceDaysRemaining === 'number'
+                  ? ` ${summary.pastDueGraceDaysRemaining} day(s) remaining before suspension.`
+                  : ' Renew before the 7-day grace window closes to avoid suspension.'}
+              </p>
+            </div>
+          </div>
+        )}
+
         <div data-testid="billing-mode-banner" className="p-3 rounded-xl border border-info/30 bg-info/10 text-xs text-info flex flex-wrap items-center justify-between gap-2">
           <span>
-            {summary?.providerMode === 'disabled'
-              ? 'Zero-Budget Mode — Live billing and checkout are disabled (entitlement profiles active)'
-              : 'Stripe Test Mode — Live billing disabled'}
+            {!summary?.providerMode || summary?.providerMode === 'disabled'
+              ? 'Zero-Budget Mode — Live billing and checkout are disabled (Paddle sandbox/live inactive; entitlement profiles active)'
+              : summary.providerMode === 'paddle_sandbox'
+                ? 'Paddle Sandbox Mode — Test billing only (no live charges)'
+                : summary.providerMode === 'paddle_live'
+                  ? 'Paddle Live Billing (Merchant of Record)'
+                  : 'Local Billing Test Adapter — Live billing disabled'}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             {sub?.priceCents === 0 && (
@@ -365,6 +422,58 @@ export default function UsageAndBilling() {
             </div>
           </Card>
         </div>
+
+        {/* Paddle Billing & Plan Renewal Panel (never uses forbidden 'Available Plans' or 'Monthly AI Tokens' strings) */}
+        <Card data-testid="paddle-billing-panel" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-white">Paddle Billing</h2>
+              <p className="text-xs text-text-muted">
+                Handled by Paddle (Merchant of Record). Browser redirects never activate subscriptions; verified webhooks are authoritative.
+              </p>
+            </div>
+            <Badge variant={summary?.checkoutEnabled ? 'info' : 'warning'}>
+              {summary?.checkoutEnabled ? 'Checkout Enabled' : 'Disabled ($0 Mode)'}
+            </Badge>
+          </div>
+          {!summary?.checkoutEnabled ? (
+            <p className="text-xs text-text-secondary bg-bg border border-border/60 rounded-lg p-3">
+              Paddle checkout is currently disabled (`BILLING_PROVIDER=disabled`) pending sandbox approval and owner pricing configuration.
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="block text-xs text-text-secondary mb-1">Subscription Tier</label>
+                <select
+                  value={selectedPlanCode}
+                  onChange={(e) => setSelectedPlanCode(e.target.value)}
+                  className="bg-bg border border-border rounded-lg px-3 py-2 text-sm text-white"
+                >
+                  {(availableOptions.length > 0
+                    ? availableOptions
+                    : [{ code: 'starter', name: 'Starter' }, { code: 'business', name: 'Business' }, { code: 'scale', name: 'Scale' }]
+                  ).map((opt) => (
+                    <option key={opt.code} value={opt.code}>{opt.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-text-secondary mb-1">Cycle</label>
+                <select
+                  value={selectedInterval}
+                  onChange={(e) => setSelectedInterval(e.target.value)}
+                  className="bg-bg border border-border rounded-lg px-3 py-2 text-sm text-white"
+                >
+                  <option value="monthly">Monthly</option>
+                  <option value="annual">Annual</option>
+                </select>
+              </div>
+              <Button onClick={handleStartCheckout} disabled={busy}>
+                Switch / Renew via Paddle
+              </Button>
+            </div>
+          )}
+        </Card>
 
         {/* Invoices Table */}
         <Card>

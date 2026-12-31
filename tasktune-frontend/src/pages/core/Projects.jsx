@@ -4,12 +4,15 @@ import AppLayout from '../../layouts/AppLayout';
 import { Card, Badge, Button, ProgressBar, Modal } from '../../components/ui';
 import { projectService } from '../../services/projectService';
 import { userService } from '../../services/userService';
+import { useAuth } from '../../contexts/AuthContext';
 import { Plus, FolderKanban, Search } from 'lucide-react';
 
 const STATUS_MAP = { 0: 'Planning', 1: 'Active', 2: 'Completed' };
 
 export default function Projects() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canEditProjects = ['Supervisor', 'Manager', 'CEO', 'Admin'].includes(user?.role);
   const [projects, setProjects] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -39,16 +42,22 @@ export default function Projects() {
         }));
         setProjects(items);
         try {
-          const { data: userRes } = await userService.getUsers(1, 100);
-          const userItems = (userRes?.items || userRes?.Items || [])?.map(u => ({
+          let userItems = [];
+          if (['Admin', 'CEO', 'HR'].includes(user?.role)) {
+            const { data: userRes } = await userService.getUsers(1, 100);
+            userItems = userRes?.items || userRes?.Items || [];
+          } else if (['Supervisor', 'Manager'].includes(user?.role)) {
+            const { data: assignRes } = await userService.getAssignableUsers();
+            userItems = Array.isArray(assignRes) ? assignRes : (assignRes?.items || assignRes?.Items || []);
+          }
+          setUsers(userItems.map(u => ({
             id: u.userId ?? u.id,
             name: u.fullName ?? (`${u.firstName || ''} ${u.lastName || ''}`.trim() || u.name),
             role: u.role,
             position: u.positionTitle ?? u.position ?? u.role
-          }));
-          setUsers(userItems || []);
-        } catch {
-          console.warn('Could not load users');
+          })));
+        } catch (uErr) {
+          console.warn('Could not load users', uErr);
         }
       } catch (err) {
         console.error('Failed to load projects:', err);
@@ -57,7 +66,7 @@ export default function Projects() {
       }
     };
     fetchData();
-  }, []);
+  }, [user?.role]);
 
   const handleCreateProject = async () => {
     setError('');
@@ -122,7 +131,9 @@ export default function Projects() {
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search projects..." className="pl-9 pr-4 py-2 bg-surface border border-border rounded-lg text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-orange" />
           </div>
-          <Button onClick={() => { setError(''); setShowCreate(true); }}><span className="flex items-center gap-2"><Plus size={16} /> New Project</span></Button>
+          {canEditProjects && (
+            <Button onClick={() => { setError(''); setShowCreate(true); }}><span className="flex items-center gap-2"><Plus size={16} /> New Project</span></Button>
+          )}
         </div>
       </div>
 
@@ -183,7 +194,13 @@ export default function Projects() {
           </div>
           <div>
             <label className="block text-sm text-text-secondary mb-1.5">Project Manager *</label>
-            <select value={newProject.managerId} onChange={e => setNewProject(prev => ({ ...prev, managerId: e.target.value }))} className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-orange appearance-none">
+            <select
+              data-testid="project-manager-select"
+              aria-label="Project Manager"
+              value={newProject.managerId}
+              onChange={e => setNewProject(prev => ({ ...prev, managerId: e.target.value }))}
+              className="w-full bg-bg border border-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-orange appearance-none"
+            >
               <option value="">Select manager...</option>
               {users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>

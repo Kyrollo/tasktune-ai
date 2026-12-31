@@ -477,16 +477,15 @@ export async function fts5LexicalSearchWithD1Acl(db, tenant, { query, collection
   for (const cand of candidates) {
     if (!isPrivileged) {
       const colGrants = grantsByCol.get(cand.collectionId) || [];
-      if (colGrants.length > 0) {
-        const permitted = colGrants.some(
-          (g) =>
-            (g.user_id !== null && Number(g.user_id) === uid) ||
-            (g.role_id !== null && userMeta.role_code !== null && Number(g.role_id) === Number(userMeta.role_code)) ||
-            (g.department_id !== null && userMeta.department_id !== null && Number(g.department_id) === Number(userMeta.department_id)) ||
-            (g.position_id !== null && userMeta.position_id !== null && Number(g.position_id) === Number(userMeta.position_id)),
-        );
-        if (!permitted) continue;
-      }
+      if (colGrants.length === 0) continue;
+      const permitted = colGrants.some(
+        (g) =>
+          (g.user_id !== null && Number(g.user_id) === uid) ||
+          (g.role_id !== null && userMeta.role_code !== null && Number(g.role_id) === Number(userMeta.role_code)) ||
+          (g.department_id !== null && userMeta.department_id !== null && Number(g.department_id) === Number(userMeta.department_id)) ||
+          (g.position_id !== null && userMeta.position_id !== null && Number(g.position_id) === Number(userMeta.position_id)),
+      );
+      if (!permitted) continue;
     }
     verified.push({
       chunkId: cand.chunkId,

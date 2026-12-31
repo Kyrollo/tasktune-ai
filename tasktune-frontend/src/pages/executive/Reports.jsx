@@ -54,9 +54,10 @@ function normalizeReportPayload(payload) {
   return {
     ...raw,
     reportId: raw.reportId ?? payload.reportId,
-    title: raw.title || payload.title || 'AI Report',
+    title: raw.title || payload.title || `${(raw.report_type || payload.reportTypeName || 'Standard')} Report`,
     report_type: raw.report_type || payload.reportTypeName?.toLowerCase() || payload.reportType || 'report',
     generated_at: raw.generated_at || payload.generatedAt || raw.generatedAt,
+    chartData: Array.isArray(raw.chartData) ? raw.chartData : Array.isArray(payload.chartData) ? payload.chartData : [],
   };
 }
 
@@ -139,6 +140,37 @@ export default function Reports() {
     };
     fetchData();
   }, []);
+
+  const handleGenerateStandard = useCallback(async () => {
+    setGenerating(true);
+    setError('');
+    setGenerationStep('');
+    try {
+      const { data } = await reportService.generateReport({
+        reportType: type,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
+      });
+      setCurrentReport(normalizeReportPayload({
+        ...data,
+        title: `${type.charAt(0).toUpperCase() + type.slice(1)} Report`,
+        executive_summary: `Database-backed ${type} report generated from live workspace records (${(data?.chartData || []).length} series).`,
+      }));
+      try {
+        const { data: listData } = await reportService.getReports();
+        const items = Array.isArray(listData) ? listData : listData?.items ?? [];
+        setReports(items);
+      } catch { /* ignore */ }
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        err.response?.data?.message ||
+        'Failed to generate report. Please try again later.'
+      );
+    } finally {
+      setGenerating(false);
+    }
+  }, [type, startDate, endDate]);
 
   // Generate report via Agent 4
   const handleGenerate = useCallback(async () => {
@@ -374,8 +406,15 @@ export default function Reports() {
               </div>
             )}
 
-            <div className="flex items-center gap-3">
-              <Button onClick={handleGenerate} disabled={generating}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button data-testid="generate-standard-report" onClick={handleGenerateStandard} disabled={generating}>
+                <span className="flex items-center gap-2">
+                  {generating ? <Loader2 size={16} className="animate-spin" /> : <BarChart3 size={16} />}
+                  Generate Standard Report
+                </span>
+              </Button>
+
+              <Button variant="secondary" onClick={handleGenerate} disabled={generating}>
                 <span className="flex items-center gap-2">
                   {generating ? <Loader2 size={16} className="animate-spin" /> : <Brain size={16} />}
                   {generating ? 'AI Agent Working...' : 'Generate Report with AI'}
@@ -416,6 +455,26 @@ export default function Reports() {
                   )}
                 </div>
               </div>
+
+              {Array.isArray(currentReport.chartData) && currentReport.chartData.length > 0 && (
+                <Card data-testid="standard-report-chart">
+                  <h3 className="text-base font-semibold text-text-primary mb-3 flex items-center gap-2">
+                    <BarChart3 size={16} className="text-orange" /> Live Metrics Breakdown
+                  </h3>
+                  <div dir="ltr" className="h-[240px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={currentReport.chartData} margin={{ top: 16, right: 12, left: -12, bottom: 4 }}>
+                        <XAxis dataKey="label" stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                        <YAxis allowDecimals={false} stroke={chartTheme.textSecondary} tick={{ fill: chartTheme.textSecondary, fontSize: 12 }} />
+                        <Tooltip content={<ThemedTooltip />} />
+                        <Bar dataKey="value" name="Count" fill={chartTheme.orange} radius={[4, 4, 0, 0]}>
+                          <LabelList dataKey="value" position="top" fill={chartTheme.textPrimary} fontSize={11} />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Card>
+              )}
 
               {currentReport.savedToDatabase === false && (
                 <div className="rounded-xl border border-orange/20 bg-orange/5 p-4">

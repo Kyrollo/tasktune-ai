@@ -73,12 +73,14 @@ test("X1 Unit: lifecycle state machine transition table and 9x9 (state x actionC
   assert.equal(isActionAllowedInLifecycle("deleted", "login"), false);
   assert.equal(isActionAllowedInLifecycle("deleted", "read"), false);
   assert.equal(isActionAllowedInLifecycle("deleted", "export"), false);
+  assert.equal(isActionAllowedInLifecycle("suspended", "login"), true);
+  assert.equal(isActionAllowedInLifecycle("suspended", "read"), false);
   assert.equal(isActionAllowedInLifecycle("suspended", "write"), false);
   assert.equal(isActionAllowedInLifecycle("suspended", "ai"), false);
   assert.equal(isActionAllowedInLifecycle("suspended", "upload"), false);
   assert.equal(isActionAllowedInLifecycle("suspended", "jobs"), false);
   assert.equal(isActionAllowedInLifecycle("suspended", "export"), true);
-  assert.equal(isActionAllowedInLifecycle("suspended", "billing_pay"), true);
+  assert.equal(isActionAllowedInLifecycle("suspended", "billing_pay"), false);
   assert.equal(isActionAllowedInLifecycle("past_due", "write"), false);
   assert.equal(isActionAllowedInLifecycle("past_due", "billing_pay"), true);
   assert.equal(isActionAllowedInLifecycle("active", "write"), true);

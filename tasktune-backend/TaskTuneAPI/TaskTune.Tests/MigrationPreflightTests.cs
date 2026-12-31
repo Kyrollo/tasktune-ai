@@ -28,7 +28,7 @@ public sealed class MigrationPreflightTests
     public void MigrationFiles_MatchRegistryChecksumsAndOrdering()
     {
         var root = FindRepoRoot();
-        var registryPath = Path.Combine(root, "docs", "engineering", "MIGRATION_REGISTRY.md");
+        var registryPath = Path.Combine(root, "scripts", "data", "MIGRATION_REGISTRY.md");
         var setupPath = Path.Combine(root, "tasktune-backend", "Script Database", "setup_database.sql");
         var migrationsDir = Path.Combine(root, "tasktune-backend", "Script Database", "Migrations");
 

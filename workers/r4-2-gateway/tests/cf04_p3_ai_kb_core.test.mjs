@@ -124,8 +124,8 @@ test("CF-04 P3 AIConfigController & KnowledgeBaseController: BYOK never leaks pl
   assert.equal(getCfgText.includes(stored.encrypted_api_key), false);
   assert.equal((await send("GET", "/api/ai/logs", tokens.adm)).status, 200);
 
-  // Knowledge Base CRUD + tenant isolation + lexical query
-  const colRes = await send("POST", "/api/knowledge/collections", tokens.adm, { name: "Security SOPs", description: "Policies" });
+  // Knowledge Base CRUD + tenant isolation + lexical query (explicit Employee read grant — fail-closed default!)
+  const colRes = await send("POST", "/api/knowledge/collections", tokens.adm, { name: "Security SOPs", description: "Policies", grants: [{ granteeType: "Role", granteeId: 0, permission: "Read" }] });
   assert.equal(colRes.status, 201);
   const col = await colRes.json();
   const docRes = await send("POST", `/api/knowledge/collections/${col.collectionId}/documents`, tokens.adm, {

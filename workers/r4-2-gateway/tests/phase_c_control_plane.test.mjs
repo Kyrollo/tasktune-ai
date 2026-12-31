@@ -62,7 +62,7 @@ test("Phase C: Onboarding (4 actions) + PlatformTenants (7 actions) + Isolation 
   const plansRes = await send("GET", "/api/onboarding/plans");
   assert.equal(plansRes.status, 200);
   const plansJson = await plansRes.json();
-  assert.deepEqual(plansJson.items.map((p) => p.code), ["minimal", "default", "max"]);
+  assert.deepEqual(plansJson.items.map((p) => p.code), ["minimal", "default", "max", "trial", "starter", "business", "scale"]);
   assert.equal(plansJson.items[0].pricingStatus, "PLACEHOLDER_NOT_FINAL");
 
   // OnboardingController.CreateWorkspace (idempotent)
@@ -139,9 +139,15 @@ test("Phase C: Onboarding (4 actions) + PlatformTenants (7 actions) + Isolation 
   assert.equal((await suspRes.json()).state, "suspended");
   // Old session was revoked!
   assert.equal((await send("GET", "/api/projects", undefined, wsA.accessToken)).status, 401);
-  // Fresh token for suspended tenant: read/export allowed, write/AI blocked!
+  // Fresh token for suspended tenant: ONLY export allowed; read, billing, write, and AI all blocked (403 TENANT_SUSPENDED)!
   const jwtFresh = new WebCryptoJwtService(JWT_SECRET);
   const suspendedTok = await jwtFresh.issue({ sub: wsA.ownerUserId, companyId: wsA.companyId, role: "Admin" });
+  const suspRead = await send("GET", "/api/projects", undefined, suspendedTok);
+  assert.equal(suspRead.status, 403);
+  assert.equal((await suspRead.json()).error, "TENANT_SUSPENDED");
+  const suspBilling = await send("GET", "/api/billing/summary", undefined, suspendedTok);
+  assert.equal(suspBilling.status, 403);
+  assert.equal((await suspBilling.json()).error, "TENANT_SUSPENDED");
   assert.equal((await send("POST", "/api/projects", { projectName: "Blocked" }, suspendedTok)).status, 403);
   assert.equal((await send("GET", "/api/ai/models", undefined, suspendedTok)).status, 403);
   assert.equal((await send("POST", "/api/tenant-export/download", undefined, suspendedTok)).status, 200);

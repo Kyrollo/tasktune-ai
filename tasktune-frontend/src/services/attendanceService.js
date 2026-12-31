@@ -18,4 +18,7 @@ export const attendanceService = {
   closeAssignment: (id, effectiveTo) =>
     api.post(`/attendance/assignments/${id}/close`, { effectiveTo }),
   adjustAttendance: (id, data) => api.post(`/attendance/records/${id}/adjust`, data),
+  getCorrections: () => api.get('/attendance/corrections'),
+  createCorrection: (data) => api.post('/attendance/corrections', data),
+  decideCorrection: (id, data) => api.post(`/attendance/corrections/${id}/decision`, data),
 };

@@ -34,7 +34,6 @@ const api = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
-    'Content-Type': 'application/json',
     [CSRF_HEADER_NAME]: '1',
   },
 });
@@ -78,6 +77,13 @@ api.interceptors.request.use((config) => {
   config.headers = config.headers || {};
   config.headers[CSRF_HEADER_NAME] = '1';
   config.withCredentials = true;
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    if (typeof config.headers.delete === 'function') config.headers.delete('Content-Type');
+    else delete config.headers['Content-Type'];
+  } else if (config.data !== undefined && config.data !== null && !config.headers['Content-Type']) {
+    if (typeof config.headers.set === 'function') config.headers.set('Content-Type', 'application/json');
+    else config.headers['Content-Type'] = 'application/json';
+  }
   const token = getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

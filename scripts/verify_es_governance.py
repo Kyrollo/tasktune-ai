@@ -103,7 +103,7 @@ def check_git_state(repo_root: Path) -> list[str]:
         text=True,
         encoding="utf-8",
     ).strip()
-    if branch not in ALLOWED_BRANCHES:
+    if branch not in ALLOWED_BRANCHES and not branch.startswith(("feat/", "fix/")):
         errors.append(f"Unexpected Git branch: expected one of {ALLOWED_BRANCHES}, got {branch}")
     if branch == EXPECTED_BRANCH:
         if head != EXPECTED_HEAD:

@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import AppLayout from '../../layouts/AppLayout';
 import { Card, Badge, Button } from '../../components/ui';
 import { notificationService } from '../../services/notificationService';
 import { Bell, Check, CheckCheck, Trash2 } from 'lucide-react';
 
 export default function Notifications() {
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
@@ -106,9 +108,27 @@ export default function Notifications() {
                   {!n.read && <div className="w-2 h-2 rounded-full bg-orange" />}
                 </div>
                 <p className="text-sm text-text-muted">{n.message}</p>
-                <div className="flex items-center gap-3 mt-2">
+                <div className="flex flex-wrap items-center gap-3 mt-2">
                   <span className="text-xs text-text-muted">{new Date(n.date || n.createdAt || 0).toLocaleString()}</span>
                   <Badge variant={typeVariant[n.type]}>{n.type}</Badge>
+                  {n.relatedTaskId && (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/tasks/${n.relatedTaskId}`)}
+                      className="text-xs font-medium text-orange hover:underline"
+                    >
+                      Open Task
+                    </button>
+                  )}
+                  {!n.relatedTaskId && n.relatedProjectId && (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/projects/${n.relatedProjectId}`)}
+                      className="text-xs font-medium text-orange hover:underline"
+                    >
+                      Open Project
+                    </button>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-1">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Card } from '../ui';
 import { aiRegistryService } from '../../services/aiRegistryService';
 import { KeyRound, ShieldCheck, Globe, RefreshCw, Ban, CheckCircle2, AlertTriangle, Lock } from 'lucide-react';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const CAPABILITY_LABELS = {
   chat: 'Chat / Text',
@@ -104,6 +105,7 @@ function isSafeHttpsUrl(urlStr) {
 }
 
 export default function ProviderRegistryPanel({ isAdmin = true }) {
+  const { t } = useTheme();
   const [catalog, setCatalog] = useState(FALLBACK_CATALOG);
   const [policy, setPolicy] = useState({
     allowPersonalKeys: false,
@@ -322,23 +324,23 @@ export default function ProviderRegistryPanel({ isAdmin = true }) {
   return (
     <Card data-testid="provider-registry-panel" className="space-y-5 border border-orange/30">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-bold text-text-primary flex items-center gap-2">
-              <KeyRound size={18} className="text-orange" />
-              Provider-Agnostic BYOK AI Registry
+              <KeyRound size={18} className="text-orange shrink-0" />
+              {t('ai.registry.title', 'Provider-Agnostic BYOK AI Registry')}
             </h2>
-            <Badge variant="info">BYOK Only — Platform Keys Disabled</Badge>
+            <Badge variant="info">{t('ai.registry.byokOnlyBadge', 'BYOK Only — Platform Keys Disabled')}</Badge>
             <Badge variant="success" data-testid="active-credential-source-badge">
-              Active Source: {effectiveSource === 'workspace' ? 'Workspace Credential' : 'Personal User Credential'}
+              {t('ai.registry.activeSource', 'Active Source')}: {effectiveSource === 'workspace' ? t('ai.registry.workspaceCred', 'Workspace Credential') : t('ai.registry.personalCred', 'Personal User Credential')}
             </Badge>
           </div>
           <p className="text-xs text-text-secondary mt-1.5" data-testid="byok-billing-disclosure">
-            {catalog.billingDisclosure}
+            {t('ai.registry.billingDisclosure', catalog.billingDisclosure)}
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={loadRegistry} disabled={busy}>
-          <RefreshCw size={14} className="me-1 inline" /> Refresh Registry
+          <RefreshCw size={14} className="me-1 inline" /> {t('ai.registry.refreshBtn', 'Refresh Registry')}
         </Button>
       </div>
 
@@ -357,35 +359,35 @@ export default function ProviderRegistryPanel({ isAdmin = true }) {
 
       {/* Capability-Filtered Provider & Model Selector + Explicit Credential Source */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-bg/60 p-4 rounded-xl border border-border">
-        <div>
+        <div className="min-w-0">
           <label htmlFor="registry-capability" className="block text-xs text-text-secondary mb-1">
-            AI Capability (9 Independent)
+            {t('ai.registry.capabilityLabel', 'AI Capability (9 Independent)')}
           </label>
           <select
             id="registry-capability"
             data-testid="registry-capability-select"
             value={selectedCapability}
             onChange={(e) => setSelectedCapability(e.target.value)}
-            className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-xs text-text-primary"
+            className="w-full min-w-0 bg-surface border border-border rounded-lg px-3 py-2 text-xs text-text-primary"
           >
             {(catalog.capabilities || Object.keys(CAPABILITY_LABELS)).map((cap) => (
               <option key={cap} value={cap}>
-                {CAPABILITY_LABELS[cap] || cap}
+                {t(`ai.cap.${cap}`, CAPABILITY_LABELS[cap] || cap)}
               </option>
             ))}
           </select>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label htmlFor="registry-provider" className="block text-xs text-text-secondary mb-1">
-            Provider (Capability-Filtered)
+            {t('ai.registry.providerLabel', 'Provider (Capability-Filtered)')}
           </label>
           <select
             id="registry-provider"
             data-testid="registry-provider-select"
             value={activeProvider?.providerId || ''}
             onChange={(e) => setSelectedProviderId(e.target.value)}
-            className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-xs text-text-primary"
+            className="w-full min-w-0 bg-surface border border-border rounded-lg px-3 py-2 text-xs text-text-primary"
           >
             {capabilityProviders.map((p) => (
               <option key={p.providerId} value={p.providerId}>
@@ -395,16 +397,16 @@ export default function ProviderRegistryPanel({ isAdmin = true }) {
           </select>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label htmlFor="registry-model" className="block text-xs text-text-secondary mb-1">
-            Model (Capability-Compatible)
+            {t('ai.registry.modelLabel', 'Model (Capability-Compatible)')}
           </label>
           <select
             id="registry-model"
             data-testid="registry-model-select"
             value={selectedModelId}
             onChange={(e) => setSelectedModelId(e.target.value)}
-            className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-xs text-text-primary"
+            className="w-full min-w-0 bg-surface border border-border rounded-lg px-3 py-2 text-xs text-text-primary"
           >
             {capabilityModels.map((m) => (
               <option key={m.modelId} value={m.modelId}>
@@ -414,9 +416,9 @@ export default function ProviderRegistryPanel({ isAdmin = true }) {
           </select>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label htmlFor="registry-cred-source" className="block text-xs text-text-secondary mb-1">
-            Billing Credential Source
+            {t('ai.registry.billingSourceLabel', 'Billing Credential Source')}
           </label>
           <select
             id="registry-cred-source"
@@ -424,15 +426,15 @@ export default function ProviderRegistryPanel({ isAdmin = true }) {
             value={effectiveSource}
             disabled={!personalAllowed || policy.credentialSelectionPolicy === 'personal_only'}
             onChange={(e) => handleSavePreference(e.target.value)}
-            className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-xs text-text-primary disabled:opacity-60"
+            className="w-full min-w-0 truncate bg-surface border border-border rounded-lg px-3 py-2 text-xs text-text-primary disabled:opacity-60"
           >
-            <option value="workspace">Workspace Credential (Workspace pays provider)</option>
-            {personalAllowed && <option value="user">Personal User Credential (You pay provider)</option>}
+            <option value="workspace">{t('ai.registry.workspacePaysOption', 'Workspace Credential (Workspace pays provider)')}</option>
+            {personalAllowed && <option value="user">{t('ai.registry.personalPaysOption', 'Personal User Credential (You pay provider)')}</option>}
           </select>
           <p className="text-[11px] text-text-muted mt-1">
             {preference.preferredCredentialSource
-              ? `Saved preference: ${preference.preferredCredentialSource}`
-              : 'Zero silent switching between Workspace and Personal keys.'}
+              ? `${t('ai.registry.savedPrefPrefix', 'Saved preference')}: ${preference.preferredCredentialSource}`
+              : t('ai.registry.noSilentSwitch', 'Zero silent switching between Workspace and Personal keys.')}
           </p>
         </div>
       </div>
@@ -442,17 +444,18 @@ export default function ProviderRegistryPanel({ isAdmin = true }) {
         <div className="p-4 rounded-xl border border-border bg-bg/40 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
-              <ShieldCheck size={15} className="text-orange" /> Workspace Credential & Egress Policy
+              <ShieldCheck size={15} className="text-orange shrink-0" /> {t('ai.registry.policyTitle', 'Workspace Credential & Egress Policy')}
             </h3>
             <Button size="sm" onClick={handleSavePolicy} disabled={busy} data-testid="save-ai-policy-btn">
-              Save Policy
+              {t('ai.registry.savePolicyBtn', 'Save Policy')}
             </Button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="flex items-start gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 data-testid="policy-allow-personal-keys"
+                className="mt-0.5 shrink-0"
                 checked={Boolean(policy.allowPersonalKeys)}
                 onChange={(e) =>
                   setPolicy((prev) => ({
@@ -464,12 +467,12 @@ export default function ProviderRegistryPanel({ isAdmin = true }) {
                   }))
                 }
               />
-              <span>Permit Personal User BYOK Keys (never accessible to admins)</span>
+              <span>{t('ai.registry.permitPersonal', 'Permit Personal User BYOK Keys (never accessible to admins)')}</span>
             </label>
 
-            <div>
+            <div className="min-w-0">
               <label htmlFor="policy-selection-mode" className="block text-text-secondary mb-1">
-                Credential Selection Policy
+                {t('ai.registry.selectionPolicyLabel', 'Credential Selection Policy')}
               </label>
               <select
                 id="policy-selection-mode"
@@ -477,30 +480,32 @@ export default function ProviderRegistryPanel({ isAdmin = true }) {
                 value={policy.allowPersonalKeys ? policy.credentialSelectionPolicy : 'workspace_only'}
                 disabled={!policy.allowPersonalKeys}
                 onChange={(e) => setPolicy((prev) => ({ ...prev, credentialSelectionPolicy: e.target.value }))}
-                className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-text-primary"
+                className="w-full min-w-0 bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-text-primary"
               >
                 {Object.entries(POLICY_LABELS).map(([val, lbl]) => (
-                  <option key={val} value={val}>{lbl}</option>
+                  <option key={val} value={val}>{t(`ai.policy.${val}`, lbl)}</option>
                 ))}
               </select>
             </div>
 
-            <div className="space-y-1">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="space-y-1 min-w-0">
+              <label className="flex items-start gap-2 cursor-pointer">
                 <input
                   type="checkbox"
+                  className="mt-0.5 shrink-0"
                   checked={Boolean(policy.allowCustomBaseUrl)}
                   onChange={(e) => setPolicy((prev) => ({ ...prev, allowCustomBaseUrl: e.target.checked }))}
                 />
-                <span>Opt-in Custom HTTPS Base URL Allow-List</span>
+                <span>{t('ai.registry.customBaseUrlOptIn', 'Opt-in Custom HTTPS Base URL Allow-List')}</span>
               </label>
               {policy.allowCustomBaseUrl && (
                 <input
                   type="text"
+                  dir="ltr"
                   value={allowlistText}
                   onChange={(e) => setAllowlistText(e.target.value)}
                   placeholder="llm.eu.example.com, ai.partner.eu"
-                  aria-label="Custom HTTPS host allow-list"
+                  aria-label={t('ai.registry.customBaseUrlOptIn', 'Custom HTTPS host allow-list')}
                   className="w-full bg-surface border border-border rounded-lg px-2.5 py-1 text-xs text-text-primary"
                 />
               )}
@@ -511,54 +516,56 @@ export default function ProviderRegistryPanel({ isAdmin = true }) {
 
       {/* Write-Only BYOK Connection Form */}
       <form onSubmit={handleCreateConnection} className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end bg-bg/40 p-4 rounded-xl border border-border">
-        <div>
-          <label htmlFor="byok-scope" className="block text-xs text-text-secondary mb-1">Credential Owner Scope</label>
+        <div className="min-w-0">
+          <label htmlFor="byok-scope" className="block text-xs text-text-secondary mb-1">{t('ai.registry.ownerScopeLabel', 'Credential Owner Scope')}</label>
           <select
             id="byok-scope"
             data-testid="byok-scope-select"
             value={personalAllowed ? formScope : 'workspace'}
             onChange={(e) => setFormScope(e.target.value)}
-            className="w-full bg-surface border border-border rounded-lg px-2.5 py-2 text-xs text-text-primary"
+            className="w-full min-w-0 bg-surface border border-border rounded-lg px-2.5 py-2 text-xs text-text-primary"
           >
-            {isAdmin && <option value="workspace">Workspace Shared BYOK</option>}
-            {personalAllowed && <option value="personal">Personal Private BYOK</option>}
+            {isAdmin && <option value="workspace">{t('ai.registry.workspaceShared', 'Workspace Shared BYOK')}</option>}
+            {personalAllowed && <option value="personal">{t('ai.registry.personalPrivate', 'Personal Private BYOK')}</option>}
           </select>
         </div>
 
-        <div>
-          <label htmlFor="byok-label" className="block text-xs text-text-secondary mb-1">Connection Label</label>
+        <div className="min-w-0">
+          <label htmlFor="byok-label" className="block text-xs text-text-secondary mb-1">{t('ai.registry.connectionLabel', 'Connection Label')}</label>
           <input
             id="byok-label"
             type="text"
             value={formLabel}
             onChange={(e) => setFormLabel(e.target.value)}
-            placeholder="EU Mistral Primary"
+            placeholder={t('ai.registry.connectionPlaceholder', 'EU Mistral Primary')}
             className="w-full bg-surface border border-border rounded-lg px-2.5 py-2 text-xs text-text-primary"
           />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label htmlFor="byok-secret" className="block text-xs text-text-secondary mb-1 flex items-center gap-1">
-            <Lock size={12} /> API Key (Write-Only)
+            <Lock size={12} /> {t('ai.registry.apiKeyWriteOnly', 'API Key (Write-Only)')}
           </label>
           <input
             id="byok-secret"
             data-testid="byok-secret-input"
             type="password"
+            dir="ltr"
             autoComplete="new-password"
             value={formApiKey}
             onChange={(e) => setFormApiKey(e.target.value)}
-            placeholder="Encrypted AES-256-GCM; never revealed"
+            placeholder={t('ai.registry.apiKeyPlaceholder', 'Encrypted AES-256-GCM; never revealed')}
             className="w-full bg-surface border border-border rounded-lg px-2.5 py-2 text-xs text-text-primary"
           />
         </div>
 
-        <div>
-          <label htmlFor="byok-region" className="block text-xs text-text-secondary mb-1">Region / Custom HTTPS URL</label>
+        <div className="min-w-0">
+          <label htmlFor="byok-region" className="block text-xs text-text-secondary mb-1">{t('ai.registry.regionLabel', 'Region / Custom HTTPS URL')}</label>
           {activeProvider?.supportsCustomBaseUrl ? (
             <input
               id="byok-region"
               type="url"
+              dir="ltr"
               value={formBaseUrl}
               onChange={(e) => setFormBaseUrl(e.target.value)}
               placeholder="https://llm.eu.example/v1"
@@ -569,27 +576,27 @@ export default function ProviderRegistryPanel({ isAdmin = true }) {
               id="byok-region"
               value={formRegion}
               onChange={(e) => setFormRegion(e.target.value)}
-              className="w-full bg-surface border border-border rounded-lg px-2.5 py-2 text-xs text-text-primary"
+              className="w-full min-w-0 bg-surface border border-border rounded-lg px-2.5 py-2 text-xs text-text-primary"
             >
-              <option value="eu">EU (GDPR Default)</option>
-              <option value="global">Global (Requires Policy Opt-in)</option>
-              <option value="us">US (Requires Policy Opt-in)</option>
+              <option value="eu">{t('ai.registry.regionEu', 'EU (GDPR Default)')}</option>
+              <option value="global">{t('ai.registry.regionGlobal', 'Global (Requires Policy Opt-in)')}</option>
+              <option value="us">{t('ai.registry.regionUs', 'US (Requires Policy Opt-in)')}</option>
             </select>
           )}
         </div>
 
         <Button type="submit" disabled={busy} data-testid="add-byok-connection-btn" className="w-full">
-          Store Encrypted Key
+          {t('ai.registry.storeKeyBtn', 'Store Encrypted Key')}
         </Button>
       </form>
 
       {/* Stored Connections (Write-Only Masked Fingerprints Only) */}
       <div className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-          Configured BYOK Connections ({connections.length})
+          {t('ai.registry.configuredTitle', 'Configured BYOK Connections')} ({connections.length})
         </h3>
         {connections.length === 0 ? (
-          <p className="text-xs text-text-muted">No encrypted BYOK connections stored yet. Add a Workspace or Personal key above.</p>
+          <p className="text-xs text-text-muted">{t('ai.registry.emptyConnections', 'No encrypted BYOK connections stored yet. Add a Workspace or Personal key above.')}</p>
         ) : (
           <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
             {connections.map((conn) => (
