@@ -81,6 +81,8 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, mobileOpe
                 <NavLink
                   key={item.path}
                   to={item.path}
+                  aria-label={t(item.label, item.label)}
+                  title={collapsed ? t(item.label, item.label) : undefined}
                   onClick={() => onCloseMobile?.()}
                   className={({ isActive }) =>
                     `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
@@ -114,6 +116,8 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, mobileOpe
             <button
               type="button"
               onClick={handleLogout}
+              aria-label={t('Logout', 'Logout')}
+              title={collapsed ? t('Logout', 'Logout') : undefined}
               className="flex items-center gap-2 px-3 py-2 text-sm text-text-secondary hover:text-danger rounded-lg hover:bg-surface-hover transition-colors flex-1"
             >
               <LogOut size={18} className="rtl:rotate-180" />

@@ -468,6 +468,8 @@ export default function TaskAiBlueprintEditor({
                               />
                               <button
                                 type="button"
+                                aria-label="Remove subtask"
+                                title="Remove subtask"
                                 onClick={() => {
                                   const copy = [...blueprint.task_breakdown];
                                   copy[pIdx] = {

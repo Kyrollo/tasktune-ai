@@ -52,3 +52,12 @@
 - Local Docker OWASP ZAP baseline (`ghcr.io/zaproxy/zaproxy:stable`, `zap-baseline.py -I -m 1`) against local real `workerd` (`http://127.0.0.1:63757`): **`0` Critical / `0` High / `0` Medium / `2` Low / `2` Info (`PASS: 65`, `FAIL-NEW: 0`)** — Medium CSP `[10055]` eliminated.
 - Dependency/license checks: `check-python-vulns.py` `inspected=85, blocking=0`, `check-licenses.py --strict` `nuget=90, npm=396, python=85, violations=0`, `npm audit --omit=dev` `0` vulnerabilities.
 - Authored `docs/security/{SECURITY_ARCHITECTURE,SECURITY_CONTROLS_MATRIX,TENANT_ISOLATION_TESTS}.md`.
+
+## Phase 6 — Human-Designed Enterprise UI/UX, WCAG 2.2 AA & EN/AR RTL Parity
+- Refined `tasktune-frontend/src/index.css` (Midnight Slate `#0C0F14`/`#131820`, Daylight Clean `#F7F8FA`/`#FFFFFF`, `.tabular-nums`, unlayered AA `#C2410C` CTA fill `5.18:1` & `#F08138` dark inline accent `6.70:1`) and matched `ThemeContext.jsx` swatches.
+- Added `src/utils/formatters.js` (`Intl` EN/AR helpers) and upgraded `src/components/ui/index.jsx` (`PageHeader`, `MetricStrip`, `Alert`, `LoadingState`, `TableSkeleton`, `ConfirmDialog`, `Pagination`, focus-trapped accessible `Modal` with ref-stabilized `onCloseRef`, native `Button` `type` preserved).
+- Added exact single `<main id="main-content">` across all 7 standalone routes (`Login`, `PlatformLogin`, `ForgotPassword`, `VerifyEmail`, `AcceptInvitation`, `WorkspaceOnboarding`, `FrozenWorkspace`).
+- Labeled all icon-only buttons & switches (`RoleMatrix` 69 toggles + `text-text-primary`/`text-start`, `AIControlPanel` feature/agent switches, `UsersManagement`, `Sidebar`, `TopHeader`, `TaskAiBlueprintEditor`, `SignUp`, `TasksManagement`, `SubmitProgress`, `Notifications`, `OrgChart`, `Settings`).
+- Removed neon purple/rainbow inline gradients from `SubmitProgress.jsx` & `Reports.jsx` and replaced fake `"Powered by Llama 3.3 70B"` copy.
+- Authored `docs/design/{DESIGN_SYSTEM,UX_DECISIONS,VISUAL_REGRESSION_REPORT}.md`.
+- Verification: `eslint` `0/0`, `vitest` `19/19` (`62/62`), `vite build` `PASS`, `phase6-a11y-rtl-visual.spec.js` `25/25` views (`PATH_FAIL=0`, `DIR_FAIL=0`, `MAIN_FAIL=0`, `NESTED_MAIN=0`, `OVERFLOW_FAIL=0`, `UNLABELED_FAIL=0`, `CSP_FAIL=0`), full real-`workerd` Playwright suite (`11` specs, `28/28` passed incl. `phase9` fix awaiting skip-link).

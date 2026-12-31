@@ -388,8 +388,8 @@ export default function TasksManagement() {
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search tasks..." className="pl-9 pr-4 py-2 bg-surface border border-border rounded-lg text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-orange" />
           </div>
           <div className="flex bg-surface border border-border rounded-lg overflow-hidden">
-            <button onClick={() => setView('list')} className={`p-2 ${view === 'list' ? 'bg-orange text-white' : 'text-text-secondary'}`}><ListTodo size={16} /></button>
-            <button onClick={() => setView('grid')} className={`p-2 ${view === 'grid' ? 'bg-orange text-white' : 'text-text-secondary'}`}><LayoutGrid size={16} /></button>
+            <button type="button" aria-label="List view" aria-pressed={view === 'list'} onClick={() => setView('list')} className={`p-2 ${view === 'list' ? 'bg-orange text-white' : 'text-text-secondary'}`}><ListTodo size={16} aria-hidden="true" /></button>
+            <button type="button" aria-label="Grid view" aria-pressed={view === 'grid'} onClick={() => setView('grid')} className={`p-2 ${view === 'grid' ? 'bg-orange text-white' : 'text-text-secondary'}`}><LayoutGrid size={16} aria-hidden="true" /></button>
           </div>
           {canManageTasks && (
             <Button onClick={() => { setError(''); setShowCreate(true); }}><span className="flex items-center gap-2"><Plus size={16} /> New Task</span></Button>
@@ -486,10 +486,12 @@ export default function TasksManagement() {
                                       </span>
                                     )}
                                     <button
+                                      type="button"
+                                      aria-label="Close AI analysis"
                                       onClick={() => toggleExpandedAi(null)}
-                                      className="p-1.5 rounded-lg text-text-muted hover:text-white hover:bg-surface-hover transition-colors"
+                                      className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors"
                                     >
-                                      <X size={14} />
+                                      <X size={14} aria-hidden="true" />
                                     </button>
                                   </div>
                                 </div>

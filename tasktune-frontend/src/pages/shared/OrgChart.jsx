@@ -45,17 +45,19 @@ function DeptNode({ dept, members, level = 0, canManage, onEditDept, onDeleteDep
               type="button"
               onClick={() => onEditDept(dept)}
               title="Edit department"
-              className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-white"
+              aria-label="Edit department"
+              className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-text-primary"
             >
-              <Edit size={14} />
+              <Edit size={14} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => onDeleteDept(dept)}
               title="Delete department"
+              aria-label="Delete department"
               className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-danger"
             >
-              <Trash2 size={14} />
+              <Trash2 size={14} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -398,17 +400,19 @@ export default function OrgChart() {
                         type="button"
                         onClick={() => openEditPos(pos)}
                         title="Edit position"
-                        className="p-1 text-text-muted hover:text-white"
+                        aria-label="Edit position"
+                        className="p-1 text-text-muted hover:text-text-primary"
                       >
-                        <Edit size={13} />
+                        <Edit size={13} aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeletePos(pos)}
                         title="Delete position"
+                        aria-label="Delete position"
                         className="p-1 text-text-muted hover:text-danger"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={13} aria-hidden="true" />
                       </button>
                     </div>
                   )}

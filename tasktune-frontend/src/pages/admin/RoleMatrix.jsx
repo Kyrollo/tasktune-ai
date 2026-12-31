@@ -174,7 +174,7 @@ export default function RoleMatrix() {
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
             <Shield size={20} className="text-orange" />
-            <h3 className="text-lg font-semibold text-white">Permissions</h3>
+            <h3 className="text-lg font-semibold text-text-primary">{t('Permissions', 'Permissions')}</h3>
           </div>
           <div className="flex items-center gap-3">
             {error && <span className="text-sm text-danger">{error}</span>}
@@ -189,16 +189,16 @@ export default function RoleMatrix() {
           <table className="w-full border-collapse">
             <thead>
               <tr className="border-b border-border">
-                <th className="text-left py-3 px-4 text-xs text-text-muted font-medium w-48">Page / Feature</th>
+                <th scope="col" className="text-start py-3 px-4 text-xs text-text-muted font-medium w-48">{t('Page / Feature', 'Page / Feature')}</th>
                 {ROLE_MAP.map(role => (
-                  <th key={role.name} className="py-3 px-2 text-xs text-text-muted font-medium w-24 text-center">{role.name}</th>
+                  <th scope="col" key={role.name} className="py-3 px-2 text-xs text-text-muted font-medium w-24 text-center">{role.name}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {PAGES.map(page => (
                 <tr key={page} className="border-b border-border/50 hover:bg-surface-hover/50 transition-colors">
-                  <td className="py-3 px-4 text-sm text-white font-medium">{page}</td>
+                  <td className="py-3 px-4 text-sm text-text-primary font-medium">{page}</td>
                   {ROLE_MAP.map(role => {
                     const granted = matrix[role.name]?.[page] ?? false;
                     const locked = role.name === 'Admin' && ANTI_LOCKOUT_PAGES.has(page);
@@ -208,6 +208,8 @@ export default function RoleMatrix() {
                           <button
                             type="button"
                             disabled={locked}
+                            aria-pressed={granted}
+                            aria-label={`${role.name} — ${page}: ${granted ? 'Full access' : 'No access'}${locked ? ' (locked)' : ''}`}
                             title={locked ? 'Locked by Admin anti-lockout policy' : undefined}
                             onClick={() => toggle(role.name, page)}
                             className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all ${
@@ -216,7 +218,7 @@ export default function RoleMatrix() {
                                 : 'bg-border/30 text-text-muted hover:bg-border/50'
                             } ${locked ? 'opacity-70 cursor-not-allowed' : ''}`}
                           >
-                            {granted ? <Check size={16} strokeWidth={3} /> : <Minus size={16} />}
+                            {granted ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : <Minus size={16} aria-hidden="true" />}
                           </button>
                         </div>
                       </td>

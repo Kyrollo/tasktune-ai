@@ -27,7 +27,7 @@ const normalizeUser = (u) => ({
 
 export default function UsersManagement() {
   const navigate = useNavigate();
-  const { language } = useTheme();
+  const { language, t } = useTheme();
   const [users, setUsers] = useState([]);
   const [invitations, setInvitations] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -360,36 +360,40 @@ export default function UsersManagement() {
                         <button
                           type="button"
                           onClick={() => openEditModal(u)}
-                          title="Edit user"
+                          title={t('Edit user', 'Edit user')}
+                          aria-label={t('Edit user', 'Edit user')}
                           className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-text-primary"
                         >
-                          <Edit size={14} />
+                          <Edit size={14} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => openPermissionManager(u)}
-                          title="Manage individual permissions"
+                          title={t('Manage individual permissions', 'Manage individual permissions')}
+                          aria-label={t('Manage individual permissions', 'Manage individual permissions')}
                           className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-orange"
                         >
-                          <Shield size={14} />
+                          <Shield size={14} aria-hidden="true" />
                         </button>
                         {u.isActive ? (
                           <button
                             type="button"
                             onClick={() => handleDeactivate(u)}
-                            title="Deactivate user"
+                            title={t('Deactivate user', 'Deactivate user')}
+                            aria-label={t('Deactivate user', 'Deactivate user')}
                             className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-danger"
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={14} aria-hidden="true" />
                           </button>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleReactivate(u)}
-                            title="Reactivate user"
+                            title={t('Reactivate user', 'Reactivate user')}
+                            aria-label={t('Reactivate user', 'Reactivate user')}
                             className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-success"
                           >
-                            <RotateCcw size={14} />
+                            <RotateCcw size={14} aria-hidden="true" />
                           </button>
                         )}
                       </div>
@@ -657,9 +661,9 @@ export default function UsersManagement() {
                         <Badge variant={item.isExpired ? 'default' : item.canPerform ? 'success' : 'danger'}>
                           {item.isExpired ? 'Expired' : item.canPerform ? 'Granted' : 'Denied'}
                         </Badge>
-                        <button onClick={() => removePermission(item.permissionOverrideId)} title="Revoke override"
+                        <button type="button" onClick={() => removePermission(item.permissionOverrideId)} title={t('Revoke override', 'Revoke override')} aria-label={t('Revoke override', 'Revoke override')}
                           className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-danger">
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                         </button>
                       </div>
                     ))}

@@ -787,11 +787,13 @@ export default function AIControlPanel() {
                   </div>
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={Boolean(config.features[feature.key])}
                     aria-label={t(`ai.feature.${feature.key}.name`, feature.name)}
                     onClick={() => toggleFeature(feature.key)}
                     className="focus:outline-none shrink-0"
                   >
-                    {config.features[feature.key] ? <ToggleRight size={32} className="text-orange" /> : <ToggleLeft size={32} className="text-text-muted" />}
+                    {config.features[feature.key] ? <ToggleRight size={32} className="text-orange" aria-hidden="true" /> : <ToggleLeft size={32} className="text-text-muted" aria-hidden="true" />}
                   </button>
                 </div>
               ))}
@@ -861,8 +863,15 @@ export default function AIControlPanel() {
                         </div>
                         <p className="text-xs text-text-muted">{agent.key}</p>
                       </div>
-                      <button type="button" onClick={() => updateAgent(agent.key, 'enabled', !agent.enabled)} className="focus:outline-none">
-                        {agent.enabled ? <ToggleRight size={32} className="text-orange" /> : <ToggleLeft size={32} className="text-text-muted" />}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={Boolean(agent.enabled)}
+                        aria-label={`${agent.name} (${agent.key})`}
+                        onClick={() => updateAgent(agent.key, 'enabled', !agent.enabled)}
+                        className="focus:outline-none shrink-0"
+                      >
+                        {agent.enabled ? <ToggleRight size={32} className="text-orange" aria-hidden="true" /> : <ToggleLeft size={32} className="text-text-muted" aria-hidden="true" />}
                       </button>
                     </div>
 

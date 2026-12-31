@@ -331,9 +331,8 @@ export default function Reports() {
           {/* Generate Report Card */}
           <Card>
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center"
-                style={{ background: 'linear-gradient(135deg, #F97316, #F59E0B)' }}>
-                <Sparkles size={16} className="text-white" />
+              <div className="w-8 h-8 rounded-md bg-orange-light flex items-center justify-center shrink-0">
+                <Sparkles size={16} className="text-orange" aria-hidden="true" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-text-primary">Generate AI Report</h3>
@@ -484,37 +483,33 @@ export default function Reports() {
 
               {/* KPI Cards */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-surface border border-border rounded-xl p-4 relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-0.5" style={{ background: 'linear-gradient(90deg, #F97316, transparent)' }} />
+                <div className="bg-surface border border-border border-t-2 border-t-orange rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <FileText size={14} className="text-orange" />
+                    <FileText size={14} className="text-orange" aria-hidden="true" />
                     <span className="text-xs text-text-muted uppercase tracking-wider">Total Tasks</span>
                   </div>
-                  <p className="text-2xl font-bold text-text-primary">{currentReport.total_tasks ?? 0}</p>
+                  <p className="text-2xl font-semibold text-text-primary tabular-nums">{currentReport.total_tasks ?? 0}</p>
                 </div>
-                <div className="bg-surface border border-border rounded-xl p-4 relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-0.5" style={{ background: 'linear-gradient(90deg, #3B82F6, transparent)' }} />
+                <div className="bg-surface border border-border border-t-2 border-t-info rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <Users size={14} className="text-info" />
+                    <Users size={14} className="text-info" aria-hidden="true" />
                     <span className="text-xs text-text-muted uppercase tracking-wider">Employees</span>
                   </div>
-                  <p className="text-2xl font-bold text-text-primary">{currentReport.total_employees ?? 0}</p>
+                  <p className="text-2xl font-semibold text-text-primary tabular-nums">{currentReport.total_employees ?? 0}</p>
                 </div>
-                <div className="bg-surface border border-border rounded-xl p-4 relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-0.5" style={{ background: `linear-gradient(90deg, ${currentReport.avg_completion >= 60 ? '#10B981' : '#F59E0B'}, transparent)` }} />
+                <div className="bg-surface border border-border border-t-2 border-t-success rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <TrendingUp size={14} style={{ color: currentReport.avg_completion >= 60 ? '#10B981' : '#F59E0B' }} />
+                    <TrendingUp size={14} className={currentReport.avg_completion >= 60 ? 'text-success' : 'text-warning'} aria-hidden="true" />
                     <span className="text-xs text-text-muted uppercase tracking-wider">Avg Completion</span>
                   </div>
-                  <p className="text-2xl font-bold text-text-primary">{currentReport.avg_completion ?? 0}%</p>
+                  <p className="text-2xl font-semibold text-text-primary tabular-nums">{currentReport.avg_completion ?? 0}%</p>
                 </div>
-                <div className="bg-surface border border-border rounded-xl p-4 relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-0.5" style={{ background: `linear-gradient(90deg, ${healthCfg?.color || '#6B7280'}, transparent)` }} />
+                <div className="bg-surface border border-border border-t-2 border-t-border-light rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    {healthCfg && <healthCfg.icon size={14} style={{ color: healthCfg.color }} />}
+                    {healthCfg && <healthCfg.icon size={14} style={{ color: healthCfg.color }} aria-hidden="true" />}
                     <span className="text-xs text-text-muted uppercase tracking-wider">Health</span>
                   </div>
-                  <p className="text-lg font-bold" style={{ color: healthCfg?.color }}>
+                  <p className="text-lg font-semibold" style={{ color: healthCfg?.color }}>
                     {healthCfg?.label || 'N/A'}
                   </p>
                 </div>
@@ -768,14 +763,10 @@ export default function Reports() {
 
               {/* AI Analysis Section */}
               {analysis && (
-                <Card className="relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-0.5"
-                    style={{ background: 'linear-gradient(90deg, #F97316, #8B5CF6, #3B82F6)' }} />
-
-                  <div className="flex items-center gap-2 mb-4 mt-1">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center"
-                      style={{ background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)' }}>
-                      <Brain size={16} className="text-white" />
+                <Card className="border-t-2 border-t-orange">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="w-8 h-8 rounded-md bg-orange-light flex items-center justify-center shrink-0">
+                      <Brain size={16} className="text-orange" aria-hidden="true" />
                     </div>
                     <div>
                       <h4 className="text-sm font-semibold text-text-primary">AI Analysis & Insights</h4>
@@ -862,10 +853,9 @@ export default function Reports() {
           {/* Empty state when no report */}
           {!currentReport && !generating && (
             <Card>
-              <div className="flex flex-col items-center justify-center py-16">
-                <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
-                  style={{ background: 'linear-gradient(135deg, rgba(249,115,22,0.1), rgba(139,92,246,0.1))' }}>
-                  <Brain size={28} className="text-orange" />
+              <div className="flex flex-col items-center justify-center py-12">
+                <div className="w-12 h-12 rounded-lg bg-orange-light flex items-center justify-center mb-4">
+                  <Brain size={24} className="text-orange" aria-hidden="true" />
                 </div>
                 <h3 className="text-lg font-semibold text-text-primary mb-2">Ready to Generate</h3>
                 <p className="text-sm text-text-muted text-center max-w-sm">

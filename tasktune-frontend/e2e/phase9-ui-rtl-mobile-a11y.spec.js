@@ -61,6 +61,7 @@ async function loginUi(page, email, { totpCode = null } = {}) {
 
 async function assertLayoutAndA11y(page, { mobile = false, expectedDir = "ltr" } = {}) {
   await expect(page.locator("main#main-content")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('a[href="#main-content"]')).toBeAttached({ timeout: 10_000 });
   const result = await page.evaluate(({ isMobile }) => {
     const doc = document.documentElement;
     const aside = document.querySelector("aside");

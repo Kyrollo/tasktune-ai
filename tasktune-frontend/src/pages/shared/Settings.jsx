@@ -374,6 +374,7 @@ export default function Settings() {
               type="button"
               role="switch"
               aria-checked={reducedMotion}
+              aria-label={t('settings.reducedMotion')}
               onClick={() => setReducedMotion(!reducedMotion)}
               className={`relative inline-flex items-center w-11 h-6 rounded-full transition-colors ${
                 reducedMotion ? 'bg-orange' : 'bg-border'
@@ -443,6 +444,7 @@ export default function Settings() {
                   type="button"
                   role="switch"
                   aria-checked={Boolean(notifications[item.key])}
+                  aria-label={item.label}
                   onClick={() => setNotifications((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
                   className={`relative inline-flex items-center w-11 h-6 rounded-full transition-colors ${
                     notifications[item.key] ? 'bg-orange' : 'bg-border'

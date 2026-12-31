@@ -76,7 +76,7 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center px-4 py-8">
+    <main id="main-content" className="min-h-screen bg-bg flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-md">
         <div className="flex justify-end mb-4">
           <button
@@ -224,6 +224,6 @@ export default function ForgotPassword() {
           <span>{t('auth.backToLogin')}</span>
         </button>
       </div>
-    </div>
+    </main>
   );
 }

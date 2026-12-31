@@ -1,50 +1,54 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0A0A0A;
-  --color-surface: #111111;
-  --color-surface-hover: #1A1A1A;
-  --color-border: #1E1E1E;
-  --color-border-light: #2A2A2A;
-  --color-orange: #F97316;
-  --color-orange-hover: #EA580C;
-  --color-orange-light: rgba(249, 115, 22, 0.1);
-  --color-text-primary: #FFFFFF;
-  --color-text-secondary: #A0A0A0;
-  --color-text-muted: #9CA3AF;
+  --color-bg: #0C0F14;
+  --color-surface: #131820;
+  --color-surface-hover: #1B222D;
+  --color-border: #222B38;
+  --color-border-light: #2E3A4D;
+  --color-orange: #F08138;
+  --color-orange-hover: #C2410C;
+  --color-orange-cta: #C2410C;
+  --color-orange-cta-hover: #9A3412;
+  --color-orange-light: rgba(240, 129, 56, 0.14);
+  --color-text-primary: #F3F5F8;
+  --color-text-secondary: #A9B4C4;
+  --color-text-muted: #8C98AA;
   --color-success: #22C55E;
   --color-warning: #EAB308;
   --color-danger: #EF4444;
-  --color-info: #3B82F6;
-  --chart-1: #F97316;
-  --chart-2: #3B82F6;
-  --chart-3: #10B981;
-  --chart-4: #8B5CF6;
-  --chart-5: #EC4899;
-  --chart-6: #06B6D4;
-  --chart-7: #F59E0B;
-  --chart-8: #EF4444;
+  --color-info: #60A5FA;
+  --chart-1: #F08138;
+  --chart-2: #60A5FA;
+  --chart-3: #34D399;
+  --chart-4: #A78BFA;
+  --chart-5: #F472B6;
+  --chart-6: #22D3EE;
+  --chart-7: #FBBF24;
+  --chart-8: #F87171;
   --font-sans: "Inter", "Cairo", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Curated Theme Collection 1: Midnight Obsidian (default) */
+/* Curated Theme Collection 1: Midnight Slate (default) */
 [data-theme="midnight"],
 [data-theme="dark"] {
-  --color-bg: #0A0A0A;
-  --color-surface: #111111;
-  --color-surface-hover: #1A1A1A;
-  --color-border: #1F1F23;
-  --color-border-light: #2E2E35;
-  --color-orange: #F97316;
-  --color-orange-hover: #EA580C;
-  --color-orange-light: rgba(249, 115, 22, 0.14);
-  --color-text-primary: #FAFAFA;
-  --color-text-secondary: #B4B4BE;
-  --color-text-muted: #8E8E9E;
-  --chart-1: #F97316;
-  --chart-2: #3B82F6;
-  --chart-3: #10B981;
-  --chart-4: #A855F7;
+  --color-bg: #0C0F14;
+  --color-surface: #131820;
+  --color-surface-hover: #1B222D;
+  --color-border: #222B38;
+  --color-border-light: #2E3A4D;
+  --color-orange: #F08138;
+  --color-orange-hover: #C2410C;
+  --color-orange-cta: #C2410C;
+  --color-orange-cta-hover: #9A3412;
+  --color-orange-light: rgba(240, 129, 56, 0.14);
+  --color-text-primary: #F3F5F8;
+  --color-text-secondary: #A9B4C4;
+  --color-text-muted: #8C98AA;
+  --chart-1: #F08138;
+  --chart-2: #60A5FA;
+  --chart-3: #34D399;
+  --chart-4: #A78BFA;
 }
 
 /* Curated Theme Collection 2: Nordic Graphite */
@@ -54,9 +58,11 @@
   --color-surface-hover: #1C2742;
   --color-border: #23304C;
   --color-border-light: #33456B;
-  --color-orange: #6366F1;
+  --color-orange: #818CF8;
   --color-orange-hover: #4F46E5;
-  --color-orange-light: rgba(99, 102, 241, 0.16);
+  --color-orange-cta: #4F46E5;
+  --color-orange-cta-hover: #4338CA;
+  --color-orange-light: rgba(129, 140, 248, 0.16);
   --color-text-primary: #F8FAFC;
   --color-text-secondary: #CBD5E1;
   --color-text-muted: #94A3B8;
@@ -68,21 +74,23 @@
 
 /* Curated Theme Collection 3: Daylight Clean */
 [data-theme="light"] {
-  --color-bg: #F5F7FA;
+  --color-bg: #F7F8FA;
   --color-surface: #FFFFFF;
-  --color-surface-hover: #EEF2F6;
+  --color-surface-hover: #F1F5F9;
   --color-border: #E2E8F0;
   --color-border-light: #CBD5E1;
-  --color-orange: #EA580C;
-  --color-orange-hover: #C2410C;
-  --color-orange-light: rgba(234, 88, 12, 0.1);
+  --color-orange: #C2410C;
+  --color-orange-hover: #9A3412;
+  --color-orange-cta: #C2410C;
+  --color-orange-cta-hover: #9A3412;
+  --color-orange-light: rgba(194, 65, 12, 0.08);
   --color-text-primary: #0F172A;
   --color-text-secondary: #475569;
-  --color-text-muted: #64748B;
-  --chart-1: #EA580C;
-  --chart-2: #2563EB;
-  --chart-3: #059669;
-  --chart-4: #7C3AED;
+  --color-text-muted: #5B6779;
+  --chart-1: #C2410C;
+  --chart-2: #1D4ED8;
+  --chart-3: #047857;
+  --chart-4: #6D28D9;
 }
 
 /* Curated Theme Collection 4: Deep Ocean */
@@ -237,24 +245,8 @@
     color: var(--color-text-primary);
   }
 
-  [data-theme="light"] button.bg-orange,
-  [data-theme="light"] .bg-orange.text-white,
-  [data-theme="light"] .bg-orange .text-white,
-  [data-theme="light"] .bg-success.text-white,
-  [data-theme="light"] .bg-danger.text-white,
-  [data-theme="light"] .bg-info.text-white {
-    color: #FFFFFF;
-  }
-
-  /* Primary orange CTA buttons stay crisp high-contrast ink on high-contrast yellow accent */
-  [data-theme="high-contrast"] button.bg-orange,
-  [data-theme="high-contrast"] .bg-orange.text-white,
-  [data-theme="high-contrast"] .bg-orange {
-    color: #000000;
-  }
-
   [data-theme="light"] .bg-surface {
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
   }
 
   [data-theme="light"] option,
@@ -282,4 +274,34 @@
   [dir="rtl"] .recharts-wrapper {
     direction: ltr;
   }
+}
+
+/* Unlayered overrides so AA-compliant CTA contrast beats Tailwind v4 @layer utilities */
+button.bg-orange,
+.bg-orange.text-white {
+  background-color: var(--color-orange-cta, #C2410C);
+  color: #FFFFFF;
+}
+
+button.bg-orange:hover:not(:disabled),
+.bg-orange.text-white:hover {
+  background-color: var(--color-orange-cta-hover, #9A3412);
+}
+
+[data-theme="light"] .bg-orange .text-white,
+[data-theme="light"] .bg-success.text-white,
+[data-theme="light"] .bg-danger.text-white,
+[data-theme="light"] .bg-info.text-white {
+  color: #FFFFFF;
+}
+
+[data-theme="high-contrast"] button.bg-orange,
+[data-theme="high-contrast"] .bg-orange.text-white,
+[data-theme="high-contrast"] .bg-orange {
+  background-color: #FACC15;
+  color: #000000;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

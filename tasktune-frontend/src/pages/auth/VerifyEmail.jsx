@@ -73,7 +73,7 @@ export default function VerifyEmail() {
   const toggleLanguage = () => setLanguage(language === 'ar' ? 'en' : 'ar');
 
   return (
-    <div dir={dir} className="min-h-screen bg-bg flex items-center justify-center px-4 py-8">
+    <main id="main-content" dir={dir} className="min-h-screen bg-bg flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-md">
         <div className="flex justify-end mb-4">
           <button
@@ -183,6 +183,6 @@ export default function VerifyEmail() {
           </button>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

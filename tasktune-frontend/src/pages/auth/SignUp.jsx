@@ -311,8 +311,8 @@ export default function SignUp() {
                 className="flex-1 bg-bg border border-border rounded-lg px-4 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors"
                 placeholder={`Department ${i + 1}`} />
               {departments.length > 1 && (
-                <button onClick={() => removeDepartment(i)} className="p-2 text-text-muted hover:text-danger rounded-lg hover:bg-surface-hover transition-colors">
-                  <X size={16} />
+                <button type="button" aria-label={`Remove department ${i + 1}`} onClick={() => removeDepartment(i)} className="p-2 text-text-muted hover:text-danger rounded-lg hover:bg-surface-hover transition-colors">
+                  <X size={16} aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -334,8 +334,8 @@ export default function SignUp() {
                 className="flex-1 bg-bg border border-border rounded-lg px-4 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-orange transition-colors"
                 placeholder={`Position ${i + 1}`} />
               {positions.length > 1 && (
-                <button onClick={() => removePosition(i)} className="p-2 text-text-muted hover:text-danger rounded-lg hover:bg-surface-hover transition-colors">
-                  <X size={16} />
+                <button type="button" aria-label={`Remove position ${i + 1}`} onClick={() => removePosition(i)} className="p-2 text-text-muted hover:text-danger rounded-lg hover:bg-surface-hover transition-colors">
+                  <X size={16} aria-hidden="true" />
                 </button>
               )}
             </div>

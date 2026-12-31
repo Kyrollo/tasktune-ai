@@ -130,7 +130,7 @@ export default function FrozenWorkspace() {
   const toggleLanguage = () => setLanguage(language === 'ar' ? 'en' : 'ar');
 
   return (
-    <div dir={dir} className="min-h-screen bg-bg text-text-primary flex items-center justify-center px-4 py-8">
+    <main id="main-content" dir={dir} className="min-h-screen bg-bg text-text-primary flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-2xl min-w-0">
         <div className="flex justify-end mb-4">
           <button
@@ -315,6 +315,6 @@ export default function FrozenWorkspace() {
           </div>
         </section>
       </div>
-    </div>
+    </main>
   );
 }

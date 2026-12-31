@@ -133,12 +133,12 @@ export default function Notifications() {
               </div>
               <div className="flex items-center gap-1">
                 {!n.read && (
-                  <button onClick={() => markRead(n.id)} className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-success" title="Mark as read">
-                    <Check size={14} />
+                  <button type="button" onClick={() => markRead(n.id)} aria-label="Mark notification as read" className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-success" title="Mark as read">
+                    <Check size={14} aria-hidden="true" />
                   </button>
                 )}
-                <button onClick={() => remove(n.id)} className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-danger" title="Remove">
-                  <Trash2 size={14} />
+                <button type="button" onClick={() => remove(n.id)} aria-label="Remove notification" className="p-1.5 rounded hover:bg-surface-hover text-text-secondary hover:text-danger" title="Remove">
+                  <Trash2 size={14} aria-hidden="true" />
                 </button>
               </div>
             </div>

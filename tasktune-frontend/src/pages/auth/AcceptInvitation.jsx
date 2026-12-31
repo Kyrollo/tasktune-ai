@@ -73,8 +73,8 @@ export default function AcceptInvitation() {
   };
 
   return (
-    <div className="min-h-screen bg-bg text-text-primary flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-6 sm:p-8 shadow-xl">
+    <main id="main-content" className="min-h-screen bg-bg text-text-primary flex items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md bg-surface border border-border rounded-xl p-6 sm:p-8 shadow-sm">
         <div className="flex items-start justify-between gap-3 mb-6">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 bg-orange rounded-xl flex items-center justify-center shrink-0">
@@ -154,6 +154,6 @@ export default function AcceptInvitation() {
           <Link to="/login" className="text-orange hover:underline">{isAr ? 'تسجيل الدخول' : 'Sign In'}</Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

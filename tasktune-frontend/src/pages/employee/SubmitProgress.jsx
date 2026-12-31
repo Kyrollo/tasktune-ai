@@ -263,10 +263,11 @@ export default function SubmitProgress() {
                           <span className="text-sm text-text-primary truncate">{f.name}</span>
                           <button
                             type="button"
+                            aria-label={`Remove attachment ${f.name}`}
                             onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                            className="text-text-muted hover:text-danger shrink-0 ml-2"
+                            className="text-text-muted hover:text-danger shrink-0 ms-2"
                           >
-                            <X size={14} />
+                            <X size={14} aria-hidden="true" />
                           </button>
                         </div>
                       ))}
@@ -319,26 +320,20 @@ export default function SubmitProgress() {
             {/* AI Analyze Button */}
             <div className="mt-4 pt-4 border-t border-border">
               <button
+                type="button"
                 onClick={handleAiAnalyze}
                 disabled={aiLoading}
-                className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-300 relative overflow-hidden group"
-                style={{
-                  background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%)',
-                  color: 'white',
-                  boxShadow: '0 4px 15px rgba(99, 102, 241, 0.3)',
-                }}
+                className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg text-sm font-semibold bg-orange hover:bg-orange-hover text-white transition-colors disabled:opacity-50"
               >
-                <span className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 {aiLoading ? (
                   <>
-                    <Loader2 size={18} className="animate-spin" />
+                    <Loader2 size={18} className="animate-spin" aria-hidden="true" />
                     Analyzing with AI...
                   </>
                 ) : (
                   <>
-                    <Bot size={18} />
+                    <Bot size={18} aria-hidden="true" />
                     <span>AI Progress Analysis</span>
-                    <span className="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">Agent 3</span>
                   </>
                 )}
               </button>
@@ -355,19 +350,21 @@ export default function SubmitProgress() {
             <Card>
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #6366f1, #a855f7)' }}>
-                    <Bot size={18} className="text-white" />
+                  <div className="w-8 h-8 rounded-lg bg-orange-light flex items-center justify-center">
+                    <Bot size={18} className="text-orange" aria-hidden="true" />
                   </div>
                   <div>
                     <h3 className="text-base font-semibold text-text-primary">AI Progress Analysis</h3>
-                    <p className="text-xs text-text-muted">Powered by Llama 3.3 70B</p>
+                    <p className="text-xs text-text-muted">Configured workspace AI provider (BYOK)</p>
                   </div>
                 </div>
                 <button
+                  type="button"
+                  aria-label="Close AI progress analysis"
                   onClick={() => { setShowAiPanel(false); setAiAnalysis(null); setAiError(null); }}
                   className="text-text-muted hover:text-text-primary transition-colors p-1 rounded-lg hover:bg-border/50"
                 >
-                  <X size={16} />
+                  <X size={16} aria-hidden="true" />
                 </button>
               </div>
 

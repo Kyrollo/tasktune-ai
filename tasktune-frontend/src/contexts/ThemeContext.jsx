@@ -10,7 +10,7 @@ export const THEME_COLLECTIONS = [
     label: 'Midnight Obsidian',
     description: 'Deep carbon canvas with high-energy amber accents',
     mode: 'dark',
-    swatches: ['#0A0A0A', '#111111', '#F97316', '#FFFFFF'],
+    swatches: ['#0C0F14', '#131820', '#C2410C', '#F3F5F8'],
   },
   {
     id: 'graphite',
@@ -24,7 +24,7 @@ export const THEME_COLLECTIONS = [
     label: 'Daylight Clean',
     description: 'Crisp porcelain workspace for bright offices',
     mode: 'light',
-    swatches: ['#F5F7FA', '#FFFFFF', '#EA580C', '#0F172A'],
+    swatches: ['#F7F8FA', '#FFFFFF', '#C2410C', '#0F172A'],
   },
   {
     id: 'ocean',

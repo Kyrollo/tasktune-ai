@@ -196,6 +196,7 @@ export default function TopHeader({ title, onOpenMobileMenu, chatOpen = false, o
           <button
             type="button"
             onClick={() => navigate(user.isPlatformAdmin ? '/settings' : `/profile/${user.id}`)}
+            aria-label={t('Open profile', 'Open profile') + `: ${user.name}`}
             className="flex items-center gap-3 text-start hover:opacity-90 transition-opacity"
           >
             <div className="w-8 h-8 rounded-full bg-orange/20 flex items-center justify-center text-orange text-sm font-medium">
