@@ -3,8 +3,11 @@ import { check, sleep } from 'k6';
 import { Rate, Trend } from 'k6/metrics';
 
 const BASE_URL = __ENV.API_BASE_URL || 'http://localhost:5000/api';
-const DEMO_EMAIL = __ENV.LOAD_EMAIL || 'ceo@tasktune.ai';
-const DEMO_PASSWORD = __ENV.LOAD_PASSWORD || 'Password123!';
+const LOAD_EMAIL = __ENV.LOAD_EMAIL || '';
+const LOAD_PASSWORD = __ENV.LOAD_PASSWORD || '';
+if (!LOAD_EMAIL || !LOAD_PASSWORD) {
+  throw new Error('LOAD_EMAIL and LOAD_PASSWORD environment variables are required (no hardcoded demo credentials).');
+}
 
 const apiErrors = new Rate('api_errors');
 const dashboardLatency = new Trend('dashboard_latency');
@@ -27,7 +30,7 @@ export const options = {
 export function setup() {
   const loginRes = http.post(
     `${BASE_URL}/auth/login`,
-    JSON.stringify({ email: DEMO_EMAIL, password: DEMO_PASSWORD }),
+    JSON.stringify({ email: LOAD_EMAIL, password: LOAD_PASSWORD }),
     { headers: { 'Content-Type': 'application/json' } }
   );
   check(loginRes, { 'setup login succeeded': (r) => r.status === 200 });

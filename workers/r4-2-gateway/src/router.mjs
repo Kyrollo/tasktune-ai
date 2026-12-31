@@ -10,8 +10,9 @@ import {
   WebCryptoJwtService,
 } from "./core/auth_boundary.mjs";
 import { InMemoryAuditLogger } from "./core/audit.mjs";
-import { InMemoryTenantStore, TenantScopedRepository } from "./core/d1_repo.mjs";
-import { validateEnvBindings } from "./core/env.mjs";
+import { InMemoryTenantStore } from "./core/d1_repo.mjs";
+import { handleInMemoryTestRoute } from "./core/in_memory_test_routes.mjs";
+import { assertSafeEnvironmentConfig, validateEnvBindings } from "./core/env.mjs";
 import { GatewayError, errorResponse, getCorrelationId, jsonResponse, readBoundedBody, readBoundedJson } from "./core/errors.mjs";
 import { DEFAULT_SECURITY_HEADERS, emitStructuredLog, parseOrCreateTraceparent } from "./core/observability.mjs";
 import { InMemoryReplayGuard, verifyHmacEnvelopeV4 } from "./core/hmac.mjs";
@@ -37,17 +38,9 @@ import { handleContactInquiry, resolveRequestLocale } from "./core/email_service
 import {
   enforcePlatformRoutePermission,
   enforceTenantRoutePermission,
-  serializePermissionMatrix,
 } from "./core/permission_matrix.mjs";
 import { evaluateQuotaDecision } from "./core/quota_guard.mjs";
 import { D1TenantScopedRepository } from "./core/d1_sql_repo.mjs";
-import { runAgent1Ts } from "./agents/agent1_ts.mjs";
-import {
-  runAgent2TaskGuidanceTs,
-  runAgent3ProgressTrackingTs,
-  runAgent4ReportTs,
-  runAgent5EmailTs,
-} from "./agents/agents_2_to_5_ts.mjs";
 
 export function createR42Gateway(deps = {}) {
   const store = deps.store || new InMemoryTenantStore();
@@ -127,26 +120,60 @@ export function createR42Gateway(deps = {}) {
           return jsonResponse({ status: "live", service: "tasktune-r4-2-gateway" }, 200, correlationId);
         }
         if (path === "/api/health/ready" && request.method === "GET") {
+          let dbOk = false;
+          let schemaVersion = null;
+          if (env?.DB) {
+            try {
+              const ping = await env.DB.prepare("SELECT 1 AS ok").first();
+              dbOk = Boolean(ping && Number(ping.ok) === 1);
+              if (dbOk) {
+                try {
+                  const mig = await env.DB
+                    .prepare("SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1")
+                    .first();
+                  schemaVersion = mig?.version || null;
+                } catch {
+                  schemaVersion = "unknown";
+                }
+              }
+            } catch {
+              dbOk = false;
+            }
+          }
+          const persistentAuthEnabled = env?.ENABLE_PERSISTENT_AUTH === "true";
+          const hasAbuseLimiter = Boolean(env?.ABUSE_LIMITER_DO?.idFromName);
+          const ready =
+            dbOk &&
+            envInfo.hasJwtSecret &&
+            (!persistentAuthEnabled || envInfo.hasHmacKeyring || env?.ENVIRONMENT === "local") &&
+            envInfo.issues.length === 0;
           return jsonResponse(
             {
-              status: "ready-foundation-only",
-              hasD1: envInfo.hasD1,
-              hasJwtSecret: envInfo.hasJwtSecret,
-              hasHmacKeyring: envInfo.hasHmacKeyring,
-              passwordPolicy: passwordHasher.status || "CUSTOM",
-              productionAuthReady: false,
+              status: ready ? "ready" : "not_ready",
+              persistentAuthEnabled,
+              productionAuthReady: ready && persistentAuthEnabled,
+              schemaVersion,
+              checks: {
+                db: dbOk,
+                jwtSecret: envInfo.hasJwtSecret,
+                hmacKeyring: envInfo.hasHmacKeyring,
+                abuseLimiter: hasAbuseLimiter,
+                configIssuesCount: envInfo.issues.length,
+              },
+              passwordPolicy: persistentAuthEnabled ? "PBKDF2-SHA256-100000" : (passwordHasher.status || "BLOCKED"),
             },
-            200,
+            ready ? 200 : 503,
             correlationId,
           );
         }
         if (path === "/api/auth/policy-status" && request.method === "GET") {
+          const persistentAuthEnabled = env?.ENABLE_PERSISTENT_AUTH === "true";
           return jsonResponse(
             {
-              passwordHasher: passwordHasher.status || "CUSTOM",
-              mfa: mfaVerifier.status || "CUSTOM",
-              productionLoginEnabled: false,
-              selectedOption: null,
+              passwordHasher: persistentAuthEnabled ? "PBKDF2-SHA256-100000" : (passwordHasher.status || "BLOCKED"),
+              mfa: persistentAuthEnabled ? "TOTP-RFC6238-AES256GCM" : (mfaVerifier.status || "UNCONFIGURED"),
+              productionLoginEnabled: persistentAuthEnabled,
+              selectedOption: persistentAuthEnabled ? "PBKDF2-SHA256-100k" : null,
             },
             200,
             correlationId,
@@ -155,6 +182,9 @@ export function createR42Gateway(deps = {}) {
         if (path === "/api/runtime/capabilities" && request.method === "GET") {
           return jsonResponse(getRuntimeCapabilitiesSnapshot(env), 200, correlationId);
         }
+
+        // Fail closed if staging/production ever loads unsafe test/demo/fake provider flags.
+        assertSafeEnvironmentConfig(env);
 
         // Global PLATFORM_READ_ONLY guard (always keeps GDPR export, user erasure, health, and logout open!)
         assertNotPlatformReadOnly(env, request.method, path);
@@ -474,169 +504,23 @@ export function createR42Gateway(deps = {}) {
           throw new GatewayError(404, "NOT_FOUND", `Route not migrated or unknown: ${path}`);
         }
 
-        const repo = new TenantScopedRepository(store, tenant, audit);
-
-        // ── P0 Security / Audit Routes ──────────────────────────────────
         if (path === "/api/security/roles" && request.method === "GET") {
           return jsonResponse({ role: tenant.role, companyId: tenant.companyId, userId: tenant.userId }, 200, correlationId, quotaHeaders);
         }
-        if (path === "/api/security/permission-matrix" && request.method === "GET") {
-          if (!["CEO", "Admin"].includes(tenant.role)) {
-            throw new GatewayError(403, "FORBIDDEN", "Only CEO or Admin may view the server permission matrix.");
-          }
-          return jsonResponse(serializePermissionMatrix(), 200, correlationId, quotaHeaders);
-        }
-        if (path === "/api/audit-logs" && request.method === "GET") {
-          requireRole(tenant, "Admin");
-          return jsonResponse({ items: await audit.listByTenant(tenant.companyId, url.searchParams.get("limit")) }, 200, correlationId);
-        }
 
-        // ── P1 Projects ─────────────────────────────────────────────────
-        if (path === "/api/projects" && request.method === "GET") {
-          return jsonResponse({ items: await repo.listProjects(url.searchParams.get("limit")) }, 200, correlationId);
-        }
-        if (path === "/api/projects" && request.method === "POST") {
-          requireRole(tenant, "Manager");
-          const body = await readBoundedJson(request);
-          assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
-          if (!body?.name || String(body.name).trim().length < 2) {
-            throw new GatewayError(400, "VALIDATION_ERROR", "Project name (>=2 chars) required.");
-          }
-          const created = await repo.createProject({ name: body.name, description: body.description || "", correlationId });
-          return jsonResponse(created, 201, correlationId);
-        }
-        const projMatch = path.match(/^\/api\/projects\/(\d+)$/);
-        if (projMatch && request.method === "GET") {
-          const row = await repo.getProject(projMatch[1]);
-          if (!row) throw new GatewayError(404, "NOT_FOUND", "Project not found.");
-          return jsonResponse(row, 200, correlationId);
-        }
-
-        // ── P1 Tasks / Comments / Subtasks ──────────────────────────────
-        if (path === "/api/tasks" && request.method === "GET") {
-          return jsonResponse({ items: await repo.listTasks({ status: url.searchParams.get("status"), limit: url.searchParams.get("limit") }) }, 200, correlationId);
-        }
-        if (path === "/api/tasks" && request.method === "POST") {
-          const body = await readBoundedJson(request);
-          assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
-          if (!body?.title || String(body.title).trim().length < 2) {
-            throw new GatewayError(400, "VALIDATION_ERROR", "Task title (>=2 chars) required.");
-          }
-          const created = await repo.createTask({
-            projectId: body.projectId ?? null,
-            title: body.title,
-            description: body.description || "",
-            status: body.status || "Todo",
+        if (deps.useInMemory === true) {
+          return handleInMemoryTestRoute({
+            request,
+            env,
+            path,
+            url,
+            tenant,
             correlationId,
+            quotaHeaders,
+            rl,
+            store,
+            audit,
           });
-          return jsonResponse(created, 201, correlationId);
-        }
-        const taskMatch = path.match(/^\/api\/tasks\/(\d+)$/);
-        if (taskMatch && request.method === "GET") {
-          const row = await repo.getTask(taskMatch[1]);
-          if (!row) throw new GatewayError(404, "NOT_FOUND", "Task not found.");
-          return jsonResponse(row, 200, correlationId);
-        }
-        if (taskMatch && request.method === "PATCH") {
-          const body = await readBoundedJson(request);
-          assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
-          if (!body?.status || !Number.isInteger(Number(body?.expectedVersion))) {
-            throw new GatewayError(400, "VALIDATION_ERROR", "status and expectedVersion (int) required.");
-          }
-          return jsonResponse(await repo.updateTaskStatusOptimistic(taskMatch[1], { status: body.status, expectedVersion: body.expectedVersion, correlationId }), 200, correlationId);
-        }
-        const commentMatch = path.match(/^\/api\/tasks\/(\d+)\/comments$/);
-        if (commentMatch && request.method === "GET") {
-          return jsonResponse({ items: await repo.listTaskComments(commentMatch[1]) }, 200, correlationId);
-        }
-        if (commentMatch && request.method === "POST") {
-          const body = await readBoundedJson(request);
-          if (!body?.content || !String(body.content).trim()) {
-            throw new GatewayError(400, "VALIDATION_ERROR", "Comment content required.");
-          }
-          return jsonResponse(await repo.addTaskComment(commentMatch[1], { content: body.content, correlationId }), 201, correlationId);
-        }
-        const subListMatch = path.match(/^\/api\/tasks\/(\d+)\/subtasks$/);
-        if (subListMatch && request.method === "GET") {
-          return jsonResponse({ items: await repo.listSubtasks(subListMatch[1]) }, 200, correlationId);
-        }
-        if (subListMatch && request.method === "POST") {
-          const body = await readBoundedJson(request);
-          if (!body?.title || !String(body.title).trim()) {
-            throw new GatewayError(400, "VALIDATION_ERROR", "Subtask title required.");
-          }
-          return jsonResponse(await repo.createSubtask(subListMatch[1], { title: body.title }), 201, correlationId);
-        }
-        const subMatch = path.match(/^\/api\/subtasks\/(\d+)$/);
-        if (subMatch && request.method === "PATCH") {
-          const body = await readBoundedJson(request);
-          if (typeof body?.isCompleted !== "boolean" || !Number.isInteger(Number(body?.expectedVersion))) {
-            throw new GatewayError(400, "VALIDATION_ERROR", "isCompleted (bool) and expectedVersion (int) required.");
-          }
-          return jsonResponse(await repo.toggleSubtaskOptimistic(subMatch[1], { expectedVersion: body.expectedVersion, isCompleted: body.isCompleted }), 200, correlationId);
-        }
-
-        // ── P1 Safe Users Read & Masked AI Configs ──────────────────────
-        if (path === "/api/users" && request.method === "GET") {
-          requireRole(tenant, "Admin");
-          return jsonResponse({ items: await repo.listUsersSafe() }, 200, correlationId);
-        }
-        if (path === "/api/ai-configs" && request.method === "GET") {
-          requireRole(tenant, "Admin");
-          return jsonResponse({ items: await repo.listAiConfigsMasked() }, 200, correlationId);
-        }
-        const aiMatch = path.match(/^\/api\/ai-configs\/([a-z0-9_-]{2,64})$/i);
-        if (aiMatch && request.method === "PUT") {
-          requireRole(tenant, "Admin");
-          const body = await readBoundedJson(request);
-          assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
-          if (!body?.provider || !body?.model) {
-            throw new GatewayError(400, "VALIDATION_ERROR", "provider and model required.");
-          }
-          return jsonResponse(
-            await repo.upsertAiConfig({
-              agentKey: aiMatch[1],
-              provider: body.provider,
-              model: body.model,
-              baseUrl: body.baseUrl || "",
-              isEnabled: body.isEnabled !== false,
-              correlationId,
-            }),
-            200,
-            correlationId,
-          );
-        }
-
-        // ── P1 Tenant Usage Summary ─────────────────────────────────────
-        if (path === "/api/tenant/usage" && request.method === "GET") {
-          return jsonResponse({ companyId: tenant.companyId, rateLimitRemaining: rl.remaining }, 200, correlationId);
-        }
-
-        // ── P1 Isolated Agent Dispatch (dryRun default — no paid LLM) ───
-        const agentMatch = path.match(/^\/api\/agents\/([a-z0-9_]+)\/invoke$/i);
-        if (agentMatch && request.method === "POST") {
-          if (!deps.useInMemory) {
-            const d1Repo = new D1TenantScopedRepository(env.DB, tenant);
-            if (await d1Repo.isAiSuspended()) {
-              throw new GatewayError(403, "AI_SUSPENDED", "AI operations are suspended for this company.");
-            }
-          }
-          const body = await readBoundedJson(request);
-          assertBodyTenantMatches(tenant, body?.company_id ?? body?.companyId);
-          const dryRun = body?.dryRun !== false;
-          if (!dryRun) {
-            throw new GatewayError(503, "AI_RESERVATION_UNAVAILABLE", "Live invocation requires an atomic quota reservation.");
-          }
-          const payload = body?.input ?? body;
-          const key = agentMatch[1];
-          let result;
-          if (key === "agent1_chatbot") result = await runAgent1Ts(payload, { dryRun });
-          else if (key === "agent2_task_guidance") result = await runAgent2TaskGuidanceTs(payload, { dryRun });
-          else if (key === "agent3_progress_tracking") result = await runAgent3ProgressTrackingTs(payload, { dryRun });
-          else if (key === "agent4_Report_Agent") result = await runAgent4ReportTs(payload, { dryRun });
-          else if (key === "agent5_email") result = await runAgent5EmailTs(payload, { dryRun });
-          else throw new GatewayError(404, "UNKNOWN_AGENT", `Unknown agent: ${key}`);
-          return jsonResponse({ ...result, companyId: tenant.companyId }, 200, correlationId, quotaHeaders);
         }
 
         throw new GatewayError(404, "NOT_FOUND", `Route not migrated or unknown: ${path}`);

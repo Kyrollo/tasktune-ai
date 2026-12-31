@@ -13,8 +13,15 @@ import { BILLING_DISCLOSURE_TEXT } from "./ai/capabilities.mjs";
 
 export function resolveEmailProviderMode(env = {}) {
   const configured = typeof env?.EMAIL_PROVIDER === "string" ? env.EMAIL_PROVIDER.trim().toLowerCase() : "";
+  const envName = typeof env?.ENVIRONMENT === "string" ? env.ENVIRONMENT.trim().toLowerCase() : "";
+  const deployed = envName === "staging" || envName === "production";
   if (configured === "resend") return "resend";
-  if (configured === "local_fake") return "local_fake";
+  if (configured === "local_fake") {
+    if (deployed) {
+      throw new GatewayError(503, "UNSAFE_ENVIRONMENT_CONFIG", "local_fake email provider is forbidden in staging/production.");
+    }
+    return "local_fake";
+  }
   return "disabled";
 }
 
@@ -49,7 +56,13 @@ export function createEmailProvider(env = {}) {
 
 export function resolveScannerMode(env = {}) {
   const configured = typeof env?.MALWARE_SCANNER_PROVIDER === "string" ? env.MALWARE_SCANNER_PROVIDER.trim().toLowerCase() : "";
-  if (configured === "local_eicar") return "local_eicar";
+  const envName = typeof env?.ENVIRONMENT === "string" ? env.ENVIRONMENT.trim().toLowerCase() : "";
+  if (configured === "local_eicar") {
+    if (envName === "staging" || envName === "production") {
+      throw new GatewayError(503, "UNSAFE_ENVIRONMENT_CONFIG", "local_eicar malware scanner is forbidden in staging/production.");
+    }
+    return "local_eicar";
+  }
   if (configured === "public_virustotal" || configured === "public_free") {
     throw new GatewayError(403, "PUBLIC_SCANNER_PROHIBITED", "Public sample-sharing malware scanners are strictly prohibited (GDPR/confidentiality violation — RSK-23).");
   }

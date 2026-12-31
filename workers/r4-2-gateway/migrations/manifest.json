@@ -1,0 +1,189 @@
+{
+  "schemaChain": "tasktune-d1-unified",
+  "authoritativeBackend": "workers/r4-2-gateway",
+  "migrationCount": 26,
+  "migrations": [
+    {
+      "version": "0001",
+      "filename": "0001_initial_d1_schema.sql",
+      "path": "workers/api/migrations/0001_initial_d1_schema.sql",
+      "sha256": "0d1c812063c16d3b3019323fc44ef929aad2c66dda3f8055fc307cac3fa04dd0",
+      "bytes": 6041
+    },
+    {
+      "version": "0002",
+      "filename": "0002_schema_migrations_and_tracking.sql",
+      "path": "workers/api/migrations/0002_schema_migrations_and_tracking.sql",
+      "sha256": "6ca5a4eb1530a64229f0508e5df9cf5b41f331fe9f1b6387a9e53a4e19fd9c14",
+      "bytes": 566
+    },
+    {
+      "version": "0003",
+      "filename": "0003_subtasks_and_conversations.sql",
+      "path": "workers/api/migrations/0003_subtasks_and_conversations.sql",
+      "sha256": "b0b81c469678b0eab5a0383fc34ad297a394af6cc2fb63e6bec267d08b7d4f73",
+      "bytes": 2072
+    },
+    {
+      "version": "0004",
+      "filename": "0004_knowledge_rag_and_quotas.sql",
+      "path": "workers/api/migrations/0004_knowledge_rag_and_quotas.sql",
+      "sha256": "766ba27f6d214192a59e79bce005e78bee7269b86dae124dec7d44f699ba12e1",
+      "bytes": 1701
+    },
+    {
+      "version": "0005",
+      "filename": "0005_p1_schema_parity.sql",
+      "path": "workers/r4-2-gateway/migrations/0005_p1_schema_parity.sql",
+      "sha256": "21508f529d1690ef8848c7b94daecc63b336f6e28e5ab1fbffbb80dcf708371a",
+      "bytes": 971
+    },
+    {
+      "version": "0006",
+      "filename": "0006_wave2_schema_foundation.sql",
+      "path": "workers/r4-2-gateway/migrations/0006_wave2_schema_foundation.sql",
+      "sha256": "574047dbb6acefab525e9e61d1923af4d0becaf2376fca20a2a36fc530083a2e",
+      "bytes": 19068
+    },
+    {
+      "version": "0007",
+      "filename": "0007_daily_request_usage.sql",
+      "path": "workers/r4-2-gateway/migrations/0007_daily_request_usage.sql",
+      "sha256": "fc8ce5b8c1e4e03187f4c4adb6b152bf8c39a6574271d382b279010d93a1e304",
+      "bytes": 290
+    },
+    {
+      "version": "0008",
+      "filename": "0008_task_creators.sql",
+      "path": "workers/r4-2-gateway/migrations/0008_task_creators.sql",
+      "sha256": "d113a51925a4447d74bb69fe910bec20e6c263330906f8e2288dfc50e09b4351",
+      "bytes": 514
+    },
+    {
+      "version": "0009",
+      "filename": "0009_user_settings.sql",
+      "path": "workers/r4-2-gateway/migrations/0009_user_settings.sql",
+      "sha256": "92b505b4508d5a7251d9e5de6cdf2f34c693284f6e136ccb798b4175fa552ef9",
+      "bytes": 455
+    },
+    {
+      "version": "0010",
+      "filename": "0010_core_domain_parity.sql",
+      "path": "workers/r4-2-gateway/migrations/0010_core_domain_parity.sql",
+      "sha256": "d8c27f7dacb5a1fb050f168b712659a3f1aadb9b1c43261c8b2f63d369f8bc2d",
+      "bytes": 2636
+    },
+    {
+      "version": "0011",
+      "filename": "0011_task_progress_and_guidance.sql",
+      "path": "workers/r4-2-gateway/migrations/0011_task_progress_and_guidance.sql",
+      "sha256": "2532b3ebbfd9d4109ccfc78ce01fd1c0d96914996e33c12ea6a0082d542a720e",
+      "bytes": 1809
+    },
+    {
+      "version": "0012",
+      "filename": "0012_cf05_auth_sessions_mfa_tokens.sql",
+      "path": "workers/r4-2-gateway/migrations/0012_cf05_auth_sessions_mfa_tokens.sql",
+      "sha256": "0967689adb5a14a9fb7df4c062a7ae35d2df3804113e6cec3bd3c3572f3f8c0b",
+      "bytes": 2365
+    },
+    {
+      "version": "0013",
+      "filename": "0013_cf06_billing_quota_files_jobs.sql",
+      "path": "workers/r4-2-gateway/migrations/0013_cf06_billing_quota_files_jobs.sql",
+      "sha256": "96ad53c33bf604c8cd3fe6a401d1274bb6fbe5092ed761279d1b005ef15fdf44",
+      "bytes": 6379
+    },
+    {
+      "version": "0014",
+      "filename": "0014_saas_identity_control_plane.sql",
+      "path": "workers/r4-2-gateway/migrations/0014_saas_identity_control_plane.sql",
+      "sha256": "859bd549b15a486ce050e1bde6a6db420525bc9780c4d778e0e6b6990f029c65",
+      "bytes": 10328
+    },
+    {
+      "version": "0015",
+      "filename": "0015_billing_webhooks_and_entitlement_meters.sql",
+      "path": "workers/r4-2-gateway/migrations/0015_billing_webhooks_and_entitlement_meters.sql",
+      "sha256": "c6627f666c41debb5a9664b0de8a9649d93bd83cf8fe0bc45fb5bb3fc38655ae",
+      "bytes": 4531
+    },
+    {
+      "version": "0016",
+      "filename": "0016_ai_provider_registry_and_byok_vault.sql",
+      "path": "workers/r4-2-gateway/migrations/0016_ai_provider_registry_and_byok_vault.sql",
+      "sha256": "b882283b23343933d5e12153d3a32404fdd6d4409cb3a50af462ac4dca44b75c",
+      "bytes": 11496
+    },
+    {
+      "version": "0017",
+      "filename": "0017_ai_usage_attribution_and_egress_audit.sql",
+      "path": "workers/r4-2-gateway/migrations/0017_ai_usage_attribution_and_egress_audit.sql",
+      "sha256": "64a8c6b109321368b43a9143c885c18d4480f014eb7952015bacb8b3ab5d0944",
+      "bytes": 2482
+    },
+    {
+      "version": "0018",
+      "filename": "0018_rag_embedding_profiles_and_fts5.sql",
+      "path": "workers/r4-2-gateway/migrations/0018_rag_embedding_profiles_and_fts5.sql",
+      "sha256": "cb3e32c2661fb29ddd3d7050901b959f08089540ab425f39ce2ffa4bd3c7657d",
+      "bytes": 3812
+    },
+    {
+      "version": "0019",
+      "filename": "0019_tenant_regions_quotas_and_gdpr.sql",
+      "path": "workers/r4-2-gateway/migrations/0019_tenant_regions_quotas_and_gdpr.sql",
+      "sha256": "401bf18912f5b18ef34ef0b64fe73e7465e1e79511d0a22e91cd544f6a7f8b9f",
+      "bytes": 2600
+    },
+    {
+      "version": "0020",
+      "filename": "0020_phase1_identity_platform_mfa.sql",
+      "path": "workers/r4-2-gateway/migrations/0020_phase1_identity_platform_mfa.sql",
+      "sha256": "6836657cc67f4c61b40171ef66894f11827ef06c00633e8cdb71f591c4ee2add",
+      "bytes": 1126
+    },
+    {
+      "version": "0021",
+      "filename": "0021_phase2_email_outbox_settings.sql",
+      "path": "workers/r4-2-gateway/migrations/0021_phase2_email_outbox_settings.sql",
+      "sha256": "2cd4c2300a745954bfff5610d769c0f933b0a3ecdc2665063848a428f00c1f71",
+      "bytes": 3872
+    },
+    {
+      "version": "0022",
+      "filename": "0022_phase4_work_reviews_and_parity.sql",
+      "path": "workers/r4-2-gateway/migrations/0022_phase4_work_reviews_and_parity.sql",
+      "sha256": "4a601fb912cb653bae32f05b808fe1a73a01de7b0684d45e8d3ddf59263a902e",
+      "bytes": 2298
+    },
+    {
+      "version": "0023",
+      "filename": "0023_phase5_paddle_plans_and_lifecycle.sql",
+      "path": "workers/r4-2-gateway/migrations/0023_phase5_paddle_plans_and_lifecycle.sql",
+      "sha256": "68041c90d3e8f6c717f67d447b280d18a1f3496d9afed4e2c2e19490e15534f0",
+      "bytes": 8763
+    },
+    {
+      "version": "0024",
+      "filename": "0024_phase6_hr_modules.sql",
+      "path": "workers/r4-2-gateway/migrations/0024_phase6_hr_modules.sql",
+      "sha256": "234b85b6fa06d003349ca35903dc961b76c8b4e41d9a0fe01c6f2b9c91e53397",
+      "bytes": 12667
+    },
+    {
+      "version": "0025",
+      "filename": "0025_phase7_payroll.sql",
+      "path": "workers/r4-2-gateway/migrations/0025_phase7_payroll.sql",
+      "sha256": "bc8d3c8ca612ef1f2e6362956be6767fe4587ad8d5831924117336dc57a13eb0",
+      "bytes": 3532
+    },
+    {
+      "version": "0026",
+      "filename": "0026_phase8_ai_agents_runtime.sql",
+      "path": "workers/r4-2-gateway/migrations/0026_phase8_ai_agents_runtime.sql",
+      "sha256": "091293188a8bbed9df2e7fe4a4072edc762951b3f74b1c145db65113e3cc31ff",
+      "bytes": 3732
+    }
+  ]
+}

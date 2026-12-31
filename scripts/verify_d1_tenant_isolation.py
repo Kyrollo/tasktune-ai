@@ -43,9 +43,13 @@ GATEWAY_RAW_DB_ALLOWLIST = {
     "hr_workforce_repo.mjs",
     "hr_payroll_repo.mjs",
     "ai_agents_runtime.mjs",
+    "auth_helpers.mjs",
+    "platform_auth_service.mjs",
+    "export_service.mjs",
 }
 SECRET_COLUMN_ALLOWLIST = {
     "cf05_auth_service.mjs",
+    "platform_auth_service.mjs",
     "control_plane_repo.mjs",
     "password_policy.mjs",
     "byok_crypto.mjs",

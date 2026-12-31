@@ -11,7 +11,7 @@ All numbered scripts live in `tasktune-backend/Script Database/Migrations/`. New
 
 | Sequence | Filename | Purpose | Preconditions | Idempotency & Tx Safety | `SchemaMigrations` Tracked | SHA-256 Checksum |
 |---|---|---|---|---|---|---|
-| `000` (Base) | `tasktune-backend/Script Database/setup_database.sql` | Initial TaskTune 23-table schema | Fresh empty instance (`DROP DATABASE` if `TaskTuneAIDatabase` exists) | **Destructive** (not idempotent) | No (creates base schema) | `EC63CA832F73A6962296BAFE7E01779894CC4D7916663F78925711A0E63D62F3` |
+| `000` (Base) | `tasktune-backend/Script Database/setup_database.sql` | Initial TaskTune 23-table schema | Fresh empty instance (guarded with `RAISERROR` + `SET NOEXEC ON` on lines 1–5; never execute verbatim) | **Guarded / Legacy Dev Only** | No (creates base schema) | `119FF116A3CA2491B79BF30EBA716FE105D1C4BF4E85D0B60F6F2AF9FA451827` |
 | `002` | `20261117_002_account_security.sql` | Refresh tokens, password reset tokens, auth lockout fields, `CompanyId` hardening | `000` | `IF OBJECT_ID` / `COL_LENGTH` guards | No (pre-registry) | `835A5F7AE038432192BF47DB69560342843069B0044D20808288EFE2FF1587F6` |
 | `003` | `20261117_003_communication_approval_outbox.sql` | `CommunicationApprovals`, `CommunicationOutbox`, dead-letter columns | `002` | `IF OBJECT_ID` / `COL_LENGTH` guards | No | `6AD370C38C7848918DAC52CBFD8AD8EF0E10058B3BF7EC1F2187EFF1570372C3` |
 | `004` | `20261117_004_communication_outbox_leases.sql` | Outbox lease columns & retry locking support | `003` | `COL_LENGTH` / `sys.indexes` guards | No | `BAB204F3DE914F9EE056D76D171099C6AF15B9D85939E81BB9CD73BA811A72F8` |

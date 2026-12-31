@@ -1,3 +1,9 @@
+-- SAFETY GUARD: Legacy local dev-only demo fixture script. NEVER execute against persistent or production databases.
+-- Drops and recreates [TaskTuneAIDatabase] and seeds synthetic local accounts.
+RAISERROR(N'BLOCKED: setup_database.sql is a destructive legacy local-dev demo script. Do not execute verbatim.', 16, 1);
+SET NOEXEC ON;
+GO
+
 USE [master]
 GO
 
