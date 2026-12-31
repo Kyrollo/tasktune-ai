@@ -22,7 +22,10 @@ jobs:
       - run: python -m pip install pytest
       - run: python -m pytest scripts/tests/test_r4_migrations.py -q
       - run: python scripts/verify_r4_wave2.py
-      - run: node --test "workers/*/tests/*.test.mjs"
+      - run: python scripts/verify_d1_tenant_isolation.py
+      - run: python scripts/verify_rev4_free_template.py
+      - run: python scripts/verify_es_governance.py
+      - run: node --test "workers/*/tests/*.test.mjs" "workers/r4-2-gateway/tests/isolation/*.test.mjs"
 
   backend:
     name: Backend build and regression tests

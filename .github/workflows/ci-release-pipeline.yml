@@ -7,7 +7,7 @@ name: TaskTune SaaS CI/CD Release Pipeline (Charter §10.2)
 on:
   pull_request:
   push:
-    branches: [main, feat/saas-v1]
+    branches: [main, development, feat/saas-v1]
   workflow_dispatch:
     inputs:
       target_env:
@@ -75,8 +75,8 @@ jobs:
       - run: npm run build
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run browser E2E suites against built dist (33 journeys: 10 RC + 23 SaaS/Rev4)
-        run: npx playwright test e2e/cloudflare-rc-journeys.spec.js e2e/saas-20-journeys.spec.js --reporter=list
+      - name: Run browser E2E suites against built dist (RC, SaaS/Rev4 & Phase 6 A11y/RTL/CSP)
+        run: npx playwright test e2e/cloudflare-rc-journeys.spec.js e2e/saas-20-journeys.spec.js e2e/phase6-a11y-rtl-visual.spec.js --reporter=list
       - name: Upload built frontend artifact (immutable SHA)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
