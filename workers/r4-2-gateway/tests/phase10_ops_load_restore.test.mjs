@@ -193,9 +193,9 @@ test("Phase 10.1 Load & Fairness: 300 requests across 3 tenants; noisy neighbor 
   assert.equal(counts.health200, 2);
 });
 
-test("Phase 10.2 Timed Backup & Restore Drill across all 26 migrations (0001-0026)", async (t) => {
+test("Phase 10.2 Timed Backup & Restore Drill across all 27 migrations (0001-0027)", async (t) => {
   const { db, migrations } = await setup(t);
-  assert.equal(migrations.length, 26);
+  assert.equal(migrations.length, 27);
 
   const hashDbState = (target) => {
     const tables = ["companies", "users", "departments", "projects", "tasks", "payroll_components", "payroll_periods", "payslips", "ai_agent_controls", "ai_agent_runs", "ai_agent_drafts"];

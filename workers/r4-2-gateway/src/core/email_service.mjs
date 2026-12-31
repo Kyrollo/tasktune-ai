@@ -896,7 +896,7 @@ export async function enqueueTransactionalEmail(db, env = {}, {
     return { outboxId, status: "Suppressed", deduplicated: false };
   }
   if (dispatchNow && mode !== "disabled") {
-    const row = await db.prepare("SELECT * FROM transactional_email_outbox WHERE id = ?").bind(outboxId).first();
+    const row = await db.prepare("SELECT id, company_id, idempotency_key, template_key, priority, locale, recipient_email, from_header, reply_to_email, subject, html_body, text_body, status, attempts, max_attempts, next_attempt_at, provider, provider_message_id, last_error, correlation_id, created_at, updated_at, sent_at FROM transactional_email_outbox WHERE id = ?").bind(outboxId).first();
     const res = await dispatchSingleOutboxRow(db, env, row, settings);
     return { outboxId, ...res, deduplicated: false };
   }
@@ -917,7 +917,7 @@ export async function drainTransactionalEmailOutbox(db, env = {}, { maxBatch = 1
     settings = await getPlatformEmailSettings(db);
     const res = await db
       .prepare(
-        `SELECT * FROM transactional_email_outbox
+        `SELECT id, company_id, idempotency_key, template_key, priority, locale, recipient_email, from_header, reply_to_email, subject, html_body, text_body, status, attempts, max_attempts, next_attempt_at, provider, provider_message_id, last_error, correlation_id, created_at, updated_at, sent_at FROM transactional_email_outbox
          WHERE status IN ('Queued', 'DeferredQuota', 'Failed') AND next_attempt_at <= ?
          ORDER BY priority ASC, next_attempt_at ASC, id ASC
          LIMIT ?`,

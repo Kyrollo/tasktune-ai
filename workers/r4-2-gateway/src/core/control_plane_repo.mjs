@@ -1015,7 +1015,7 @@ export async function handlePlatformRoute({ request, db, path, url, platformCtx,
     const planId = Number(pEdit[1]);
     const body = await readBoundedJson(request);
     const reason = requireAuditReason(body);
-    const existing = await db.prepare("SELECT * FROM subscription_plans WHERE id = ?").bind(planId).first();
+    const existing = await db.prepare("SELECT id, code, name, monthly_price_cents, max_users, max_daily_ai_tokens, max_storage_mb, features_json, is_active, created_at, trial_days, annual_price_cents, currency, paddle_monthly_price_id, paddle_annual_price_id, version, updated_at FROM subscription_plans WHERE id = ?").bind(planId).first();
     if (!existing) throw new GatewayError(404, "NOT_FOUND", "Plan not found.");
     const currVersion = Number(existing.version || 1);
     if (body?.expectedVersion !== undefined && body?.expectedVersion !== null && Number(body.expectedVersion) !== currVersion) {

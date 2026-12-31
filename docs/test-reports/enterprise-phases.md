@@ -25,3 +25,14 @@
 - Prepended non-destructive `RAISERROR` + `SET NOEXEC ON` guard above `USE [master]` in `tasktune-backend/Script Database/setup_database.sql` (never executed; updated canonical LF SHA-256 in `scripts/data/MIGRATION_REGISTRY.md`).
 - Created `workers/r4-2-gateway/tests/no_demo_leak.test.mjs` and `docs/release/DEMO_REMOVAL_REPORT.md`.
 - Verification: `r4-2-gateway` `123/123`, `pytest tasktune-agents/tests` `86/86`, frontend `eslint` `0/0`, `vite build` `PASS` (`5.27s`), `dist/assets/*.js` demo scan `0` hits.
+
+## Phase 3 — Multi-Tenant Integrity, SQL Query Audit & Migration 0027
+- Created additive idempotent `workers/r4-2-gateway/migrations/0027_enterprise_indexes_and_integrity.sql` (`SHA-256: 1cebe8ab79eecae04aa529608c5720de081aa93222c66de091b6c5952999a4ed`): `113` total `idx_*` composite tenant-scoped indexes + `18` `BEFORE INSERT/UPDATE` tenant FK triggers enforcing `companies(id)` on all 9 HR/Payroll tables from `0024`/`0025` lacking FKs. Registered in `scripts/tests/test_r4_migrations.py` & `migrations/manifest.json` (`27` migrations).
+- Eliminated ALL `71` `SELECT *` queries across 10 gateway files (replaced with schema-verified explicit column lists from SQLite `PRAGMA table_info`). `0` remaining.
+- Eliminated ALL dynamic `${table}` SQL interpolations in `organization_repo.mjs` (replaced with static allowlisted SQL statements).
+- Bounded ALL remaining `.all()` SELECT queries with explicit `LIMIT` (`hr_workforce_repo.mjs`, `hr_leave_repo.mjs`, `d1_sql_repo.mjs`, `p1_identity_repo.mjs`, `p3_ai_kb_core_repo.mjs`, `region_and_free_controls.mjs`, `organization_repo.mjs`).
+- Added keyset/cursor pagination (`src/core/pagination.mjs`) + `hasMore`/`nextCursor` metadata on `users`, `audit_logs`, `projects`, and `tasks` (backwards-compatible with `page`/`totalCount`).
+- Upgraded `scripts/verify_d1_tenant_isolation.py` to enforce `0` `SELECT *`, `0` dynamic table interpolation, and `0` unbounded `.all()` across all `71` gateway source files (`PASS`, `82` total files checked, `0` errors).
+- Updated `PROJECT_MASTER_REPORT.md` links for deleted `demo.py` files and `phase10_ops_load_restore.test.mjs` migration count (`26 -> 27`).
+- Added `tests/query_plan_and_integrity.test.mjs` (`EXPLAIN QUERY PLAN` on 200-tenant DB, 9 HR/Payroll triggers, cursor pagination) & `tests/isolation/adversarial_cross_tenant.test.mjs` (all 10 domains + spoofed tenant IDs + webhook spoofing + revoked session/membership + suspended writes + 60 concurrent interleaved A/B reads).
+- Verification: `r4-2-gateway` `128/128`, `pytest scripts/tests` `70/70`, `verify_d1_tenant_isolation.py` `PASS` (`82` files, `0` errors).

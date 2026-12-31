@@ -194,9 +194,9 @@ export async function listAiLogs(repo, { page = 1, pageSize = 50 } = {}) {
 
 export async function getKbAssignees(repo) {
   const [usersRes, deptsRes, posRes] = await Promise.all([
-    repo.db.prepare("SELECT id, display_name, email FROM users WHERE company_id = ? AND is_active = 1 ORDER BY display_name ASC").bind(repo.companyId).all(),
-    repo.db.prepare("SELECT id, department_name FROM departments WHERE company_id = ? ORDER BY department_name ASC").bind(repo.companyId).all(),
-    repo.db.prepare("SELECT id, position_title FROM positions WHERE company_id = ? ORDER BY position_title ASC").bind(repo.companyId).all(),
+    repo.db.prepare("SELECT id, display_name, email FROM users WHERE company_id = ? AND is_active = 1 ORDER BY display_name ASC LIMIT 500").bind(repo.companyId).all(),
+    repo.db.prepare("SELECT id, department_name FROM departments WHERE company_id = ? ORDER BY department_name ASC LIMIT 500").bind(repo.companyId).all(),
+    repo.db.prepare("SELECT id, position_title FROM positions WHERE company_id = ? ORDER BY position_title ASC LIMIT 500").bind(repo.companyId).all(),
   ]);
   return {
     users: (usersRes.results || []).map((u) => ({ userId: Number(u.id), fullName: u.display_name, email: u.email })),
@@ -208,7 +208,7 @@ export async function getKbAssignees(repo) {
 
 async function _getUserOrgIds(repo) {
   const res = await repo.db
-    .prepare("SELECT department_id, position_id FROM user_org_assignments WHERE company_id = ? AND user_id = ?")
+    .prepare("SELECT department_id, position_id FROM user_org_assignments WHERE company_id = ? AND user_id = ? LIMIT 100")
     .bind(repo.companyId, repo.tenant.userId)
     .all();
   const deptIds = new Set();

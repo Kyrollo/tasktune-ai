@@ -152,7 +152,7 @@ export class D1TenantScopedRepository {
        FROM bugs b JOIN users u ON u.company_id=b.company_id AND u.id=b.reported_by
        JOIN tasks ON tasks.company_id=b.company_id AND tasks.id=b.task_id
        WHERE b.company_id=? AND (? IS NULL OR b.task_id=?) AND ${scope.sql}
-       ORDER BY b.created_at DESC, b.id DESC`
+       ORDER BY b.created_at DESC, b.id DESC LIMIT 200`
     ).bind(this.companyId,taskId,taskId,...scope.binds).all();
     return rows.results;
   }
@@ -387,7 +387,11 @@ export class D1TenantScopedRepository {
       )
       .bind(...binds)
       .all();
-    return { items: (res.results || []).map(mapProjectListItem), totalCount };
+    const rawItems = res.results || [];
+    const mapped = rawItems.map(mapProjectListItem);
+    const hasMore = isKeyset ? rawItems.length === lim : offset + rawItems.length < totalCount;
+    const nextCursor = isKeyset && mapped.length > 0 ? String(mapped[mapped.length - 1].projectId ?? rawItems[rawItems.length - 1].id) : null;
+    return { items: mapped, totalCount, hasMore, nextCursor };
   }
 
   async getProject(id) {
@@ -676,11 +680,14 @@ export class D1TenantScopedRepository {
       .bind(...queryBinds)
       .all();
 
-    const items = await this._hydrateTasks(res.results || []);
+    const rawTaskRows = res.results || [];
+    const items = await this._hydrateTasks(rawTaskRows);
     const pageNumber = pagination.page ?? 1;
     const pageSize = pagination.pageSize ?? pagination.limit ?? 25;
     const totalPages = totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize);
-    return { items, totalCount, pageNumber, pageSize, totalPages };
+    const hasMore = isKeyset ? rawTaskRows.length === pagination.limit : (pagination.offset ?? 0) + rawTaskRows.length < totalCount;
+    const nextCursor = isKeyset && rawTaskRows.length > 0 ? String(rawTaskRows[rawTaskRows.length - 1].id) : null;
+    return { items, totalCount, pageNumber, pageSize, totalPages, hasMore, nextCursor };
   }
 
   async getTask(id) {
@@ -1117,7 +1124,7 @@ export class D1TenantScopedRepository {
   async updateSubtask(taskId, id, { title, description, status, sortOrder, expectedVersion }) {
     if (!await this.getTask(taskId)) throw new GatewayError(404, "NOT_FOUND", "Task not found.");
     const existing = await this.db
-      .prepare(`SELECT * FROM subtasks WHERE company_id = ? AND task_id = ? AND id = ?`)
+      .prepare(`SELECT company_id, id, task_id, title, is_completed, sort_order, version, created_at, updated_at, status, description FROM subtasks WHERE company_id = ? AND task_id = ? AND id = ?`)
       .bind(this.companyId, Number(taskId), Number(id))
       .first();
     if (!existing) throw new GatewayError(404, "NOT_FOUND", "Subtask not found in tenant scope.");

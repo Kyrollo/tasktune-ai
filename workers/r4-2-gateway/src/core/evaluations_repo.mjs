@@ -575,7 +575,7 @@ export async function updateEmployeeReview(repo, id, body, correlationId = "") {
     throw new GatewayError(403, "FORBIDDEN", "Only Supervisor, Manager, HR, CEO, or Admin may update periodic employee reviews.");
   }
   const existing = await db
-    .prepare("SELECT * FROM employee_reviews WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, employee_user_id, reviewer_user_id, review_period, overall_score, quality_score, timeliness_score, collaboration_score, strengths, improvements, summary, status, acknowledged_at, version, created_at, updated_at FROM employee_reviews WHERE company_id = ? AND id = ?")
     .bind(companyId, Number(id))
     .first();
   if (!existing) throw new GatewayError(404, "NOT_FOUND", "Employee review not found.");
@@ -635,7 +635,7 @@ export async function updateEmployeeReview(repo, id, body, correlationId = "") {
 export async function acknowledgeEmployeeReview(repo, id, correlationId = "") {
   const { db, companyId, tenant } = repo;
   const existing = await db
-    .prepare("SELECT * FROM employee_reviews WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, employee_user_id, reviewer_user_id, review_period, overall_score, quality_score, timeliness_score, collaboration_score, strengths, improvements, summary, status, acknowledged_at, version, created_at, updated_at FROM employee_reviews WHERE company_id = ? AND id = ?")
     .bind(companyId, Number(id))
     .first();
   if (!existing) throw new GatewayError(404, "NOT_FOUND", "Employee review not found.");

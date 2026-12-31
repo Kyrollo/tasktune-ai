@@ -1,7 +1,7 @@
 {
   "schemaChain": "tasktune-d1-unified",
   "authoritativeBackend": "workers/r4-2-gateway",
-  "migrationCount": 26,
+  "migrationCount": 27,
   "migrations": [
     {
       "version": "0001",
@@ -184,6 +184,13 @@
       "path": "workers/r4-2-gateway/migrations/0026_phase8_ai_agents_runtime.sql",
       "sha256": "091293188a8bbed9df2e7fe4a4072edc762951b3f74b1c145db65113e3cc31ff",
       "bytes": 3732
+    },
+    {
+      "version": "0027",
+      "filename": "0027_enterprise_indexes_and_integrity.sql",
+      "path": "workers/r4-2-gateway/migrations/0027_enterprise_indexes_and_integrity.sql",
+      "sha256": "1cebe8ab79eecae04aa529608c5720de081aa93222c66de091b6c5952999a4ed",
+      "bytes": 11180
     }
   ]
 }

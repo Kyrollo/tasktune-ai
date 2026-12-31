@@ -470,7 +470,7 @@ export async function completeSandboxCheckout(db, tenant, sessionToken, env = {}
     );
   }
   const session = await db
-    .prepare("SELECT * FROM billing_checkout_sessions WHERE company_id = ? AND session_token = ?")
+    .prepare("SELECT company_id, id, session_token, external_session_id, requested_by_user_id, plan_id, billing_interval, provider, status, amount_cents, currency, checkout_url, created_at, expires_at, completed_at FROM billing_checkout_sessions WHERE company_id = ? AND session_token = ?")
     .bind(tenant.companyId, sessionToken)
     .first();
   if (!session) throw new GatewayError(404, "NOT_FOUND", "Checkout session not found.");
@@ -910,8 +910,8 @@ export async function handleBillingWebhook({ request, db, env = {}, correlationI
 
   if (eventType === "checkout.session.completed") {
     const session = refs.sessionToken
-      ? await db.prepare("SELECT * FROM billing_checkout_sessions WHERE session_token = ?").bind(String(refs.sessionToken)).first()
-      : await db.prepare("SELECT * FROM billing_checkout_sessions WHERE external_session_id = ?").bind(String(refs.extSessionId)).first();
+      ? await db.prepare("SELECT company_id, id, session_token, external_session_id, requested_by_user_id, plan_id, billing_interval, provider, status, amount_cents, currency, checkout_url, created_at, expires_at, completed_at FROM billing_checkout_sessions WHERE session_token = ?").bind(String(refs.sessionToken)).first()
+      : await db.prepare("SELECT company_id, id, session_token, external_session_id, requested_by_user_id, plan_id, billing_interval, provider, status, amount_cents, currency, checkout_url, created_at, expires_at, completed_at FROM billing_checkout_sessions WHERE external_session_id = ?").bind(String(refs.extSessionId)).first();
     if (!session) throw new GatewayError(404, "NOT_FOUND", "Checkout session not found.");
     await activateCheckoutSession(db, session, {
       externalSubscriptionId: refs.extSubId,
@@ -924,9 +924,9 @@ export async function handleBillingWebhook({ request, db, env = {}, correlationI
     });
   } else if (eventType === "transaction.completed" || eventType === "subscription.activated") {
     const session = refs.sessionToken
-      ? await db.prepare("SELECT * FROM billing_checkout_sessions WHERE session_token = ? AND status = 'Pending'").bind(String(refs.sessionToken)).first()
+      ? await db.prepare("SELECT company_id, id, session_token, external_session_id, requested_by_user_id, plan_id, billing_interval, provider, status, amount_cents, currency, checkout_url, created_at, expires_at, completed_at FROM billing_checkout_sessions WHERE session_token = ? AND status = 'Pending'").bind(String(refs.sessionToken)).first()
       : (refs.extSessionId
-          ? await db.prepare("SELECT * FROM billing_checkout_sessions WHERE external_session_id = ? AND status = 'Pending'").bind(String(refs.extSessionId)).first()
+          ? await db.prepare("SELECT company_id, id, session_token, external_session_id, requested_by_user_id, plan_id, billing_interval, provider, status, amount_cents, currency, checkout_url, created_at, expires_at, completed_at FROM billing_checkout_sessions WHERE external_session_id = ? AND status = 'Pending'").bind(String(refs.extSessionId)).first()
           : null);
     if (session) {
       await activateCheckoutSession(db, session, {

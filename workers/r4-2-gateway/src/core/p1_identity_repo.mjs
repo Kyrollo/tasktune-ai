@@ -5,6 +5,7 @@
 //   - CompaniesController.cs (2 actions)
 //   - AuditLogsController.cs (2 actions)
 
+import { buildCursorPage, decodeCursor, encodeCursor, parsePageLimit } from "./pagination.mjs";
 import { GatewayError } from "./errors.mjs";
 import { redactSecrets } from "./provider_egress.mjs";
 import { enqueueTransactionalEmail, resolveAppBaseUrl, resolveRequestLocale } from "./email_service.mjs";
@@ -92,15 +93,21 @@ async function assertDeptPosInTenant(repo, departmentId, positionId) {
 
 // ── UsersController (10 actions) ─────────────────────────────────────────
 
-export async function listUsers(repo, { page = 1, pageSize = 25, includeInactive = false } = {}) {
+export async function listUsers(repo, { page = 1, pageSize = 25, includeInactive = false, cursor = null } = {}) {
   const p = Math.max(1, Math.trunc(Number(page) || 1));
-  const ps = Math.min(Math.max(1, Math.trunc(Number(pageSize) || 25)), 100);
-  const where = includeInactive ? "u.company_id = ?" : "u.company_id = ? AND u.is_active = 1";
+  const ps = parsePageLimit(pageSize, 25, 100);
+  const decodedCursor = cursor ? decodeCursor(cursor) : null;
+  const baseWhere = includeInactive ? "u.company_id = ?" : "u.company_id = ? AND u.is_active = 1";
   const countRow = await repo.db
-    .prepare(`SELECT COUNT(*) AS cnt FROM users u WHERE ${where}`)
+    .prepare(`SELECT COUNT(*) AS cnt FROM users u WHERE ${baseWhere}`)
     .bind(repo.companyId)
     .first();
   const totalCount = Number(countRow?.cnt || 0);
+  const where = decodedCursor?.id !== undefined ? `${baseWhere} AND u.id > ?` : baseWhere;
+  const queryBinds = decodedCursor?.id !== undefined
+    ? [repo.companyId, Number(decodedCursor.id), ps + 1]
+    : [repo.companyId, ps, (p - 1) * ps];
+  const tail = decodedCursor?.id !== undefined ? "ORDER BY u.id ASC LIMIT ?" : "ORDER BY u.id ASC LIMIT ? OFFSET ?";
   const { results } = await repo.db
     .prepare(
       `SELECT u.id, u.email, u.display_name, u.role, u.role_code, u.is_active,
@@ -110,13 +117,23 @@ export async function listUsers(repo, { page = 1, pageSize = 25, includeInactive
        LEFT JOIN departments d ON d.company_id = oa.company_id AND d.id = oa.department_id
        LEFT JOIN positions pos ON pos.company_id = oa.company_id AND pos.id = oa.position_id
        WHERE ${where}
-       ORDER BY u.id ASC
-       LIMIT ? OFFSET ?`,
+       ${tail}`,
     )
-    .bind(repo.companyId, ps, (p - 1) * ps)
+    .bind(...queryBinds)
     .all();
 
-  const items = (results || []).map((u) => {
+  const rawRows = results || [];
+  const pageData = decodedCursor?.id !== undefined
+    ? buildCursorPage(rawRows, ps, (r) => ({ id: Number(r.id) }))
+    : {
+        slice: rawRows,
+        hasMore: (p - 1) * ps + rawRows.length < totalCount,
+        nextCursor: (p - 1) * ps + rawRows.length < totalCount && rawRows.length > 0
+          ? encodeCursor({ id: Number(rawRows[rawRows.length - 1].id) })
+          : null,
+      };
+
+  const items = pageData.slice.map((u) => {
     const { firstName, lastName } = splitName(u.display_name);
     return {
       userId: Number(u.id),
@@ -133,7 +150,7 @@ export async function listUsers(repo, { page = 1, pageSize = 25, includeInactive
       positionTitle: u.position_title ?? null,
     };
   });
-  return { items, totalCount };
+  return { items, totalCount, hasMore: pageData.hasMore, nextCursor: pageData.nextCursor };
 }
 
 export async function listAssignableUsers(repo) {
@@ -146,7 +163,8 @@ export async function listAssignableUsers(repo) {
        LEFT JOIN departments d ON d.company_id = oa.company_id AND d.id = oa.department_id
        LEFT JOIN positions pos ON pos.company_id = oa.company_id AND pos.id = oa.position_id
        WHERE u.company_id = ? AND u.is_active = 1
-       ORDER BY u.display_name ASC, u.id ASC`,
+       ORDER BY u.display_name ASC, u.id ASC
+       LIMIT 500`,
     )
     .bind(repo.companyId)
     .all();
@@ -778,9 +796,10 @@ export async function updateCurrentCompanyDto(repo, body, correlationId = "") {
 
 // ── AuditLogsController (2 actions — exact .NET DTO + CSV export) ────────
 
-export async function listAuditLogsDto(repo, { resourceType = null, action = null, page = 1, pageSize = 50 } = {}) {
+export async function listAuditLogsDto(repo, { resourceType = null, action = null, page = 1, pageSize = 50, cursor = null } = {}) {
   const p = Math.max(1, Math.trunc(Number(page) || 1));
-  const ps = Math.min(Math.max(1, Math.trunc(Number(pageSize) || 50)), 100);
+  const ps = parsePageLimit(pageSize, 50, 100);
+  const decodedCursor = cursor ? decodeCursor(cursor) : null;
   const conds = ["a.company_id = ?"];
   const binds = [repo.companyId];
   if (resourceType && String(resourceType).trim()) {
@@ -791,12 +810,21 @@ export async function listAuditLogsDto(repo, { resourceType = null, action = nul
     conds.push("a.action = ?");
     binds.push(String(action).trim());
   }
-  const where = conds.join(" AND ");
+  const baseWhere = conds.join(" AND ");
   const countRow = await repo.db
-    .prepare(`SELECT COUNT(*) AS cnt FROM audit_logs a WHERE ${where}`)
+    .prepare(`SELECT COUNT(*) AS cnt FROM audit_logs a WHERE ${baseWhere}`)
     .bind(...binds)
     .first();
   const totalCount = Number(countRow?.cnt || 0);
+
+  const pageConds = [...conds];
+  const pageBinds = [...binds];
+  if (decodedCursor?.id !== undefined) {
+    pageConds.push("a.id < ?");
+    pageBinds.push(Number(decodedCursor.id));
+  }
+  const tail = decodedCursor?.id !== undefined ? "ORDER BY a.id DESC LIMIT ?" : "ORDER BY a.created_at DESC, a.id DESC LIMIT ? OFFSET ?";
+  const queryBinds = decodedCursor?.id !== undefined ? [...pageBinds, ps + 1] : [...pageBinds, ps, (p - 1) * ps];
 
   const { results } = await repo.db
     .prepare(
@@ -804,15 +832,25 @@ export async function listAuditLogsDto(repo, { resourceType = null, action = nul
               a.metadata_json, a.correlation_id, a.created_at
        FROM audit_logs a
        LEFT JOIN users u ON u.company_id = a.company_id AND u.id = a.actor_user_id
-       WHERE ${where}
-       ORDER BY a.created_at DESC, a.id DESC
-       LIMIT ? OFFSET ?`,
+       WHERE ${pageConds.join(" AND ")}
+       ${tail}`,
     )
-    .bind(...binds, ps, (p - 1) * ps)
+    .bind(...queryBinds)
     .all();
 
+  const rawRows = results || [];
+  const pageData = decodedCursor?.id !== undefined
+    ? buildCursorPage(rawRows, ps, (r) => ({ id: Number(r.id) }))
+    : {
+        slice: rawRows,
+        hasMore: (p - 1) * ps + rawRows.length < totalCount,
+        nextCursor: (p - 1) * ps + rawRows.length < totalCount && rawRows.length > 0
+          ? encodeCursor({ id: Number(rawRows[rawRows.length - 1].id) })
+          : null,
+      };
+
   return {
-    items: (results || []).map((l) => ({
+    items: pageData.slice.map((l) => ({
       logId: Number(l.id),
       userId: l.actor_user_id !== null ? Number(l.actor_user_id) : null,
       userName: l.user_name ?? null,
@@ -825,6 +863,8 @@ export async function listAuditLogsDto(repo, { resourceType = null, action = nul
       timestamp: l.created_at,
     })),
     totalCount,
+    hasMore: pageData.hasMore,
+    nextCursor: pageData.nextCursor,
   };
 }
 

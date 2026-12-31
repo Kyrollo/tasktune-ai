@@ -17,9 +17,9 @@ export async function getWorkforceSummary(repo) {
   const appRow = isHr
     ? await repo.db.prepare("SELECT COUNT(*) AS cnt FROM job_applicants WHERE company_id = ? AND stage NOT IN ('hired', 'rejected')").bind(repo.companyId).first()
     : { cnt: 0 };
-  const onbRows = await repo.db.prepare("SELECT employee_user_id FROM onboarding_tasks WHERE company_id = ? AND status = 'open'").bind(repo.companyId).all();
-  const expRows = await repo.db.prepare("SELECT user_id FROM expense_claims WHERE company_id = ? AND status = 'pending'").bind(repo.companyId).all();
-  const goalRows = await repo.db.prepare("SELECT user_id FROM performance_goals WHERE company_id = ? AND status = 'active'").bind(repo.companyId).all();
+  const onbRows = await repo.db.prepare("SELECT employee_user_id FROM onboarding_tasks WHERE company_id = ? AND status = 'open' LIMIT 500").bind(repo.companyId).all();
+  const expRows = await repo.db.prepare("SELECT user_id FROM expense_claims WHERE company_id = ? AND status = 'pending' LIMIT 500").bind(repo.companyId).all();
+  const goalRows = await repo.db.prepare("SELECT user_id FROM performance_goals WHERE company_id = ? AND status = 'active' LIMIT 500").bind(repo.companyId).all();
   const assetRow = await repo.db.prepare("SELECT COUNT(*) AS cnt FROM company_assets WHERE company_id = ? AND assigned_to_user_id = ? AND status = 'assigned'").bind(repo.companyId, repo.tenant.userId).first();
   return {
     applicantsInPipeline: Number(appRow?.cnt ?? 0),
@@ -35,11 +35,15 @@ export async function listApplicants(repo, { stage = null, page = 1, pageSize = 
   const p = Math.max(1, Number(page) || 1);
   const ps = Math.min(100, Math.max(1, Number(pageSize) || 50));
   const s = stage ? String(stage).trim().toLowerCase() : null;
+  const offset = (p - 1) * ps;
+  const countRow = s
+    ? await repo.db.prepare("SELECT COUNT(*) AS cnt FROM job_applicants WHERE company_id = ? AND stage = ?").bind(repo.companyId, s).first()
+    : await repo.db.prepare("SELECT COUNT(*) AS cnt FROM job_applicants WHERE company_id = ?").bind(repo.companyId).first();
   const rows = s
-    ? await repo.db.prepare("SELECT * FROM job_applicants WHERE company_id = ? AND stage = ? ORDER BY updated_at DESC").bind(repo.companyId, s).all()
-    : await repo.db.prepare("SELECT * FROM job_applicants WHERE company_id = ? ORDER BY updated_at DESC").bind(repo.companyId).all();
+    ? await repo.db.prepare("SELECT company_id, id, candidate_name, email, phone, job_title, source, stage, notes, created_by, version, created_at, updated_at FROM job_applicants WHERE company_id = ? AND stage = ? ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?").bind(repo.companyId, s, ps, offset).all()
+    : await repo.db.prepare("SELECT company_id, id, candidate_name, email, phone, job_title, source, stage, notes, created_by, version, created_at, updated_at FROM job_applicants WHERE company_id = ? ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?").bind(repo.companyId, ps, offset).all();
   const all = rows.results || [];
-  const items = all.slice((p - 1) * ps, p * ps).map((r) => ({
+  const items = all.map((r) => ({
     jobApplicantId: Number(r.id),
     candidateName: r.candidate_name,
     email: r.email,
@@ -52,7 +56,7 @@ export async function listApplicants(repo, { stage = null, page = 1, pageSize = 
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }));
-  return { items, totalCount: all.length, page: p, pageSize: ps };
+  return { items, totalCount: Number(countRow?.cnt ?? 0), page: p, pageSize: ps };
 }
 
 export async function createApplicant(repo, body, correlationId = "") {
@@ -82,7 +86,7 @@ export async function createApplicant(repo, body, correlationId = "") {
 }
 
 export async function updateApplicantStage(repo, id, body, correlationId = "") {
-  const item = await repo.db.prepare("SELECT * FROM job_applicants WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
+  const item = await repo.db.prepare("SELECT company_id, id, candidate_name, email, phone, job_title, source, stage, notes, created_by, version, created_at, updated_at FROM job_applicants WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
   if (!item) throw new GatewayError(404, "NOT_FOUND", "Applicant not found.");
   const next = String(body?.stage ?? "").trim().toLowerCase();
   if (!isValidApplicantTransition(item.stage, next)) {
@@ -105,7 +109,7 @@ export async function listOnboardingTasks(repo, { employeeUserId = null } = {}) 
   const visible = await getVisibleEmployeeIds(repo.db, repo.companyId, repo.tenant.userId, repo.tenant.role);
   const target = employeeUserId ? Number(employeeUserId) : null;
   if (target && !visible.has(target)) throw new GatewayError(404, "NOT_FOUND", "Employee not found.");
-  const res = await repo.db.prepare("SELECT * FROM onboarding_tasks WHERE company_id = ? ORDER BY status ASC, due_date ASC").bind(repo.companyId).all();
+  const res = await repo.db.prepare("SELECT company_id, id, employee_user_id, title, description, due_date, status, created_by, created_at, completed_at FROM onboarding_tasks WHERE company_id = ? ORDER BY status ASC, due_date ASC, id ASC LIMIT 200").bind(repo.companyId).all();
   const items = (res.results || [])
     .filter((r) => visible.has(Number(r.employee_user_id)) && (!target || Number(r.employee_user_id) === target))
     .map((r) => ({
@@ -145,7 +149,7 @@ export async function createOnboardingTask(repo, body, correlationId = "") {
 }
 
 export async function completeOnboardingTask(repo, id, correlationId = "") {
-  const item = await repo.db.prepare("SELECT * FROM onboarding_tasks WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
+  const item = await repo.db.prepare("SELECT company_id, id, employee_user_id, title, description, due_date, status, created_by, created_at, completed_at FROM onboarding_tasks WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
   if (!item) throw new GatewayError(404, "NOT_FOUND", "Onboarding task not found.");
   const visible = await getVisibleEmployeeIds(repo.db, repo.companyId, repo.tenant.userId, repo.tenant.role);
   if (!visible.has(Number(item.employee_user_id))) throw new GatewayError(404, "NOT_FOUND", "Onboarding task not found.");
@@ -166,7 +170,7 @@ export async function listGoals(repo, { employeeUserId = null } = {}) {
   const visible = await getVisibleEmployeeIds(repo.db, repo.companyId, repo.tenant.userId, repo.tenant.role);
   const target = employeeUserId ? Number(employeeUserId) : null;
   if (target && !visible.has(target)) throw new GatewayError(404, "NOT_FOUND", "Employee not found.");
-  const res = await repo.db.prepare("SELECT * FROM performance_goals WHERE company_id = ? ORDER BY end_date DESC").bind(repo.companyId).all();
+  const res = await repo.db.prepare("SELECT company_id, id, user_id, title, description, metric_name, target_value, current_value, start_date, end_date, status, created_by, version, created_at, updated_at FROM performance_goals WHERE company_id = ? ORDER BY end_date DESC, id DESC LIMIT 200").bind(repo.companyId).all();
   const items = (res.results || [])
     .filter((r) => visible.has(Number(r.user_id)) && (!target || Number(r.user_id) === target))
     .map((r) => ({
@@ -214,7 +218,7 @@ export async function createGoal(repo, body, correlationId = "") {
 }
 
 export async function updateGoalProgress(repo, id, body, correlationId = "") {
-  const item = await repo.db.prepare("SELECT * FROM performance_goals WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
+  const item = await repo.db.prepare("SELECT company_id, id, user_id, title, description, metric_name, target_value, current_value, start_date, end_date, status, created_by, version, created_at, updated_at FROM performance_goals WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
   if (!item) throw new GatewayError(404, "NOT_FOUND", "Performance goal not found.");
   const visible = await getVisibleEmployeeIds(repo.db, repo.companyId, repo.tenant.userId, repo.tenant.role);
   if (!visible.has(Number(item.user_id))) throw new GatewayError(404, "NOT_FOUND", "Performance goal not found.");
@@ -249,7 +253,7 @@ export async function listExpenses(repo, { employeeUserId = null } = {}) {
   const visible = await getVisibleEmployeeIds(repo.db, repo.companyId, repo.tenant.userId, repo.tenant.role);
   const target = employeeUserId ? Number(employeeUserId) : null;
   if (target && !visible.has(target)) throw new GatewayError(404, "NOT_FOUND", "Employee not found.");
-  const res = await repo.db.prepare("SELECT * FROM expense_claims WHERE company_id = ? ORDER BY created_at DESC").bind(repo.companyId).all();
+  const res = await repo.db.prepare("SELECT company_id, id, user_id, category, description, amount, currency_code, expense_date, receipt_reference, status, review_comment, reviewed_by, reviewed_at, created_at FROM expense_claims WHERE company_id = ? ORDER BY created_at DESC, id DESC LIMIT 200").bind(repo.companyId).all();
   const items = (res.results || [])
     .filter((r) => visible.has(Number(r.user_id)) && (!target || Number(r.user_id) === target))
     .map((r) => ({
@@ -300,7 +304,7 @@ export async function decideExpense(repo, id, body, correlationId = "") {
   if (!["approved", "rejected"].includes(decision)) {
     throw new GatewayError(400, "VALIDATION_ERROR", "Decision must be approved or rejected.");
   }
-  const item = await repo.db.prepare("SELECT * FROM expense_claims WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
+  const item = await repo.db.prepare("SELECT company_id, id, user_id, category, description, amount, currency_code, expense_date, receipt_reference, status, review_comment, reviewed_by, reviewed_at, created_at FROM expense_claims WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
   if (!item) throw new GatewayError(404, "NOT_FOUND", "Expense claim not found.");
   const visible = await getVisibleEmployeeIds(repo.db, repo.companyId, repo.tenant.userId, repo.tenant.role);
   if (!visible.has(Number(item.user_id))) throw new GatewayError(404, "NOT_FOUND", "Expense claim not found.");
@@ -325,8 +329,8 @@ export async function decideExpense(repo, id, body, correlationId = "") {
 export async function listAssets(repo) {
   const isHr = HR_ADMIN_ROLES.has(repo.tenant.role);
   const res = isHr
-    ? await repo.db.prepare("SELECT * FROM company_assets WHERE company_id = ? ORDER BY name ASC").bind(repo.companyId).all()
-    : await repo.db.prepare("SELECT * FROM company_assets WHERE company_id = ? AND assigned_to_user_id = ? ORDER BY name ASC").bind(repo.companyId, repo.tenant.userId).all();
+    ? await repo.db.prepare("SELECT company_id, id, asset_tag, name, category, serial_number, status, assigned_to_user_id, assigned_at, returned_at, notes, version, created_at FROM company_assets WHERE company_id = ? ORDER BY name ASC, id ASC LIMIT 200").bind(repo.companyId).all()
+    : await repo.db.prepare("SELECT company_id, id, asset_tag, name, category, serial_number, status, assigned_to_user_id, assigned_at, returned_at, notes, version, created_at FROM company_assets WHERE company_id = ? AND assigned_to_user_id = ? ORDER BY name ASC, id ASC LIMIT 200").bind(repo.companyId, repo.tenant.userId).all();
   const items = (res.results || []).map((r) => ({
     companyAssetId: Number(r.id),
     assetTag: r.asset_tag,
@@ -367,7 +371,7 @@ export async function assignAsset(repo, id, body, correlationId = "") {
   const employeeUserId = Number(body?.employeeUserId);
   const emp = await repo.db.prepare("SELECT id FROM users WHERE company_id = ? AND id = ? AND is_active = 1").bind(repo.companyId, employeeUserId).first();
   if (!emp) throw new GatewayError(404, "NOT_FOUND", "Active employee was not found.");
-  const item = await repo.db.prepare("SELECT * FROM company_assets WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
+  const item = await repo.db.prepare("SELECT company_id, id, asset_tag, name, category, serial_number, status, assigned_to_user_id, assigned_at, returned_at, notes, version, created_at FROM company_assets WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
   if (!item) throw new GatewayError(404, "NOT_FOUND", "Asset not found.");
   if (item.status !== "available") throw new GatewayError(409, "CONFLICT", "Only available assets can be assigned.");
   const ts = nowIso();
@@ -383,7 +387,7 @@ export async function assignAsset(repo, id, body, correlationId = "") {
 }
 
 export async function returnAsset(repo, id, correlationId = "") {
-  const item = await repo.db.prepare("SELECT * FROM company_assets WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
+  const item = await repo.db.prepare("SELECT company_id, id, asset_tag, name, category, serial_number, status, assigned_to_user_id, assigned_at, returned_at, notes, version, created_at FROM company_assets WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
   if (!item) throw new GatewayError(404, "NOT_FOUND", "Asset not found.");
   if (item.status !== "assigned") throw new GatewayError(409, "CONFLICT", "This asset is not currently assigned.");
   const ts = nowIso();
@@ -400,7 +404,7 @@ export async function returnAsset(repo, id, correlationId = "") {
 
 // ── Benefits ───────────────────────────────────────────────────────────
 export async function listBenefitPlans(repo) {
-  const res = await repo.db.prepare("SELECT * FROM benefit_plans WHERE company_id = ? AND is_active = 1 ORDER BY name ASC").bind(repo.companyId).all();
+  const res = await repo.db.prepare("SELECT company_id, id, name, provider_name, description, employee_contribution, employer_contribution, currency_code, is_active, effective_from, effective_to, created_at FROM benefit_plans WHERE company_id = ? AND is_active = 1 ORDER BY name ASC, id ASC LIMIT 200").bind(repo.companyId).all();
   return {
     items: (res.results || []).map((r) => ({
       benefitPlanId: Number(r.id),
@@ -479,14 +483,14 @@ export async function listBenefitEnrollments(repo, { employeeUserId = null } = {
 
 export async function enrollBenefit(repo, body, correlationId = "") {
   const benefitPlanId = Number(body?.benefitPlanId);
-  const plan = await repo.db.prepare("SELECT * FROM benefit_plans WHERE company_id = ? AND id = ? AND is_active = 1").bind(repo.companyId, benefitPlanId).first();
+  const plan = await repo.db.prepare("SELECT company_id, id, name, provider_name, description, employee_contribution, employer_contribution, currency_code, is_active, effective_from, effective_to, created_at FROM benefit_plans WHERE company_id = ? AND id = ? AND is_active = 1").bind(repo.companyId, benefitPlanId).first();
   if (!plan) throw new GatewayError(404, "NOT_FOUND", "Active benefit plan was not found.");
   const today = new Date().toISOString().slice(0, 10);
   if (plan.effective_from > today || (plan.effective_to && plan.effective_to < today)) {
     throw new GatewayError(409, "CONFLICT", "This benefit plan is outside its enrollment period.");
   }
   const existing = await repo.db
-    .prepare("SELECT * FROM benefit_enrollments WHERE company_id = ? AND benefit_plan_id = ? AND user_id = ?")
+    .prepare("SELECT company_id, id, benefit_plan_id, user_id, status, notes, reviewed_by, reviewed_at, created_at FROM benefit_enrollments WHERE company_id = ? AND benefit_plan_id = ? AND user_id = ?")
     .bind(repo.companyId, benefitPlanId, repo.tenant.userId)
     .first();
   if (existing && existing.status !== "declined") {
@@ -523,7 +527,7 @@ export async function decideBenefitEnrollment(repo, id, body, correlationId = ""
   if (!["active", "declined"].includes(decision)) {
     throw new GatewayError(400, "VALIDATION_ERROR", "Decision must be active or declined.");
   }
-  const item = await repo.db.prepare("SELECT * FROM benefit_enrollments WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
+  const item = await repo.db.prepare("SELECT company_id, id, benefit_plan_id, user_id, status, notes, reviewed_by, reviewed_at, created_at FROM benefit_enrollments WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(id)).first();
   if (!item) throw new GatewayError(404, "NOT_FOUND", "Benefit enrollment not found.");
   if (item.status !== "pending") throw new GatewayError(409, "CONFLICT", "Only pending benefit enrollments can be decided.");
   const notes = body?.notes ? String(body.notes).trim().slice(0, 1000) : null;

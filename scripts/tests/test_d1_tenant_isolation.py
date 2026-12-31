@@ -43,3 +43,18 @@ def test_gateway_lint_flags_raw_prepare_and_secret_columns(tmp_path):
     report = audit_workers_api(tmp_path, mode="gateway")
     assert report["status"] == "FAIL"
     assert report["error_count"] >= 2
+
+
+def test_gateway_lint_flags_select_star_dynamic_table_and_unbounded_all(tmp_path):
+    (tmp_path / "d1_sql_repo.mjs").write_text(
+        'export async function bad(db, tbl){ '
+        'await db.prepare("SELECT * FROM tasks WHERE company_id = ?").bind(1).all(); '
+        'await db.prepare(`SELECT id FROM ${tbl} WHERE company_id = ?`).bind(1).all(); }\n',
+        encoding="utf-8",
+    )
+    report = audit_workers_api(tmp_path, mode="gateway")
+    assert report["status"] == "FAIL"
+    errs = " | ".join(report["errors"])
+    assert "SELECT *" in errs
+    assert "dynamic table interpolation" in errs
+    assert "Unbounded .all()" in errs

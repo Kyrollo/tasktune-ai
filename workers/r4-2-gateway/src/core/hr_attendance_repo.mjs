@@ -138,7 +138,7 @@ async function findShiftForDate(db, companyId, userId, workDate, timeZoneId) {
 
 export async function listShifts(repo) {
   const res = await repo.db
-    .prepare("SELECT * FROM work_shifts WHERE company_id = ? AND is_active = 1 ORDER BY start_time ASC, name ASC")
+    .prepare("SELECT company_id, id, name, start_time, end_time, break_minutes, grace_minutes, is_active, version, created_at, updated_at FROM work_shifts WHERE company_id = ? AND is_active = 1 ORDER BY start_time ASC, name ASC")
     .bind(repo.companyId)
     .all();
   return { items: (res.results || []).map(mapShift) };
@@ -169,7 +169,7 @@ export async function createShift(repo, body, correlationId = "") {
 export async function updateShift(repo, shiftId, body, correlationId = "") {
   const data = validateShiftBody(body);
   const existing = await repo.db
-    .prepare("SELECT * FROM work_shifts WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, name, start_time, end_time, break_minutes, grace_minutes, is_active, version, created_at, updated_at FROM work_shifts WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(shiftId))
     .first();
   if (!existing) throw new GatewayError(404, "NOT_FOUND", "Work shift not found.");
@@ -285,7 +285,7 @@ export async function assignShift(repo, body, correlationId = "") {
 
 export async function closeAssignment(repo, assignmentId, body, correlationId = "") {
   const row = await repo.db
-    .prepare("SELECT * FROM employee_shift_assignments WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, user_id, work_shift_id, days_of_week_mask, effective_from, effective_to, created_by, created_at FROM employee_shift_assignments WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(assignmentId))
     .first();
   if (!row) throw new GatewayError(404, "NOT_FOUND", "Shift assignment not found.");
@@ -313,7 +313,7 @@ export async function getMyToday(repo) {
   const workDate = getLocalDateInZone(now, cal.timeZoneId);
   const shift = await findShiftForDate(repo.db, repo.companyId, repo.tenant.userId, workDate, cal.timeZoneId);
   const record = await repo.db
-    .prepare("SELECT * FROM attendance_records WHERE company_id = ? AND user_id = ? AND work_date = ?")
+    .prepare("SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records WHERE company_id = ? AND user_id = ? AND work_date = ?")
     .bind(repo.companyId, repo.tenant.userId, workDate)
     .first();
   return {
@@ -335,7 +335,7 @@ export async function clockIn(repo, correlationId = "") {
   const workDate = getLocalDateInZone(now, cal.timeZoneId);
 
   const existing = await repo.db
-    .prepare("SELECT * FROM attendance_records WHERE company_id = ? AND user_id = ? AND work_date = ?")
+    .prepare("SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records WHERE company_id = ? AND user_id = ? AND work_date = ?")
     .bind(repo.companyId, repo.tenant.userId, workDate)
     .first();
   if (existing?.check_in_utc) {
@@ -391,7 +391,7 @@ export async function clockIn(repo, correlationId = "") {
       }),
     ]);
   }
-  const updated = await repo.db.prepare("SELECT * FROM attendance_records WHERE company_id = ? AND id = ?").bind(repo.companyId, recordId).first();
+  const updated = await repo.db.prepare("SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records WHERE company_id = ? AND id = ?").bind(repo.companyId, recordId).first();
   return { message: "Clock-in recorded.", attendance: mapAttendance(updated) };
 }
 
@@ -399,7 +399,7 @@ export async function clockOut(repo, correlationId = "") {
   const nowStr = nowIso();
   const record = await repo.db
     .prepare(
-      `SELECT * FROM attendance_records
+      `SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records
        WHERE company_id = ? AND user_id = ? AND check_in_utc IS NOT NULL AND check_out_utc IS NULL
        ORDER BY work_date DESC LIMIT 1`,
     )
@@ -430,7 +430,7 @@ export async function clockOut(repo, correlationId = "") {
     entityType: "AttendanceRecord", entityId: record.id, correlationId,
     metadata: { earlyLeaveMinutes, workedMinutes, status },
   });
-  const updated = await repo.db.prepare("SELECT * FROM attendance_records WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(record.id)).first();
+  const updated = await repo.db.prepare("SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(record.id)).first();
   return { message: "Clock-out recorded.", attendance: mapAttendance(updated) };
 }
 
@@ -438,7 +438,7 @@ export async function getMyTimesheet(repo, from, to) {
   const { start, end } = validateDateRange(from, to, 92);
   const res = await repo.db
     .prepare(
-      `SELECT * FROM attendance_records
+      `SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records
        WHERE company_id = ? AND user_id = ? AND work_date >= ? AND work_date <= ?
        ORDER BY work_date DESC`,
     )
@@ -483,7 +483,7 @@ export async function getTeamAttendance(repo, from, to, employeeUserId = null) {
   }
   const recRes = await repo.db
     .prepare(
-      `SELECT * FROM attendance_records
+      `SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records
        WHERE company_id = ? AND work_date >= ? AND work_date <= ?
        ORDER BY work_date ASC, user_id ASC`,
     )
@@ -623,7 +623,7 @@ export async function reconcileMissedAttendance(repo, body, correlationId = "") 
 
 export async function adjustAttendance(repo, recordId, body, correlationId = "") {
   const record = await repo.db
-    .prepare("SELECT * FROM attendance_records WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(recordId))
     .first();
   if (!record) throw new GatewayError(404, "NOT_FOUND", "Attendance record not found.");
@@ -658,7 +658,7 @@ export async function adjustAttendance(repo, recordId, body, correlationId = "")
       metadata: { checkInUtc, checkOutUtc, lateMinutes, earlyLeaveMinutes, workedMinutes, status, notes },
     }),
   ]);
-  const updated = await repo.db.prepare("SELECT * FROM attendance_records WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(recordId)).first();
+  const updated = await repo.db.prepare("SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(recordId)).first();
   return { message: "Attendance record adjusted.", attendance: mapAttendance(updated) };
 }
 
@@ -684,7 +684,7 @@ export async function createAttendanceCorrection(repo, body, correlationId = "")
     throw new GatewayError(400, "VALIDATION_ERROR", "A valid attendanceRecordId is required.");
   }
   const record = await repo.db
-    .prepare("SELECT * FROM attendance_records WHERE company_id = ? AND id = ? AND user_id = ?")
+    .prepare("SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records WHERE company_id = ? AND id = ? AND user_id = ?")
     .bind(repo.companyId, attendanceRecordId, repo.tenant.userId)
     .first();
   if (!record) throw new GatewayError(404, "NOT_FOUND", "Attendance record not found.");
@@ -714,13 +714,13 @@ export async function createAttendanceCorrection(repo, body, correlationId = "")
       metadata: { attendanceRecordId, workDate: record.work_date, reqIn, reqOut },
     }),
   ]);
-  const created = await repo.db.prepare("SELECT * FROM attendance_corrections WHERE company_id = ? AND id = ?").bind(repo.companyId, id).first();
+  const created = await repo.db.prepare("SELECT company_id, id, attendance_record_id, user_id, work_date, requested_check_in_utc, requested_check_out_utc, reason, status, reviewed_by, reviewed_at, review_comment, version, created_at, updated_at FROM attendance_corrections WHERE company_id = ? AND id = ?").bind(repo.companyId, id).first();
   return mapCorrection(created);
 }
 
 export async function decideAttendanceCorrection(repo, correctionId, body, correlationId = "") {
   const corr = await repo.db
-    .prepare("SELECT * FROM attendance_corrections WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, attendance_record_id, user_id, work_date, requested_check_in_utc, requested_check_out_utc, reason, status, reviewed_by, reviewed_at, review_comment, version, created_at, updated_at FROM attendance_corrections WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(correctionId))
     .first();
   if (!corr) throw new GatewayError(404, "NOT_FOUND", "Attendance correction not found.");
@@ -746,7 +746,7 @@ export async function decideAttendanceCorrection(repo, correctionId, body, corre
 
   if (approve) {
     const record = await repo.db
-      .prepare("SELECT * FROM attendance_records WHERE company_id = ? AND id = ?")
+      .prepare("SELECT company_id, id, user_id, work_shift_id, work_date, scheduled_start_utc, scheduled_end_utc, check_in_utc, check_out_utc, status, late_minutes, early_leave_minutes, worked_minutes, break_minutes, capture_source, is_manual_adjustment, adjusted_by, adjusted_at, notes, version, created_at, updated_at FROM attendance_records WHERE company_id = ? AND id = ?")
       .bind(repo.companyId, Number(corr.attendance_record_id))
       .first();
     if (!record) throw new GatewayError(404, "NOT_FOUND", "Underlying attendance record not found.");

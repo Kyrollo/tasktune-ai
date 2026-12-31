@@ -84,7 +84,12 @@ PHASE8_ADDITIONS = {
     "workers/r4-2-gateway/migrations/0026_phase8_ai_agents_runtime.sql":
         "091293188a8bbed9df2e7fe4a4072edc762951b3f74b1c145db65113e3cc31ff",
 }
-HASHES = BASELINE | FROZEN_ADDITIONS | CF03_ADDITIONS | CF04_ADDITIONS | CF05_ADDITIONS | CF06_ADDITIONS | SAAS_V1_ADDITIONS | REV4_ADDITIONS | PHASE1_ADDITIONS | PHASE2_ADDITIONS | PHASE4_ADDITIONS | PHASE5_ADDITIONS | PHASE6_ADDITIONS | PHASE7_ADDITIONS | PHASE8_ADDITIONS
+# Explicit approved Enterprise Phase 3 additive migration (composite tenant indexes + HR/Payroll company_id FK triggers).
+ENTERPRISE_0027_ADDITIONS = {
+    "workers/r4-2-gateway/migrations/0027_enterprise_indexes_and_integrity.sql":
+        "1cebe8ab79eecae04aa529608c5720de081aa93222c66de091b6c5952999a4ed",
+}
+HASHES = BASELINE | FROZEN_ADDITIONS | CF03_ADDITIONS | CF04_ADDITIONS | CF05_ADDITIONS | CF06_ADDITIONS | SAAS_V1_ADDITIONS | REV4_ADDITIONS | PHASE1_ADDITIONS | PHASE2_ADDITIONS | PHASE4_ADDITIONS | PHASE5_ADDITIONS | PHASE6_ADDITIONS | PHASE7_ADDITIONS | PHASE8_ADDITIONS | ENTERPRISE_0027_ADDITIONS
 FILES = sorted((ROOT / p for p in HASHES if p.endswith(".sql")), key=lambda p: p.name)
 
 
@@ -106,7 +111,8 @@ def test_frozen_assets():
     assert len(PHASE6_ADDITIONS) == 1
     assert len(PHASE7_ADDITIONS) == 1
     assert len(PHASE8_ADDITIONS) == 1
-    assert [p.name[:4] for p in FILES] == [f"{i:04}" for i in range(1, 27)]
+    assert len(ENTERPRISE_0027_ADDITIONS) == 1
+    assert [p.name[:4] for p in FILES] == [f"{i:04}" for i in range(1, 28)]
     assert set(FILES) == set((ROOT / "workers").glob("*/migrations/*.sql"))
     for path, expected in HASHES.items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, path

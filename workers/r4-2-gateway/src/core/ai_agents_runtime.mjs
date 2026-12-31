@@ -720,14 +720,14 @@ export async function listAgentRuns(repo, { agentKey = null, status = null, page
   const where = clauses.join(" AND ");
   const [cntRow, rowsRes] = await Promise.all([
     repo.db.prepare(`SELECT COUNT(*) AS cnt FROM ai_agent_runs WHERE ${where}`).bind(...params).first(),
-    repo.db.prepare(`SELECT * FROM ai_agent_runs WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`).bind(...params, ps, (p - 1) * ps).all(),
+    repo.db.prepare(`SELECT company_id, id, agent_key, actor_user_id, status, locale, input_summary, state_json, output_json, tools_executed_json, refusal_code, refusal_reason, provider, model, credential_source, input_tokens, output_tokens, latency_ms, error_code, error_message, correlation_id, created_at, completed_at FROM ai_agent_runs WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`).bind(...params, ps, (p - 1) * ps).all(),
   ]);
   return { items: (rowsRes.results || []).map(mapRun), totalCount: Number(cntRow?.cnt || 0), page: p, pageSize: ps };
 }
 
 export async function getAgentRun(repo, runId) {
   const row = await repo.db
-    .prepare("SELECT * FROM ai_agent_runs WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, agent_key, actor_user_id, status, locale, input_summary, state_json, output_json, tools_executed_json, refusal_code, refusal_reason, provider, model, credential_source, input_tokens, output_tokens, latency_ms, error_code, error_message, correlation_id, created_at, completed_at FROM ai_agent_runs WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(runId))
     .first();
   if (!row) throw new GatewayError(404, "NOT_FOUND", "AI agent run not found.");
@@ -749,14 +749,14 @@ export async function listAgentDrafts(repo, { status = null, agentKey = null, pa
   const where = clauses.join(" AND ");
   const [cntRow, rowsRes] = await Promise.all([
     repo.db.prepare(`SELECT COUNT(*) AS cnt FROM ai_agent_drafts WHERE ${where}`).bind(...params).first(),
-    repo.db.prepare(`SELECT * FROM ai_agent_drafts WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`).bind(...params, ps, (p - 1) * ps).all(),
+    repo.db.prepare(`SELECT company_id, id, run_id, agent_key, draft_type, target_entity_id, status, title, payload_json, version, created_by_user_id, decided_by_user_id, decision_reason, applied_entity_id, idempotency_key, created_at, updated_at, decided_at FROM ai_agent_drafts WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`).bind(...params, ps, (p - 1) * ps).all(),
   ]);
   return { items: (rowsRes.results || []).map(mapDraft), totalCount: Number(cntRow?.cnt || 0), page: p, pageSize: ps };
 }
 
 export async function getAgentDraft(repo, draftId) {
   const row = await repo.db
-    .prepare("SELECT * FROM ai_agent_drafts WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, run_id, agent_key, draft_type, target_entity_id, status, title, payload_json, version, created_by_user_id, decided_by_user_id, decision_reason, applied_entity_id, idempotency_key, created_at, updated_at, decided_at FROM ai_agent_drafts WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(draftId))
     .first();
   if (!row) throw new GatewayError(404, "NOT_FOUND", "AI agent draft not found.");
@@ -768,7 +768,7 @@ export async function getAgentDraft(repo, draftId) {
 
 export async function updateAgentDraft(repo, draftId, body = {}, correlationId = "") {
   const existing = await repo.db
-    .prepare("SELECT * FROM ai_agent_drafts WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, run_id, agent_key, draft_type, target_entity_id, status, title, payload_json, version, created_by_user_id, decided_by_user_id, decision_reason, applied_entity_id, idempotency_key, created_at, updated_at, decided_at FROM ai_agent_drafts WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(draftId))
     .first();
   if (!existing) throw new GatewayError(404, "NOT_FOUND", "AI agent draft not found.");
@@ -808,7 +808,7 @@ export async function approveAgentDraft(repo, draftId, { idempotencyKey = null, 
   const idem = typeof idempotencyKey === "string" && idempotencyKey.trim() ? idempotencyKey.trim().slice(0, 128) : null;
   if (idem) {
     const replay = await repo.db
-      .prepare("SELECT * FROM ai_agent_drafts WHERE company_id = ? AND idempotency_key = ?")
+      .prepare("SELECT company_id, id, run_id, agent_key, draft_type, target_entity_id, status, title, payload_json, version, created_by_user_id, decided_by_user_id, decision_reason, applied_entity_id, idempotency_key, created_at, updated_at, decided_at FROM ai_agent_drafts WHERE company_id = ? AND idempotency_key = ?")
       .bind(repo.companyId, idem)
       .first();
     if (replay) {
@@ -820,7 +820,7 @@ export async function approveAgentDraft(repo, draftId, { idempotencyKey = null, 
   }
 
   const existing = await repo.db
-    .prepare("SELECT * FROM ai_agent_drafts WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, run_id, agent_key, draft_type, target_entity_id, status, title, payload_json, version, created_by_user_id, decided_by_user_id, decision_reason, applied_entity_id, idempotency_key, created_at, updated_at, decided_at FROM ai_agent_drafts WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(draftId))
     .first();
   if (!existing) throw new GatewayError(404, "NOT_FOUND", "AI agent draft not found.");
@@ -900,7 +900,7 @@ export async function approveAgentDraft(repo, draftId, { idempotencyKey = null, 
 
 export async function rejectAgentDraft(repo, draftId, { reason = null, correlationId = "" } = {}) {
   const existing = await repo.db
-    .prepare("SELECT * FROM ai_agent_drafts WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, run_id, agent_key, draft_type, target_entity_id, status, title, payload_json, version, created_by_user_id, decided_by_user_id, decision_reason, applied_entity_id, idempotency_key, created_at, updated_at, decided_at FROM ai_agent_drafts WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(draftId))
     .first();
   if (!existing) throw new GatewayError(404, "NOT_FOUND", "AI agent draft not found.");

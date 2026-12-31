@@ -360,8 +360,8 @@ export async function exportUserDsar(db, tenant, correlationId = "") {
     db.prepare("SELECT company_id, id, email, display_name, role, is_active, mfa_enabled, created_at, updated_at FROM users WHERE company_id = ? AND id = ?").bind(cid, uid).first(),
     db.prepare("SELECT settings_json, updated_at FROM user_settings WHERE company_id = ? AND user_id = ?").bind(cid, uid).first(),
     db.prepare("SELECT preferred_credential_source, preferred_provider_id, preferred_model_id, updated_at FROM ai_user_preferences WHERE company_id = ? AND user_id = ?").bind(cid, uid).first(),
-    db.prepare("SELECT id, ip_address, user_agent, created_at, last_used_at, expires_at, revoked_at FROM user_sessions WHERE company_id = ? AND user_id = ?").bind(cid, uid).all(),
-    db.prepare("SELECT id, provider_id, display_label, region_tag, key_fingerprint, status, created_at, revoked_at FROM ai_provider_connections WHERE company_id = ? AND owner_type = 'user' AND owner_user_id = ?").bind(cid, uid).all(),
+    db.prepare("SELECT id, ip_address, user_agent, created_at, last_used_at, expires_at, revoked_at FROM user_sessions WHERE company_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 200").bind(cid, uid).all(),
+    db.prepare("SELECT id, provider_id, display_label, region_tag, key_fingerprint, status, created_at, revoked_at FROM ai_provider_connections WHERE company_id = ? AND owner_type = 'user' AND owner_user_id = ? ORDER BY created_at DESC LIMIT 200").bind(cid, uid).all(),
     db.prepare("SELECT id, credential_source, provider_id, model_id, capability, total_tokens, status, created_at FROM ai_request_audit_metadata WHERE company_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 200").bind(cid, uid).all(),
   ]);
   if (!user) throw new GatewayError(404, "NOT_FOUND", "User record not found.");

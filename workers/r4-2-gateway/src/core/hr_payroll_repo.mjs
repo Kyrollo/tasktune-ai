@@ -199,7 +199,7 @@ function mapPayslip(r) {
 // ── Configurable Components ─────────────────────────────────────────────
 export async function listPayrollComponents(repo) {
   const res = await repo.db
-    .prepare("SELECT * FROM payroll_components WHERE company_id = ? ORDER BY kind ASC, code ASC")
+    .prepare("SELECT company_id, id, code, name, kind, calculation_type, default_value, is_active, version, created_at, updated_at FROM payroll_components WHERE company_id = ? ORDER BY kind ASC, code ASC")
     .bind(repo.companyId)
     .all();
   return { items: (res.results || []).map(mapComponent) };
@@ -247,7 +247,7 @@ export async function createPayrollComponent(repo, body, correlationId = "") {
 
 export async function updatePayrollComponent(repo, id, body, correlationId = "") {
   const existing = await repo.db
-    .prepare("SELECT * FROM payroll_components WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, code, name, kind, calculation_type, default_value, is_active, version, created_at, updated_at FROM payroll_components WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(id))
     .first();
   if (!existing) throw new GatewayError(404, "NOT_FOUND", "Payroll component not found.");
@@ -297,7 +297,7 @@ export async function updatePayrollComponent(repo, id, body, correlationId = "")
 // ── Payroll Periods ─────────────────────────────────────────────────────
 export async function listPayrollPeriods(repo) {
   const res = await repo.db
-    .prepare("SELECT * FROM payroll_periods WHERE company_id = ? ORDER BY period_start DESC")
+    .prepare("SELECT company_id, id, period_start, period_end, currency_code, status, created_by, approved_by, approved_at, version, created_at, updated_at FROM payroll_periods WHERE company_id = ? ORDER BY period_start DESC")
     .bind(repo.companyId)
     .all();
   return { items: (res.results || []).map(mapPeriod) };
@@ -404,7 +404,7 @@ export async function listMyPayslips(repo) {
 
 async function loadActiveComponentsMap(repo) {
   const res = await repo.db
-    .prepare("SELECT * FROM payroll_components WHERE company_id = ? AND is_active = 1")
+    .prepare("SELECT company_id, id, code, name, kind, calculation_type, default_value, is_active, version, created_at, updated_at FROM payroll_components WHERE company_id = ? AND is_active = 1")
     .bind(repo.companyId)
     .all();
   const map = new Map();
@@ -419,7 +419,7 @@ export async function createPayslip(repo, periodId, body, { idempotencyKey = nul
   if (cached) return { ...cached, idempotentReplay: true };
 
   const period = await repo.db
-    .prepare("SELECT * FROM payroll_periods WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, period_start, period_end, currency_code, status, created_by, approved_by, approved_at, version, created_at, updated_at FROM payroll_periods WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(periodId))
     .first();
   if (!period) throw new GatewayError(404, "NOT_FOUND", "Payroll period not found.");
@@ -488,7 +488,7 @@ export async function createPayslip(repo, periodId, body, { idempotencyKey = nul
 
 export async function updatePayslip(repo, payslipId, body, correlationId = "") {
   const existing = await repo.db
-    .prepare("SELECT * FROM payslips WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, payroll_period_id, user_id, base_salary, allowances, bonus, income_tax_deduction, social_insurance_deduction, other_deductions, custom_lines_json, gross_pay, total_deductions, net_pay, currency_code, status, notes, paid_by, paid_at, version, created_at, updated_at FROM payslips WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(payslipId))
     .first();
   if (!existing) throw new GatewayError(404, "NOT_FOUND", "Payslip not found.");
@@ -550,7 +550,7 @@ export async function approvePayrollPeriod(repo, periodId, { idempotencyKey = nu
   if (cached) return { ...cached, idempotentReplay: true };
 
   const period = await repo.db
-    .prepare("SELECT * FROM payroll_periods WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, period_start, period_end, currency_code, status, created_by, approved_by, approved_at, version, created_at, updated_at FROM payroll_periods WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(periodId))
     .first();
   if (!period) throw new GatewayError(404, "NOT_FOUND", "Payroll period not found.");
@@ -597,7 +597,7 @@ export async function markPayslipPaid(repo, payslipId, { idempotencyKey = null, 
   if (cached) return { ...cached, idempotentReplay: true };
 
   const slip = await repo.db
-    .prepare("SELECT * FROM payslips WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, payroll_period_id, user_id, base_salary, allowances, bonus, income_tax_deduction, social_insurance_deduction, other_deductions, custom_lines_json, gross_pay, total_deductions, net_pay, currency_code, status, notes, paid_by, paid_at, version, created_at, updated_at FROM payslips WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(payslipId))
     .first();
   if (!slip) throw new GatewayError(404, "NOT_FOUND", "Payslip not found.");
@@ -639,7 +639,7 @@ export async function markPayslipPaid(repo, payslipId, { idempotencyKey = null, 
 
 export async function exportPeriodCsv(repo, periodId, correlationId = "") {
   const period = await repo.db
-    .prepare("SELECT * FROM payroll_periods WHERE company_id = ? AND id = ?")
+    .prepare("SELECT company_id, id, period_start, period_end, currency_code, status, created_by, approved_by, approved_at, version, created_at, updated_at FROM payroll_periods WHERE company_id = ? AND id = ?")
     .bind(repo.companyId, Number(periodId))
     .first();
   if (!period) throw new GatewayError(404, "NOT_FOUND", "Payroll period not found.");

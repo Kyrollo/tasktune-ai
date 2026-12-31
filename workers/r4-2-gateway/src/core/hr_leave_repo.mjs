@@ -56,7 +56,7 @@ function validateLeaveTypeBody(body) {
 
 export async function listLeaveTypes(repo) {
   const res = await repo.db
-    .prepare("SELECT * FROM leave_types WHERE company_id = ? AND is_active = 1 ORDER BY name ASC")
+    .prepare("SELECT company_id, id, code, name, description, is_paid, requires_attachment, requires_approval, annual_allowance_days, maximum_consecutive_days, is_active, version, created_at, updated_at FROM leave_types WHERE company_id = ? AND is_active = 1 ORDER BY name ASC")
     .bind(repo.companyId)
     .all();
   return { items: (res.results || []).map(mapLeaveType) };
@@ -83,7 +83,7 @@ export async function createLeaveType(repo, body, correlationId = "") {
 
 export async function updateLeaveType(repo, leaveTypeId, body, correlationId = "") {
   const data = validateLeaveTypeBody(body);
-  const existing = await repo.db.prepare("SELECT * FROM leave_types WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(leaveTypeId)).first();
+  const existing = await repo.db.prepare("SELECT company_id, id, code, name, description, is_paid, requires_attachment, requires_approval, annual_allowance_days, maximum_consecutive_days, is_active, version, created_at, updated_at FROM leave_types WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(leaveTypeId)).first();
   if (!existing) throw new GatewayError(404, "NOT_FOUND", "Leave type not found.");
   const dup = await repo.db.prepare("SELECT id FROM leave_types WHERE company_id = ? AND id != ? AND code = ?").bind(repo.companyId, Number(leaveTypeId), data.code).first();
   if (dup) throw new GatewayError(409, "CONFLICT", "A leave type with this code already exists.");
@@ -154,7 +154,7 @@ export async function setBalance(repo, employeeUserId, leaveTypeId, yearParam, b
   if (!emp || !lt) throw new GatewayError(404, "NOT_FOUND", "Employee or leave type was not found in this company.");
 
   const existing = await repo.db
-    .prepare("SELECT * FROM leave_balances WHERE company_id = ? AND user_id = ? AND leave_type_id = ? AND year = ?")
+    .prepare("SELECT company_id, id, user_id, leave_type_id, year, allocated_days, carried_over_days, used_days, pending_days, version, updated_at FROM leave_balances WHERE company_id = ? AND user_id = ? AND leave_type_id = ? AND year = ?")
     .bind(repo.companyId, uid, tid, year)
     .first();
   const ts = nowIso();
@@ -282,13 +282,13 @@ export async function createLeaveRequest(repo, body, correlationId = "") {
   if (!reason || reason.length > 2000) {
     throw new GatewayError(400, "VALIDATION_ERROR", "A reason of up to 2,000 characters is required.");
   }
-  const lt = await repo.db.prepare("SELECT * FROM leave_types WHERE company_id = ? AND id = ? AND is_active = 1").bind(repo.companyId, leaveTypeId).first();
+  const lt = await repo.db.prepare("SELECT company_id, id, code, name, description, is_paid, requires_attachment, requires_approval, annual_allowance_days, maximum_consecutive_days, is_active, version, created_at, updated_at FROM leave_types WHERE company_id = ? AND id = ? AND is_active = 1").bind(repo.companyId, leaveTypeId).first();
   if (!lt) throw new GatewayError(404, "NOT_FOUND", "Leave type not found.");
   if (Number(lt.requires_attachment) === 1) {
     throw new GatewayError(400, "VALIDATION_ERROR", "This leave type requires supporting evidence upload before requests can be submitted.");
   }
 
-  const holRes = await repo.db.prepare("SELECT holiday_date, is_recurring FROM company_holidays WHERE company_id = ? AND is_active = 1").bind(repo.companyId).all();
+  const holRes = await repo.db.prepare("SELECT holiday_date, is_recurring FROM company_holidays WHERE company_id = ? AND is_active = 1 LIMIT 500").bind(repo.companyId).all();
   const holidays = expandHolidayDates(holRes.results || [], startDate, endDate);
   const cal = await loadWorkCalendarSettings(repo.db, repo.companyId);
   const daysByYear = countWorkingDaysByYear(startDate, endDate, holidays, cal.weekendDays);
@@ -312,7 +312,7 @@ export async function createLeaveRequest(repo, body, correlationId = "") {
   for (const [yrStr, days] of Object.entries(daysByYear).sort((a, b) => Number(a[0]) - Number(b[0]))) {
     const yr = Number(yrStr);
     const bal = await repo.db
-      .prepare("SELECT * FROM leave_balances WHERE company_id = ? AND user_id = ? AND leave_type_id = ? AND year = ?")
+      .prepare("SELECT company_id, id, user_id, leave_type_id, year, allocated_days, carried_over_days, used_days, pending_days, version, updated_at FROM leave_balances WHERE company_id = ? AND user_id = ? AND leave_type_id = ? AND year = ?")
       .bind(repo.companyId, repo.tenant.userId, leaveTypeId, yr)
       .first();
     if (!bal) throw new GatewayError(409, "CONFLICT", `No leave balance has been allocated for ${yr}. Contact HR.`);
@@ -371,7 +371,7 @@ export async function createLeaveRequest(repo, body, correlationId = "") {
 }
 
 export async function decideLeaveRequest(repo, leaveRequestId, body, correlationId = "") {
-  const lr = await repo.db.prepare("SELECT * FROM leave_requests WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(leaveRequestId)).first();
+  const lr = await repo.db.prepare("SELECT company_id, id, user_id, leave_type_id, start_date, end_date, requested_days, reason, status, approver_user_id, decision_by, decision_at, decision_comment, version, submitted_at, updated_at FROM leave_requests WHERE company_id = ? AND id = ?").bind(repo.companyId, Number(leaveRequestId)).first();
   if (!lr) throw new GatewayError(404, "NOT_FOUND", "Leave request not found.");
   if (lr.status !== "pending") throw new GatewayError(409, "CONFLICT", "Only pending leave requests can be decided.");
   if (Number(lr.user_id) === repo.tenant.userId) {
@@ -383,7 +383,7 @@ export async function decideLeaveRequest(repo, leaveRequestId, body, correlation
   const approve = Boolean(body?.approve);
   const comment = String(body?.comment ?? "").trim().slice(0, 2000) || null;
   const allocRes = await repo.db
-    .prepare("SELECT * FROM leave_request_balance_allocations WHERE company_id = ? AND leave_request_id = ?")
+    .prepare("SELECT company_id, id, leave_request_id, leave_balance_id, leave_year, allocated_days, created_at FROM leave_request_balance_allocations WHERE company_id = ? AND leave_request_id = ?")
     .bind(repo.companyId, Number(leaveRequestId))
     .all();
   const allocs = allocRes.results || [];
@@ -425,13 +425,13 @@ export async function decideLeaveRequest(repo, leaveRequestId, body, correlation
 
 export async function cancelLeaveRequest(repo, leaveRequestId, body, correlationId = "") {
   const lr = await repo.db
-    .prepare("SELECT * FROM leave_requests WHERE company_id = ? AND id = ? AND user_id = ?")
+    .prepare("SELECT company_id, id, user_id, leave_type_id, start_date, end_date, requested_days, reason, status, approver_user_id, decision_by, decision_at, decision_comment, version, submitted_at, updated_at FROM leave_requests WHERE company_id = ? AND id = ? AND user_id = ?")
     .bind(repo.companyId, Number(leaveRequestId), repo.tenant.userId)
     .first();
   if (!lr) throw new GatewayError(404, "NOT_FOUND", "Leave request not found.");
   if (lr.status !== "pending") throw new GatewayError(409, "CONFLICT", "Only pending leave requests can be cancelled by the employee.");
   const allocRes = await repo.db
-    .prepare("SELECT * FROM leave_request_balance_allocations WHERE company_id = ? AND leave_request_id = ?")
+    .prepare("SELECT company_id, id, leave_request_id, leave_balance_id, leave_year, allocated_days, created_at FROM leave_request_balance_allocations WHERE company_id = ? AND leave_request_id = ?")
     .bind(repo.companyId, Number(leaveRequestId))
     .all();
   const ts = nowIso();
@@ -501,7 +501,7 @@ export async function listHolidays(repo, yearParam) {
     throw new GatewayError(400, "VALIDATION_ERROR", "Year must be between 2000 and 2200.");
   }
   const res = await repo.db
-    .prepare("SELECT * FROM company_holidays WHERE company_id = ? AND is_active = 1 ORDER BY holiday_date ASC")
+    .prepare("SELECT company_id, id, name, holiday_date, is_recurring, is_active, created_at FROM company_holidays WHERE company_id = ? AND is_active = 1 ORDER BY holiday_date ASC")
     .bind(repo.companyId)
     .all();
   const byDate = new Map();

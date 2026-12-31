@@ -108,6 +108,7 @@ export async function handleIdentityRoutes({ request, env, path, url, tenant, re
         page: url.searchParams.get("page") ?? 1,
         pageSize: url.searchParams.get("pageSize") ?? 25,
         includeInactive: url.searchParams.get("includeInactive") === "true",
+        cursor: url.searchParams.get("cursor"),
       }),
       200,
       correlationId,
