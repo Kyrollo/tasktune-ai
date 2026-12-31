@@ -11,6 +11,9 @@ def test_sql_server_ci_password_comes_from_a_dedicated_secret():
     assert "github.run_id" not in QUALITY
     assert "secrets.CI_SQLSERVER_SA_PASSWORD" in QUALITY
     assert "Password=${TASKTUNE_SQLSERVER_TEST_PASSWORD}" in QUALITY
+    health_options = QUALITY.split("options: >-", 1)[1].split("\n    steps:", 1)[0]
+    assert "secrets.CI_SQLSERVER_SA_PASSWORD" not in health_options
+    assert "$MSSQL_SA_PASSWORD" in health_options
 
 
 def test_staging_deploy_requires_explicit_manual_dispatch_from_development():
