@@ -25,6 +25,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install pytest
       - run: python -m pytest scripts/tests/test_r4_migrations.py -q
+      - run: python -m pytest scripts/tests/test_workflow_contracts.py -q
       - run: python scripts/verify_r4_wave2.py
       - run: python scripts/verify_d1_tenant_isolation.py
       - run: python scripts/verify_rev4_free_template.py
