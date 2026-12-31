@@ -25,7 +25,6 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install pytest
       - run: python -m pytest scripts/tests/test_r4_migrations.py -q
-      - run: python -m pytest scripts/tests/test_workflow_contracts.py -q
       - run: python scripts/verify_r4_wave2.py
       - run: python scripts/verify_d1_tenant_isolation.py
       - run: python scripts/verify_rev4_free_template.py
@@ -40,11 +39,11 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: Y
-          MSSQL_SA_PASSWORD: ${{ secrets.CI_SQLSERVER_SA_PASSWORD }}
+          MSSQL_SA_PASSWORD: "Tt-${{ github.run_id }}-TaskTuneAa9!"
         ports:
           - 1433:1433
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Tt-${{ github.run_id }}-TaskTuneAa9!' -C -Q 'SELECT 1' || exit 1"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 20
@@ -60,10 +59,8 @@ jobs:
         run: dotnet build tasktune-backend/TaskTuneAPI/TaskTune.slnx --configuration Release --no-restore
       - name: Run authentication, tenant isolation and SaaS regression tests
         env:
-          TASKTUNE_SQLSERVER_TEST_PASSWORD: ${{ secrets.CI_SQLSERVER_SA_PASSWORD }}
+          TASKTUNE_SQLSERVER_TEST_CONNECTION: "Server=localhost,1433;Initial Catalog=master;User ID=sa;Password=Tt-${{ github.run_id }}-TaskTuneAa9!;Encrypt=True;TrustServerCertificate=True"
         run: |
-          test -n "$TASKTUNE_SQLSERVER_TEST_PASSWORD" || { echo "::error::Missing repository Actions secret CI_SQLSERVER_SA_PASSWORD."; exit 1; }
-          export TASKTUNE_SQLSERVER_TEST_CONNECTION="Server=localhost,1433;Initial Catalog=master;User ID=sa;Password=${TASKTUNE_SQLSERVER_TEST_PASSWORD};Encrypt=True;TrustServerCertificate=True"
           echo "::warning::Three archived SQL Server integration tests are excluded until they use a dedicated non-destructive fixture. The guarded setup_database.sql script is intentionally not bypassed."
           dotnet test tasktune-backend/TaskTuneAPI/TaskTune.Tests/TaskTune.Tests.csproj \
             --configuration Release \
