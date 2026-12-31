@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -110,14 +111,15 @@ def main() -> None:
     dotnet_count = write_bom("sbom-dotnet.cdx.json", "TaskTune Backend Solution", "local",
                              "TaskTune.slnx project.assets.json files", list(dotnet.values()), fingerprint)
 
-    python = ROOT / ".venv-remediation/Scripts/python.exe"
+    # Use the interpreter running this generator. This works in Windows venvs,
+    # POSIX venvs, and hosted CI without assuming a platform-specific venv path.
     packages = json.loads(subprocess.check_output(
-        [str(python), "-m", "pip", "list", "--format=json"], cwd=ROOT, text=True
+        [sys.executable, "-m", "pip", "list", "--format=json"], cwd=ROOT, text=True
     ))
     python_components = [component(item["name"], item["version"], "pypi")
                          for item in packages if item["name"].lower() != "pip"]
     python_count = write_bom("sbom-python.cdx.json", "TaskTune AI Agents", "local",
-                             ".venv-remediation Python pip inventory", python_components, fingerprint)
+                             "current Python environment pip inventory", python_components, fingerprint)
     print(f"source_snapshot_sha256={fingerprint} source_files={source_files}")
     print(f"dotnet={dotnet_count} frontend={frontend_count} python={python_count}")
 
