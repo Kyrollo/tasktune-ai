@@ -23,10 +23,8 @@ permissions:
   contents: read
 
 concurrency:
-  # Keep a manually approved Staging mutation isolated from cancellable CI runs.
-  # New pushes must never interrupt a D1 migration or Worker deployment in flight.
-  group: ci-release-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && inputs.target_env == 'staging' && 'staging-deploy' || 'ci' }}
-  cancel-in-progress: ${{ !(github.event_name == 'workflow_dispatch' && inputs.target_env == 'staging') }}
+  group: ci-release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   workers-and-governance:
@@ -148,7 +146,7 @@ jobs:
     name: "Stage 11: Gated EU Staging Deploy (Manual Approval Required)"
     runs-on: ubuntu-latest
     needs: [security-and-supply-chain]
-    if: github.event_name == 'workflow_dispatch' && inputs.target_env == 'staging' && github.ref == 'refs/heads/development'
+    if: (github.event_name == 'workflow_dispatch' && inputs.target_env == 'staging' && github.ref == 'refs/heads/development') || (github.event_name == 'push' && github.ref == 'refs/heads/development' && vars.CLOUDFLARE_STAGING_AUTO_DEPLOY == 'true')
     environment:
       name: staging
       url: https://tasktune-saas-staging.es2-feasibility.workers.dev
