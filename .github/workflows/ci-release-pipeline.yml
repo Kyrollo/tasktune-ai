@@ -166,6 +166,8 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           STAGING_D1_ID: ${{ vars.CLOUDFLARE_STAGING_D1_DATABASE_ID }}
           STAGING_TURNSTILE_SITE_KEY: ${{ vars.CLOUDFLARE_STAGING_TURNSTILE_SITE_KEY }}
+          CF_ACCESS_TEAM_DOMAIN: ${{ vars.CLOUDFLARE_ACCESS_TEAM_DOMAIN }}
+          CF_ACCESS_AUD: ${{ vars.CLOUDFLARE_STAGING_ACCESS_AUD }}
         run: |
           set -euo pipefail
           test "$CF_ACCOUNT_ID" = "776f0b633de4beac53f0148f457c14ec" || {
@@ -178,6 +180,8 @@ jobs:
             exit 1
           }
           test -n "$STAGING_TURNSTILE_SITE_KEY" || { echo "::error::Staging Turnstile site key is missing."; exit 1; }
+          test -n "$CF_ACCESS_TEAM_DOMAIN" || { echo "::error::Cloudflare Access team domain is missing."; exit 1; }
+          test -n "$CF_ACCESS_AUD" || { echo "::error::Cloudflare Access application AUD is missing."; exit 1; }
 
           CONFIG="workers/r4-2-gateway/wrangler.staging.ci.toml"
           cat > "$CONFIG" <<EOF
@@ -204,7 +208,9 @@ jobs:
           PLATFORM_READ_ONLY = "false"
           ENABLE_STRUCTURED_LOGS = "true"
           ENABLE_SHARED_TENANT_RATE_LIMIT = "false"
-          REQUIRE_CF_ACCESS_FOR_PLATFORM = "false"
+          REQUIRE_CF_ACCESS_FOR_PLATFORM = "true"
+          CF_ACCESS_TEAM_DOMAIN = "$CF_ACCESS_TEAM_DOMAIN"
+          CF_ACCESS_AUD = "$CF_ACCESS_AUD"
 
           [assets]
           directory = "../../tasktune-frontend/dist"
