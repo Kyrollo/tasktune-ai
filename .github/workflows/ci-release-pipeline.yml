@@ -1,9 +1,8 @@
 name: TaskTune SaaS CI/CD Release Pipeline (Charter §10.2)
 
-# Local configuration only — NO automatic deploy, NO push performed by agent.
-# Stages 1-10 run on PR / push to feat/saas-v1 or main.
-# Stages 11-12 (staging / production deploy) require explicit manual workflow_dispatch + GitHub Environment approval.
-
+# Build/test on PRs and pushes. Staging is deployed only by explicit dispatch
+# from development after GitHub Environment approval. Production remains fail-closed
+# until clean-room infrastructure and owner/legal/security gates are signed.
 on:
   pull_request:
   push:
@@ -16,7 +15,7 @@ on:
         options: [none, staging, production]
         default: none
       artifact_sha:
-        description: "Exact immutable commit SHA verified in staging (required for production)"
+        description: "Exact immutable commit SHA accepted in staging (required for production)"
         type: string
         required: false
 
@@ -33,6 +32,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          # verify_es_governance.py checks frozen-baseline ancestry.
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
@@ -141,42 +143,168 @@ jobs:
           retention-days: 30
 
   deploy-staging:
-    name: "Stage 11: Gated Staging Deploy (Manual Approval Required)"
+    name: "Stage 11: Gated EU Staging Deploy (Manual Approval Required)"
     runs-on: ubuntu-latest
     needs: [security-and-supply-chain]
-    if: github.event_name == 'workflow_dispatch' && inputs.target_env == 'staging'
-    environment: staging
+    if: github.event_name == 'workflow_dispatch' && inputs.target_env == 'staging' && github.ref == 'refs/heads/development'
+    environment:
+      name: staging
+      url: https://tasktune-saas-staging.es2-feasibility.workers.dev
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Gate check — verify explicit Cloudflare account/token secrets & zero-budget EU template
-        env:
-          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Build the exact commit's frontend assets
+        working-directory: tasktune-frontend
         run: |
-          python scripts/verify_rev4_free_template.py
-          if [ -z "$CF_ACCOUNT" ] || [ -z "$CF_TOKEN" ]; then
-            echo "BLOCKED: CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN not configured for staging environment."
+          npm ci --ignore-scripts
+          npm run build
+      - name: Validate Cloudflare target and generate isolated staging config
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STAGING_D1_ID: ${{ vars.CLOUDFLARE_STAGING_D1_DATABASE_ID }}
+          STAGING_TURNSTILE_SITE_KEY: ${{ vars.CLOUDFLARE_STAGING_TURNSTILE_SITE_KEY }}
+        run: |
+          set -euo pipefail
+          test "$CF_ACCOUNT_ID" = "776f0b633de4beac53f0148f457c14ec" || {
+            echo "::error::Refusing deployment: Cloudflare account is not the approved staging account."
             exit 1
-          fi
-          echo "Staging deploy (Phase R9 Gate 1) requires approved wrangler.staging.toml from wrangler.saas.template.toml (Cloudflare Free EU-27 only, $0 budget)."
-          echo "Rollback runbook: revert Worker version via wrangler rollback --env staging and restore EU D1 Time Travel (7d) + rebuild FTS5."
-          exit 1
+          }
+          test -n "$CF_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN is missing."; exit 1; }
+          test "$STAGING_D1_ID" = "f689dc34-5b7f-4692-a01e-c17ae0508de9" || {
+            echo "::error::Refusing deployment: staging D1 database ID does not match the approved EU staging database."
+            exit 1
+          }
+          test -n "$STAGING_TURNSTILE_SITE_KEY" || { echo "::error::Staging Turnstile site key is missing."; exit 1; }
+
+          CONFIG="workers/r4-2-gateway/wrangler.staging.ci.toml"
+          cat > "$CONFIG" <<EOF
+          name = "tasktune-saas-staging"
+          main = "src/index.mjs"
+          compatibility_date = "2026-04-01"
+          account_id = "$CF_ACCOUNT_ID"
+          workers_dev = true
+
+          [vars]
+          ENVIRONMENT = "staging"
+          DATA_REGION = "eu"
+          D1_JURISDICTION = "eu"
+          ENABLE_PERSISTENT_AUTH = "true"
+          ENABLE_ATTACHMENTS = "false"
+          BILLING_PROVIDER = "disabled"
+          EMAIL_PROVIDER = "disabled"
+          TURNSTILE_MODE = "enforce"
+          TURNSTILE_SITE_KEY = "$STAGING_TURNSTILE_SITE_KEY"
+          PLATFORM_AI_KEYS_ENABLED = "false"
+          SEMANTIC_VECTOR_SEARCH_ENABLED = "false"
+          ALLOW_CUSTOM_AI_BASE_URL = "false"
+          ALLOW_SANDBOX_CHECKOUT = "false"
+          PLATFORM_READ_ONLY = "false"
+          ENABLE_STRUCTURED_LOGS = "true"
+          ENABLE_SHARED_TENANT_RATE_LIMIT = "false"
+          REQUIRE_CF_ACCESS_FOR_PLATFORM = "false"
+
+          [assets]
+          directory = "../../tasktune-frontend/dist"
+          not_found_handling = "single-page-application"
+          run_worker_first = ["/api/*"]
+
+          [observability]
+          enabled = true
+          head_sampling_rate = 0.1
+
+          [observability.logs]
+          enabled = true
+          head_sampling_rate = 0.1
+          invocation_logs = true
+          persist = true
+
+          [triggers]
+          crons = ["*/15 * * * *"]
+
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "tasktune-d1-eu-staging"
+          database_id = "$STAGING_D1_ID"
+
+          [[durable_objects.bindings]]
+          name = "ABUSE_LIMITER_DO"
+          class_name = "AbuseLimiterDO"
+
+          [[migrations]]
+          tag = "v1-abuse-limiter-sqlite"
+          new_sqlite_classes = ["AbuseLimiterDO"]
+          EOF
+          test -s "$CONFIG"
+          test "$(grep -c '^name = "tasktune-saas-staging"$' "$CONFIG")" -eq 1
+          test "$(grep -c "^database_id = \"$STAGING_D1_ID\"$" "$CONFIG")" -eq 1
+          echo "Staging target verified. No production config or production database is generated."
+      - name: Verify required encrypted Worker secrets exist (names only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          CONFIG="workers/r4-2-gateway/wrangler.staging.ci.toml"
+          npx --yes wrangler@4.177.0 secret list --config "$CONFIG" > "$RUNNER_TEMP/staging-secrets.json"
+          for name in JWT_SECRET BYOK_MASTER_KEY MFA_ENC_KEY TURNSTILE_SECRET_KEY HMAC_KEYRING_JSON; do
+            if ! grep -q "\"name\"[[:space:]]*:[[:space:]]*\"$name\"" "$RUNNER_TEMP/staging-secrets.json"; then
+              echo "::error::Required encrypted Worker secret '$name' is missing. Secret values are never read or printed."
+              exit 1
+            fi
+          done
+      - name: Apply pending migrations to the approved EU staging D1 only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4.177.0 d1 migrations apply tasktune-d1-eu-staging --remote --config workers/r4-2-gateway/wrangler.staging.ci.toml
+      - name: Deploy Worker and SPA assets to the approved staging Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4.177.0 deploy --config workers/r4-2-gateway/wrangler.staging.ci.toml
+      - name: Verify live health through Cloudflare Access service token
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$CF_ACCESS_CLIENT_ID" || { echo "::error::CF_ACCESS_CLIENT_ID is required for protected staging smoke tests."; exit 1; }
+          test -n "$CF_ACCESS_CLIENT_SECRET" || { echo "::error::CF_ACCESS_CLIENT_SECRET is required for protected staging smoke tests."; exit 1; }
+          BASE="https://tasktune-saas-staging.es2-feasibility.workers.dev"
+          for path in /api/health /api/health/live /api/health/ready; do
+            code="$(curl --silent --show-error --output "$RUNNER_TEMP/health.json" --write-out '%{http_code}' \
+              --connect-timeout 10 --max-time 30 \
+              --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+              --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+              "$BASE$path")"
+            test "$code" = "200" || {
+              echo "::error::Post-deploy health check failed for $path (HTTP $code)."
+              exit 1
+            }
+          done
+          jq -e 'type == "object" and (.schemaVersion == "0027" or .schema_version == "0027")' "$RUNNER_TEMP/health.json" >/dev/null
+          echo "Staging health, liveness and readiness passed; schema version is 0027."
 
   deploy-production:
-    name: "Stage 12: Gated Production Promote (Manual Approval + Verified Staging SHA)"
+    name: "Stage 12: Fail-Closed Production Promote (Owner Go-Live Approval Required)"
     runs-on: ubuntu-latest
     needs: [security-and-supply-chain]
     if: github.event_name == 'workflow_dispatch' && inputs.target_env == 'production'
     environment: production
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Gate check — require verified staging artifact SHA & Owner Go-Live Approval (O9)
+      - name: Refuse promotion until production prerequisites are signed
         env:
           ARTIFACT_SHA: ${{ inputs.artifact_sha }}
         run: |
-          if [ -z "$ARTIFACT_SHA" ]; then
-            echo "BLOCKED: inputs.artifact_sha matching accepted staging SHA is mandatory."
+          test -n "$ARTIFACT_SHA" || {
+            echo "::error::An exact immutable staging-accepted artifact SHA is mandatory."
             exit 1
-          fi
-          echo "BLOCKED until Phase H Staging Acceptance Report & Phase J Go-Live Approval (O9) are signed."
+          }
+          echo "::error::Production remains blocked: no clean-room production D1/Worker, approved legal entity and GDPR/Egypt PDPL documents, independent penetration test, production domain, paid-tier capacity decision, and live vendor onboarding have been signed."
           exit 1
